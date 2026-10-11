@@ -113,8 +113,20 @@ cache_lock = threading.Lock()
 rd_call_lock = threading.Lock()
 last_rd_call_time = 0
 STREAM_SESSIONS = {}
+RD_STREAMS = {}
 STREAM_LOCK = threading.Lock()
-STREAM_NODE_SCRIPT = os.path.expanduser("~/kopstream/server.js")
+
+def get_node_script_path():
+    candidates = [
+        os.path.join(os.path.dirname(os.path.abspath(__file__)), "server.js"),
+        os.path.expanduser("~/kopstream/server.js"),
+        os.path.join(os.getcwd(), "server.js"),
+        os.path.expanduser("~/.kopstream/server.js")
+    ]
+    for c in candidates:
+        if os.path.exists(c):
+            return c
+    return candidates[0]
 
 def _find_free_port():
     _s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
@@ -815,9 +827,11 @@ body { font-family: -apple-system, sans-serif; background: #0b0f19; color: #f3f4
 .kop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; transform: translateZ(0); will-change: contents; }
 @media (min-width: 640px) { .kop-grid { grid-template-columns: repeat(4, 1fr); gap: 14px; } }
 @media (min-width: 1024px) { .kop-grid { grid-template-columns: repeat(6, 1fr); gap: 16px; } }
-.kop-card { position: relative; border-radius: 12px; overflow: hidden; background: #111726; aspect-ratio: 2/3; cursor: pointer; transition: transform 0.18s cubic-bezier(0.2, 0, 0.2, 1), box-shadow 0.18s ease; box-shadow: 0 4px 14px rgba(0,0,0,0.4); user-select: none; -webkit-touch-callout: none; transform: translateZ(0); backface-visibility: hidden; -webkit-backface-visibility: hidden; content-visibility: auto; contain-intrinsic-size: 0 180px; -webkit-tap-highlight-color: transparent; touch-action: pan-y; }
+.kop-card { position: relative; border-radius: 12px; overflow: hidden; background: #111726; aspect-ratio: 2/3; cursor: pointer; transition: transform 0.18s cubic-bezier(0.2, 0, 0.2, 1), box-shadow 0.18s ease; box-shadow: 0 4px 14px rgba(0,0,0,0.4); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transform: translateZ(0); backface-visibility: hidden; -webkit-backface-visibility: hidden; content-visibility: auto; contain-intrinsic-size: 0 180px; -webkit-tap-highlight-color: transparent; }
+.kop-card-btn-info { position: absolute; bottom: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%; background: rgba(15,23,42,0.85); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,0.25); color: #38bdf8; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; z-index: 5; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.5); transition: transform 0.15s ease, background 0.15s ease; }
+.kop-card-btn-info:active { transform: scale(0.9); background: #0284c7; color: #fff; }
 .kop-card:active { transform: scale(0.96) translateZ(0); }
-.kop-card img { width: 100%; height: 100%; object-fit: cover; display: block; background: #182238; image-rendering: auto; pointer-events: none; }
+.kop-card img { width: 100%; height: 100%; object-fit: cover; display: block; background: #182238; image-rendering: auto; pointer-events: none; -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; }
 .kop-card-tag { position: absolute; top: 6px; left: 6px; padding: 3px 6px; border-radius: 6px; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.3px; background: rgba(15,23,42,0.85); color: #f1f5f9; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); border: 1px solid rgba(255,255,255,0.18); z-index: 2; pointer-events: none; }
 .kop-card-badge { position: absolute; top: 6px; right: 6px; padding: 2.5px 6px; border-radius: 6px; font-size: 0.64rem; font-weight: 700; background: rgba(0,0,0,0.8); color: #fbbf24; backdrop-filter: blur(4px); display: flex; align-items: center; gap: 3px; border: 0.5px solid rgba(251,191,36,0.35); z-index: 2; pointer-events: none; }
 .kop-card-overlay { position: absolute; inset: auto 0 0 0; background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.85) 60%, rgba(0,0,0,0.96) 100%); padding: 18px 7px 7px; display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
@@ -1426,12 +1440,11 @@ let kopLoadedIds = new Set();
 let kopObserver = null;
 let kopScrollInited = false;
 let kopSheetActive = null;
-let kopLongPressTimer = null;
-let kopLongPressTriggered = false;
-let kopTouchMoved = false;
+let kopPressTimer = null;
+let kopPressTriggered = false;
 let kopTouchStartX = 0;
 let kopTouchStartY = 0;
-let kopCurrentPreviewTitle = '';
+let kopCurrentPreviewTitle = "";
 
 const KOP_OPTIONS = {
   type: {
@@ -1573,6 +1586,7 @@ function openKopModal() {
     m.style.display = 'flex';
     document.body.style.overflow = 'hidden';
     initKopScrollListeners();
+    initKopGridInteractions();
     if (kopLoadedIds.size === 0) {
       loadKopCatalog(false);
     }
@@ -1753,7 +1767,7 @@ function loadKopCatalog(isAppend = false) {
 }
 
 function renderKopGrid(items, append = false) {
-  const grid = document.getElementById('kop-grid');
+  const grid = document.getElementById("kop-grid");
   if (!grid) return;
 
   if (!append && (!items || items.length === 0)) {
@@ -1761,192 +1775,242 @@ function renderKopGrid(items, append = false) {
     return;
   }
 
-  let html = '';
+  let html = "";
   items.forEach(it => {
-    const rawTitle = it.title || '';
+    const rawTitle = it.title || "";
     const safeAttr = kopEscapeHtml(rawTitle);
-    const safeJs = JSON.stringify(rawTitle).replace(/</g, '\\u003c');
-    const posterImg = kopEscapeHtml(it.poster) || 'https://via.placeholder.com/300x450/111827/475569?text=Sin+Poster';
-    const ratingHtml = it.rating > 0 ? `<div class="kop-card-badge">★ ${kopEscapeHtml(it.rating)}</div>` : '';
-    const isNowPlaying = (kopState.catalog === 'now_playing' || it.year === '2024' || it.year === '2025' || it.year === '2026');
-    const badgeTagHtml = isNowPlaying ? `<div class="kop-card-tag">EN CINES</div>` : '';
+    const safeId = kopEscapeHtml(it.id);
+    const safeType = kopEscapeHtml(it.type);
+    const posterImg = kopEscapeHtml(it.poster) || "https://via.placeholder.com/300x450/111827/475569?text=Sin+Poster";
+    const ratingHtml = it.rating > 0 ? `<div class="kop-card-badge">★ ${kopEscapeHtml(it.rating)}</div>` : "";
+    const isNowPlaying = (kopState.catalog === "now_playing" || it.year === "2024" || it.year === "2025" || it.year === "2026");
+    const badgeTagHtml = isNowPlaying ? `<div class="kop-card-tag">EN CINES</div>` : "";
 
     html += `
       <div class="kop-card"
-           data-id="${kopEscapeHtml(it.id)}"
-           data-type="${kopEscapeHtml(it.type)}"
-           data-title="${safeAttr}"
-           onclick="executeKopSearch(${safeJs})"
-           onmousedown="startKopLongPress(event, '${kopEscapeHtml(it.id)}', '${kopEscapeHtml(it.type)}', ${safeJs})"
-           onmouseup="endKopLongPress(event, ${safeJs})"
-           onmouseleave="cancelKopLongPress()"
-           ontouchstart="handleKopTouchStart(event, '${kopEscapeHtml(it.id)}', '${kopEscapeHtml(it.type)}', ${safeJs})"
-           ontouchmove="handleKopTouchMove(event)"
-           ontouchend="handleKopTouchEnd(event, ${safeJs})">
-        <img src="${posterImg}" alt="${safeAttr}" loading="lazy" />
+           data-id="${safeId}"
+           data-type="${safeType}"
+           data-title="${safeAttr}">
+        <img src="${posterImg}" alt="${safeAttr}" loading="lazy" draggable="false" style="pointer-events:none;-webkit-user-drag:none;user-select:none;" />
         ${badgeTagHtml}
         ${ratingHtml}
         <div class="kop-card-overlay">
           <div class="kop-card-title">${safeAttr}</div>
-          <div class="kop-card-meta">${kopEscapeHtml(it.year || '')}</div>
+          <div class="kop-card-meta">${kopEscapeHtml(it.year || "")}</div>
         </div>
       </div>
     `;
   });
 
   if (append) {
-    grid.insertAdjacentHTML('beforeend', html);
+    grid.insertAdjacentHTML("beforeend", html);
   } else {
     grid.innerHTML = html;
   }
+
+  initKopGridInteractions();
 }
 
-function handleKopTouchStart(e, id, type, title) {
-  kopTouchMoved = false;
-  kopLongPressTriggered = false;
-  if (e.touches && e.touches[0]) {
-    kopTouchStartX = e.touches[0].clientX;
-    kopTouchStartY = e.touches[0].clientY;
-  }
-  cancelKopLongPress();
-  kopLongPressTimer = setTimeout(() => {
-    if (!kopTouchMoved) {
-      kopLongPressTriggered = true;
+function initKopGridInteractions() {
+  const grid = document.getElementById("kop-grid");
+  if (!grid || grid.dataset.interactionsInited) return;
+  grid.dataset.interactionsInited = "true";
+
+  // Evitar menú contextual nativo de Android Chrome al mantener presionado
+  grid.addEventListener("contextmenu", (e) => {
+    const card = e.target.closest(".kop-card");
+    if (card) {
+      e.preventDefault();
+      return false;
+    }
+  });
+
+  // Inicio de toque (Móvil)
+  grid.addEventListener("touchstart", (e) => {
+    const card = e.target.closest(".kop-card");
+    if (!card) return;
+
+    kopPressTriggered = false;
+    if (kopPressTimer) clearTimeout(kopPressTimer);
+
+    if (e.touches && e.touches[0]) {
+      kopTouchStartX = e.touches[0].clientX;
+      kopTouchStartY = e.touches[0].clientY;
+    }
+
+    const id = card.dataset.id;
+    const type = card.dataset.type;
+    const title = card.dataset.title;
+
+    // Temporizador de pulsación prolongada (460ms)
+    kopPressTimer = setTimeout(() => {
+      kopPressTriggered = true;
+      try { if (navigator.vibrate) navigator.vibrate(45); } catch(ve) {}
       openKopPreview(id, type, title);
+    }, 460);
+  }, { passive: true });
+
+  // Movimiento de toque: si desliza más de 20px, está scrolleando el catálogo -> cancelar
+  grid.addEventListener("touchmove", (e) => {
+    if (!kopPressTimer) return;
+    if (e.touches && e.touches[0]) {
+      const diffX = Math.abs(e.touches[0].clientX - kopTouchStartX);
+      const diffY = Math.abs(e.touches[0].clientY - kopTouchStartY);
+      if (diffX > 20 || diffY > 20) {
+        clearTimeout(kopPressTimer);
+        kopPressTimer = null;
+      }
     }
-    kopLongPressTimer = null;
-  }, 480);
-}
+  }, { passive: true });
 
-function handleKopTouchMove(e) {
-  if (e.touches && e.touches[0]) {
-    const diffX = Math.abs(e.touches[0].clientX - kopTouchStartX);
-    const diffY = Math.abs(e.touches[0].clientY - kopTouchStartY);
-    if (diffX > 6 || diffY > 6) {
-      kopTouchMoved = true;
-      cancelKopLongPress();
+  grid.addEventListener("touchend", () => {
+    if (kopPressTimer) {
+      clearTimeout(kopPressTimer);
+      kopPressTimer = null;
     }
-  }
-}
+  });
 
-function handleKopTouchEnd(e, title) {
-  if (kopTouchMoved) {
-    cancelKopLongPress();
-    return;
-  }
-  if (kopLongPressTriggered) {
-    cancelKopLongPress();
-    return;
-  }
-  if (kopLongPressTimer) {
-    clearTimeout(kopLongPressTimer);
-    kopLongPressTimer = null;
-    executeKopSearch(title);
-  }
-}
+  grid.addEventListener("touchcancel", () => {
+    if (kopPressTimer) {
+      clearTimeout(kopPressTimer);
+      kopPressTimer = null;
+    }
+  });
 
-function startKopLongPress(e, id, type, title) {
-  kopTouchMoved = false;
-  kopLongPressTriggered = false;
-  cancelKopLongPress();
-  kopLongPressTimer = setTimeout(() => {
-    kopLongPressTriggered = true;
-    openKopPreview(id, type, title);
-    kopLongPressTimer = null;
-  }, 480);
-}
+  // Ratón (PC / Desktop)
+  grid.addEventListener("mousedown", (e) => {
+    if (e.button !== 0) return;
+    const card = e.target.closest(".kop-card");
+    if (!card) return;
 
-function cancelKopLongPress() {
-  if (kopLongPressTimer) {
-    clearTimeout(kopLongPressTimer);
-    kopLongPressTimer = null;
-  }
-}
+    kopPressTriggered = false;
+    if (kopPressTimer) clearTimeout(kopPressTimer);
 
-function endKopLongPress(e, title) {
-  if (kopTouchMoved) return;
-  if (kopLongPressTriggered) return;
-  if (kopLongPressTimer) {
-    clearTimeout(kopLongPressTimer);
-    kopLongPressTimer = null;
-    executeKopSearch(title);
-  }
+    const id = card.dataset.id;
+    const type = card.dataset.type;
+    const title = card.dataset.title;
+
+    kopPressTimer = setTimeout(() => {
+      kopPressTriggered = true;
+      openKopPreview(id, type, title);
+    }, 460);
+  });
+
+  grid.addEventListener("mouseup", () => {
+    if (kopPressTimer) {
+      clearTimeout(kopPressTimer);
+      kopPressTimer = null;
+    }
+  });
+
+  grid.addEventListener("mouseleave", () => {
+    if (kopPressTimer) {
+      clearTimeout(kopPressTimer);
+      kopPressTimer = null;
+    }
+  });
+
+  // Clic (Toque simple o clic de ratón = Búsqueda directa de Torrents)
+  grid.addEventListener("click", (e) => {
+    const card = e.target.closest(".kop-card");
+    if (!card) return;
+
+    // Si fue una pulsación prolongada que abrió la interfaz del tráiler, evitar buscar
+    if (kopPressTriggered) {
+      kopPressTriggered = false;
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+
+    const title = card.dataset.title;
+    if (title) {
+      executeKopSearch(title);
+    }
+  });
 }
 
 function executeKopSearch(title) {
-  if (!title) return;
-  closeKopModal();
-  const searchInp = document.getElementById('search-inp');
-  if (searchInp) {
-    searchInp.value = title;
-  }
-  triggerSearchLoading(title);
-  const searchForm = document.getElementById('search-form');
-  if (searchForm) {
-    searchForm.submit();
-  } else {
-    window.location.href = '/?q=' + encodeURIComponent(title);
-  }
+  if (!title || !title.trim()) return;
+  title = title.trim();
+
+  try { closeKopPreview(); } catch(e) {}
+  try { closeKopSheet(); } catch(e) {}
+  try { closeKopModal(); } catch(e) {}
+
+  var searchInp = document.getElementById("search-inp");
+  if (searchInp) searchInp.value = title;
+
+  try { triggerSearchLoading(title); } catch(e) {}
+
+  window.location.href = "/?q=" + encodeURIComponent(title);
 }
 
 function openKopPreview(id, type, title) {
-  cancelKopLongPress();
+  if (kopPressTimer) {
+    clearTimeout(kopPressTimer);
+    kopPressTimer = null;
+  }
   kopCurrentPreviewTitle = title;
-  const p = document.getElementById('kop-preview');
-  const tEl = document.getElementById('kop-preview-title');
-  const rEl = document.getElementById('kop-preview-rating');
-  const yEl = document.getElementById('kop-preview-year');
-  const gEl = document.getElementById('kop-preview-genres');
-  const sEl = document.getElementById('kop-preview-synopsis');
-  const vBox = document.getElementById('kop-preview-video-box');
+  const p = document.getElementById("kop-preview");
+  const tEl = document.getElementById("kop-preview-title");
+  const rEl = document.getElementById("kop-preview-rating");
+  const yEl = document.getElementById("kop-preview-year");
+  const gEl = document.getElementById("kop-preview-genres");
+  const sEl = document.getElementById("kop-preview-synopsis");
+  const vBox = document.getElementById("kop-preview-video-box");
 
   if (tEl) tEl.textContent = title;
-  if (rEl) rEl.textContent = '⭐ Cargando...';
-  if (yEl) yEl.textContent = '...';
-  if (gEl) gEl.textContent = '';
-  if (sEl) sEl.textContent = 'Buscando sinopsis y tráiler oficial...';
-  if (vBox) vBox.innerHTML = '<div style="display:flex; align-items:center; justify-content:center; height:100%; color:#94a3b8; font-size:0.85rem;"><div class="skeleton-spinner" style="margin-right:8px;"></div> Cargando tráiler...</div>';
+  if (rEl) rEl.textContent = "⭐ Cargando nota...";
+  if (yEl) yEl.textContent = "...";
+  if (gEl) gEl.textContent = "";
+  if (sEl) sEl.textContent = "Buscando sinopsis y tráiler oficial...";
+  if (vBox) {
+    vBox.innerHTML = '<div style="display:flex; align-items:center; justify-content:center; height:100%; color:#94a3b8; font-size:0.85rem;"><div class="skeleton-spinner" style="margin-right:8px;"></div> Cargando tráiler...</div>';
+  }
 
-  if (p) p.classList.add('open');
+  if (p) p.classList.add("open");
 
   fetch(`/api/kop/details?id=${id}&type=${type}`)
     .then(r => r.json())
     .then(d => {
       if (tEl) tEl.textContent = d.title || title;
-      if (rEl) rEl.textContent = `⭐ ${d.rating || 'N/A'}`;
-      if (yEl) yEl.textContent = d.year || '';
-      if (gEl) gEl.textContent = d.genres || '';
-      if (sEl) sEl.textContent = d.overview || 'Sin sinopsis disponible.';
+      const score = (d.rating && d.rating > 0) ? `${d.rating} / 10` : "N/A";
+      if (rEl) rEl.textContent = `⭐ ${score} (IMDb / TMDB)`;
+      if (yEl) yEl.textContent = d.year || "";
+      if (gEl) gEl.textContent = d.genres || "";
+      if (sEl) sEl.textContent = d.overview || "Sin sinopsis disponible.";
 
       if (vBox) {
         if (d.trailer_key) {
           vBox.innerHTML = `<iframe src="https://www.youtube.com/embed/${d.trailer_key}?autoplay=1&rel=0&playsinline=1" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
         } else if (d.backdrop || d.poster) {
-          vBox.innerHTML = `<img src="${d.backdrop || d.poster}" style="width:100%; height:100%; object-fit:cover;" /><div style="position:absolute; bottom:8px; right:8px; background:rgba(0,0,0,0.75); padding:3px 8px; border-radius:6px; font-size:0.7rem; color:#94a3b8;">Tráiler no disponible en YouTube</div>`;
+          vBox.innerHTML = `<img src="${d.backdrop || d.poster}" style="width:100%; height:100%; object-fit:cover;" /><div style="position:absolute; bottom:8px; right:8px; background:rgba(0,0,0,0.8); padding:4px 10px; border-radius:6px; font-size:0.75rem; color:#f8fafc;">Tráiler no disponible en YouTube</div>`;
         } else {
           vBox.innerHTML = '<div style="display:flex; align-items:center; justify-content:center; height:100%; color:#64748b;">Tráiler no disponible</div>';
         }
       }
     })
     .catch(() => {
-      if (sEl) sEl.textContent = 'Error al cargar detalles de la película.';
+      if (sEl) sEl.textContent = "No se pudieron obtener los detalles.";
+      if (vBox) vBox.innerHTML = '<div style="display:flex; align-items:center; justify-content:center; height:100%; color:#64748b;">Error al cargar tráiler</div>';
     });
 }
 
 function closeKopPreview() {
-  const p = document.getElementById('kop-preview');
-  if (p) p.classList.remove('open');
-  const vBox = document.getElementById('kop-preview-video-box');
-  if (vBox) vBox.innerHTML = '';
+  const p = document.getElementById("kop-preview");
+  if (p) p.classList.remove("open");
+  const vBox = document.getElementById("kop-preview-video-box");
+  if (vBox) vBox.innerHTML = "";
 }
 
 function executeKopSearchFromPreview() {
+  const title = kopCurrentPreviewTitle;
   closeKopPreview();
-  if (kopCurrentPreviewTitle) {
-    executeKopSearch(kopCurrentPreviewTitle);
+  if (title) {
+    executeKopSearch(title);
   }
 }
-
 function openKopSheet(filterKey) {
   kopSheetActive = filterKey;
   const sheet = document.getElementById('kop-sheet');
@@ -2021,6 +2085,7 @@ function handleKopBackNav() {
 document.addEventListener('DOMContentLoaded', () => {
   setupSuggest();
   initKopScrollListeners();
+  initKopGridInteractions();
   const urlParams = new URLSearchParams(window.location.search);
   const q = urlParams.get('q');
   if (!q || !q.trim()) {
@@ -2556,7 +2621,7 @@ document.addEventListener('DOMContentLoaded', () => {
   </div>
 </div>
 
-<div id="kop-preview" class="kop-preview-backdrop" onclick="if(event.target===this)closeKopPreview()">
+<div id="kop-preview" class="kop-preview-backdrop" onclick="if(event.target===this)closeKopPreview(true)">
   <div class="kop-preview-dialog">
     <div class="kop-preview-video-container" id="kop-preview-video-box">
     </div>
@@ -2602,9 +2667,11 @@ document.addEventListener('DOMContentLoaded', () => {
 </div>
 <script>
 let streamMagnet = '';
-function openStreamMenu(m, t) {
+let streamUseRD = false;
+function openStreamMenu(m, t, useRD) {
   if (!m || !m.startsWith('magnet:')) { alert('Sin magnet'); return; }
   streamMagnet = m;
+  streamUseRD = !!useRD;
   document.getElementById('stream-modal-movie').textContent = t || '';
   document.getElementById('stream-modal-status').textContent = '';
   document.getElementById('stream-modal').style.display = 'flex';
@@ -2612,20 +2679,20 @@ function openStreamMenu(m, t) {
 function closeStreamModal() { document.getElementById('stream-modal').style.display = 'none'; }
 function startStreamAndOpen(player) {
   const st = document.getElementById('stream-modal-status');
-  st.textContent = 'Conectando con peers... (puede tardar 1 minuto)';
+  st.textContent = streamUseRD ? 'Conectando con Real-Debrid...' : 'Conectando con peers... (puede tardar 1 minuto)';
   st.style.color = '#fbbf24';
-  fetch('/stream/start?magnet=' + encodeURIComponent(streamMagnet))
+  fetch((streamUseRD ? '/rd_stream?magnet=' : '/stream/start?magnet=') + encodeURIComponent(streamMagnet))
     .then(r => r.json())
     .then(d => {
       if (d.error) { st.textContent = d.error; st.style.color = '#f87171'; return; }
-      st.textContent = 'Preparando buffer (3s)...';
+      st.textContent = 'Preparando reproductor...';
       setTimeout(function() {
         const u = d.url.replace(/^https?:\/\//, '');
         let it = '';
         if (player === 'vlc') {
           it = 'intent://' + u + '#Intent;action=android.intent.action.VIEW;scheme=http;type=video/*;package=org.videolan.vlc;end';
         } else if (player === 'just') {
-          it = 'intent://' + u + '#Intent;scheme=http;package=com.brouken.player;end';
+          it = 'intent://' + u + '#Intent;action=android.intent.action.VIEW;scheme=http;type=video/*;package=com.brouken.player;end';
         } else if (player === 'mx') {
           it = 'intent://' + u + '#Intent;action=android.intent.action.VIEW;scheme=http;type=video/*;package=com.mxtech.videoplayer.ad;end';
         }
@@ -2635,7 +2702,7 @@ function startStreamAndOpen(player) {
         setTimeout(function() {
           st.innerHTML = 'No se abrio? <a href="' + d.url + '" target="_blank" style="color:#38bdf8;">Abrir en navegador</a>';
         }, 5000);
-      }, 8000);
+      }, streamUseRD ? 500 : 8000);
     })
     .catch(e => { st.textContent = 'Error: ' + e.message; st.style.color = '#f87171'; });
 }
@@ -2658,7 +2725,8 @@ document.addEventListener('DOMContentLoaded', () => {
     b.className = 'btn-play-stream';
     b.textContent = 'Ver';
     b.style.cssText = 'background:linear-gradient(135deg,#e61a38,#b91c1c);color:#fff;padding:8px 12px;border-radius:7px;font-weight:bold;font-size:0.82rem;cursor:pointer;border:none;';
-    b.onclick = e => { e.preventDefault(); e.stopPropagation(); openStreamMenu(m, t); };
+    const isDMM = Array.from(card.querySelectorAll('.badge')).some(function(b){return b.textContent.indexOf('Debrid Media Manager') >= 0;});
+    b.onclick = e => { e.preventDefault(); e.stopPropagation(); openStreamMenu(m, t, isDMM); };
     row.insertBefore(b, row.firstChild);
   });
 });
@@ -4105,7 +4173,8 @@ def stream_start():
     magnet = request.args.get("magnet", "").strip()
     if not magnet.startswith("magnet:"):
         return jsonify({"error": "Magnet invalido"}), 400
-    if not os.path.exists(STREAM_NODE_SCRIPT):
+    script_path = get_node_script_path()
+    if not os.path.exists(script_path):
         return jsonify({"error": "Falta server.js"}), 500
     with STREAM_LOCK:
         for sid, sess in STREAM_SESSIONS.items():
@@ -4114,7 +4183,7 @@ def stream_start():
     port = _find_free_port()
     sid = "st_%d" % int(time.time() * 1000)
     try:
-        proc = subprocess.Popen(["node", STREAM_NODE_SCRIPT, magnet, str(port)],
+        proc = subprocess.Popen(["node", script_path, magnet, str(port)],
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             stdin=subprocess.DEVNULL, start_new_session=True, text=True, bufsize=1)
     except Exception as e:
@@ -4138,9 +4207,146 @@ def stream_start():
         try: proc.terminate()
         except Exception: pass
         return jsonify({"error": "Timeout"}), 504
+    try:
+        test = SESSION.get(file_url, headers={"Range": "bytes=0-524287"}, timeout=25, stream=True)
+        got = 0
+        for chunk in test.iter_content(chunk_size=65536):
+            got += len(chunk)
+            if got >= 262144:
+                break
+        try: test.close()
+        except: pass
+        if got < 65536:
+            try: proc.terminate()
+            except: pass
+            return jsonify({"error": "Sin peers activos. Prueba otra fuente o usa Debrid Manager."}), 504
+    except Exception as ex:
+        try: proc.terminate()
+        except: pass
+        return jsonify({"error": "Sin conexion de peers. Prueba otra fuente."}), 504
     with STREAM_LOCK:
         STREAM_SESSIONS[sid] = {"process": proc, "magnet": magnet, "started": time.time(), "file_url": file_url}
     return jsonify({"session_id": sid, "url": file_url})
+
+
+
+
+@app.route("/rd_stream")
+def rd_stream():
+    magnet = request.args.get("magnet", "").strip()
+    hv = request.args.get("hash", "").lower().strip()
+    if not magnet and not hv:
+        return jsonify({"error": "Falta magnet"}), 400
+    tm = magnet if magnet else "magnet:?xt=urn:btih:" + hv
+    m = re.search(r"urn:btih:([a-zA-Z0-9]{40})", tm, re.I)
+    if not m:
+        return jsonify({"error": "Magnet invalido"}), 400
+    h = m.group(1).lower()
+    if h in RD_STREAMS:
+        return jsonify({"url": "http://127.0.0.1:5000/rd_proxy/" + h + ".mkv"})
+    if is_hash_or_magnet_infringing(h, "magnet:?xt=urn:btih:" + h):
+        return jsonify({"error": "Bloqueado por DMCA"}), 403
+    tid = None
+    try:
+        tor = SESSION.get("https://api.real-debrid.com/rest/1.0/torrents",
+                          headers={"Authorization": "Bearer " + REAL_DEBRID_API_KEY}, timeout=8)
+        if tor.status_code == 200:
+            for t in tor.json():
+                if t.get("hash", "").lower() == h:
+                    tid = t.get("id")
+                    break
+    except: pass
+    if not tid:
+        try:
+            a = SESSION.post("https://api.real-debrid.com/rest/1.0/torrents/addMagnet",
+                             headers={"Authorization": "Bearer " + REAL_DEBRID_API_KEY},
+                             data={"magnet": "magnet:?xt=urn:btih:" + h}, timeout=10)
+            if a.status_code in (403, 451, 400):
+                err = a.text[:200]
+                if "infringing" in err.lower():
+                    with cache_lock: BLOCKED_HASHES.add(h)
+                    save_cache()
+                    return jsonify({"error": "Bloqueado por DMCA"}), 403
+                return jsonify({"error": "RD: " + err}), 400
+            if a.status_code not in (200, 201):
+                return jsonify({"error": "RD status " + str(a.status_code)}), 500
+            tid = a.json().get("id")
+            if not tid:
+                return jsonify({"error": "RD sin ID"}), 500
+            SESSION.post("https://api.real-debrid.com/rest/1.0/torrents/selectFiles/" + str(tid),
+                         headers={"Authorization": "Bearer " + REAL_DEBRID_API_KEY},
+                         data={"files": "all"}, timeout=10)
+        except Exception as e:
+            return jsonify({"error": "RD error: " + str(e)}), 500
+    fu = ""
+    deadline = time.time() + 30
+    while time.time() < deadline:
+        try:
+            ir = SESSION.get("https://api.real-debrid.com/rest/1.0/torrents/info/" + str(tid),
+                             headers={"Authorization": "Bearer " + REAL_DEBRID_API_KEY}, timeout=8)
+            if ir.status_code == 200:
+                info = ir.json()
+                st = info.get("status")
+                links = info.get("links", [])
+                if st == "downloaded" and links:
+                    u = SESSION.post("https://api.real-debrid.com/rest/1.0/unrestrict/link",
+                                     headers={"Authorization": "Bearer " + REAL_DEBRID_API_KEY},
+                                     data={"link": links[0]}, timeout=10)
+                    if u.status_code == 200:
+                        fu = u.json().get("download", "")
+                        break
+                elif st in ("magnet_error", "error", "virus", "dead"):
+                    return jsonify({"error": "RD estado: " + st}), 500
+        except: pass
+        time.sleep(0.8)
+    if not fu:
+        return jsonify({"error": "RD tardo demasiado"}), 504
+    RD_STREAMS[h] = {"url": fu, "started": time.time()}
+    return jsonify({"url": "http://127.0.0.1:5000/rd_proxy/" + h + ".mkv"})
+
+
+@app.route("/rd_proxy/<path:filename>")
+def rd_proxy(filename):
+    low = filename.lower()
+    if low.endswith((".srt", ".ass", ".vtt", ".ssa")):
+        return "Subtitle no soportado", 404
+    m = re.search(r"([a-f0-9]{40})", low)
+    if not m:
+        return "Hash invalido", 404
+    h = m.group(1)
+    e = RD_STREAMS.get(h)
+    if not e:
+        return "No encontrado", 404
+    ru = e["url"]
+    h_req = {"User-Agent": "Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36", "Accept": "*/*"}
+    rng = request.headers.get("Range")
+    if rng: h_req["Range"] = rng
+    try:
+        r = SESSION.get(ru, headers=h_req, stream=True, timeout=30, allow_redirects=True)
+    except Exception as ex:
+        return "Error RD: " + str(ex), 500
+    def gen():
+        try:
+            for chunk in r.iter_content(chunk_size=524288):
+                if chunk: yield chunk
+        except: pass
+    hdrs = {"Content-Type": r.headers.get("Content-Type", "video/x-matroska"), "Accept-Ranges": "bytes"}
+    if "Content-Length" in r.headers: hdrs["Content-Length"] = r.headers["Content-Length"]
+    if "Content-Range" in r.headers: hdrs["Content-Range"] = r.headers["Content-Range"]
+    return Response(gen(), status=r.status_code, headers=hdrs, direct_passthrough=True)
+
+@app.route("/raw/app.py")
+def raw_app_py():
+    with open(__file__, "r", encoding="utf-8") as f:
+        return Response(f.read(), mimetype="text/plain; charset=utf-8")
+
+@app.route("/raw/server.js")
+def raw_server_js():
+    s_path = get_node_script_path()
+    if os.path.exists(s_path):
+        with open(s_path, "r", encoding="utf-8") as f:
+            return Response(f.read(), mimetype="text/plain; charset=utf-8")
+    return "Not found", 404
 
 if __name__ == '__main__':
     print("\nServidor activo en http://localhost:5000")
