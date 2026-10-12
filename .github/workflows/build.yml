@@ -5,23 +5,15 @@ on:
 
 jobs:
   build:
-    name: Construir Aplicacion
-    runs-on: ubuntu-22.04
-
+    runs-on: ubuntu-latest
     steps:
       - name: Clonar el codigo
         uses: actions/checkout@v4
 
-      - name: Instalar dependencias del sistema
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
-          pip3 install --user --upgrade buildozer virtualenv Cython==0.29.33
-
-      - name: Construir el APK con Buildozer
-        run: |
-          export PATH=$PATH:~/.local/bin
-          buildozer android debug
+      - name: Construir el APK con Buildozer (Docker)
+        uses: docker://kivy/buildozer:latest
+        with:
+          args: android debug
 
       - name: Subir el APK generado
         uses: actions/upload-artifact@v4
