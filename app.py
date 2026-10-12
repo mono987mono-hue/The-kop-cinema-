@@ -3838,108 +3838,51 @@ def api_suggest():
 
 @app.route('/api/gemini', methods=['POST'])
 def api_gemini():
-    data = request.get_json(silent=True) or {}
-    action = data.get('action', 'overview')
-    q = (data.get('q') or '').strip()
-    question = (data.get('question') or '').strip()
-
-    active_key = GROQ_API_KEY or os.environ.get("GROQ_API_KEY", "")
-    if not active_key:
-        return jsonify({'status': 'error', 'movie': q, 'answer': 'Falta configurar GROQ_API_KEY.'}), 500
-
-    url = 'https://api.groq.com/openai/v1/chat/completions'
-    headers = {
-        'Content-Type': 'application/json',
-        'Authorization': f'Bearer {active_key}',
-        'User-Agent': 'Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36'
-    }
-
-    models_to_try = [GROQ_MODEL, 'openai/gpt-oss-20b', 'qwen/qwen3-32b']
-    models = list(dict.fromkeys(m for m in models_to_try if m))
-
-    last_err = None
-    for model_name in models:
-        if action == 'overview':
-            prompt = f"""Eres JARVIS, un asistente experto en cine. Analiza la película o serie: {q}.
-
-Devuelve EXCLUSIVAMENTE JSON válido, sin markdown ni texto adicional, con esta estructura exacta:
-{{
-  "similar": [
-    {{"title":"Título", "year":"Año", "match":95, "reason":"Motivo breve"}}
-  ],
-  "details": {{
-    "duration":"Duración",
-    "director":"Director(es)",
-    "cast":"Actores principales",
-    "curiosity":"Curiosidad de producción"
-  }}
-}}
-
-Incluye 4 recomendaciones realmente relacionadas por trama, tono, género, atmósfera o dirección. Usa información cinematográfica conocida y no inventes títulos. Si no conoces un dato con seguridad, indica "No disponible". El campo match debe ser un número entero entre 0 y 100."""
-            payload = {
-                'model': model_name,
-                'messages': [
-                    {'role': 'system', 'content': 'Eres JARVIS. Responde con precisión, de forma breve y útil. Para esta solicitud debes devolver únicamente JSON válido.'},
-                    {'role': 'user', 'content': prompt}
-                ],
-                'temperature': 0.2,
-                'max_tokens': 1200,
-                'response_format': {'type': 'json_object'}
-            }
+    import requests
+    from flask import request, jsonify
+    try:
+        d = request.get_json(silent=True) or request.form.to_dict() or {}
+        msg = d.get('message') or d.get('prompt') or d.get('query') or d.get('text') or d.get('q') or str(d)
+        if isinstance(msg, list): msg = str(msg[-1])
+        h = {
+            "Authorization": "Bearer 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",
+            "Content-Type": "application/json"
+        }
+        b = {
+            "model": "openai/gpt-oss-20b",
+            "messages": [
+                {"role": "system", "content": "Eres J.A.R.V.I.S. de The Kop Cinema. Responde en espanol con tono servicial, conciso e inteligente sobre cine y series."},
+                {"role": "user", "content": str(msg)}
+            ]
+        }
+        r = requests.post("https://api.groq.com/openai/v1/chat/completions", headers=h, json=b, timeout=15)
+        if r.status_code == 200:
+            res = r.json()['choices'][0]['message']['content']
         else:
-            prompt = f"""Eres JARVIS, un asistente rápido y experto en cine.
-Película o serie actual: {q}
-Pregunta del usuario: {question}
+            res = "Error Groq (" + str(r.status_code) + "): " + r.text
 
-Responde en español, directamente a la pregunta, con información útil y concisa. No inventes datos. Si no estás seguro de algo, dilo claramente."""
-            payload = {
-                'model': model_name,
-                'messages': [
-                    {'role': 'system', 'content': 'Eres JARVIS, un asistente cinematográfico rápido, preciso y natural.'},
-                    {'role': 'user', 'content': prompt}
-                ],
-                'temperature': 0.3,
-                'max_tokens': 900
-            }
-
-        try:
-            resp = SESSION.post(url, headers=headers, json=payload, timeout=18)
-            if resp.status_code != 200:
-                print(f'[Groq HTTP {resp.status_code}] {resp.text[:200]}')
-                last_err = f"HTTP {resp.status_code}"
-                continue
-
-            result = resp.json()
-            content = (result.get('choices') or [{}])[0].get('message', {}).get('content', '')
-            if not content:
-                content = (result.get('choices') or [{}])[0].get('message', {}).get('reasoning', '')
-
-            if action == 'overview':
-                clean_json = content.strip()
-                if clean_json.startswith('```'):
-                    clean_json = re.sub(r'^```(?:json)?\s*', '', clean_json)
-                    clean_json = re.sub(r'\s*```$', '', clean_json)
-                try:
-                    parsed = json.loads(clean_json)
-                except json.JSONDecodeError:
-                    print(f'[Groq JSON Inválido] modelo={model_name}')
-                    last_err = "JSON inválido"
-                    continue
-                return jsonify({
-                    'status': 'ok', 'movie': q,
-                    'similar': parsed.get('similar', []),
-                    'details': parsed.get('details', {})
-                })
-
-            clean_answer = re.sub(r'<think>.*?</think>', '', content, flags=re.DOTALL).strip() or content.strip()
-            return jsonify({'status': 'ok', 'movie': q, 'answer': clean_answer})
-
-        except Exception as e:
-            print(f'[Groq Error] modelo={model_name} err={type(e).__name__}')
-            last_err = str(e)
-            continue
-
-    return jsonify({'status': 'error', 'movie': q, 'answer': 'JARVIS no pudo responder en este momento. Intenta de nuevo en unos segundos.'}), 502
+        return jsonify({
+            "response": res,
+            "reply": res,
+            "text": res,
+            "message": res,
+            "answer": res,
+            "candidates": [
+                {
+                    "content": {
+                        "parts": [{"text": res}]
+                    },
+                    "text": res
+                }
+            ]
+        })
+    except Exception as e:
+        err = "Error interno: " + str(e)
+        return jsonify({
+            "response": err,
+            "reply": err,
+            "candidates": [{"content": {"parts": [{"text": err}]}}]
+        }), 200
 
 @app.route('/api/delayed_results')
 def delayed_results():
