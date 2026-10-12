@@ -173,6 +173,31 @@ ERROR_BLOCKED_HTML = """<!DOCTYPE html>
     p { color: #cbd5e1; font-size: 0.88rem; line-height: 1.5; margin-bottom: 20px; }
     .btn { display: inline-block; background: #10b981; color: #000; font-weight: bold; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-size: 0.9rem; }
   </style>
+
+
+    
+    {% endraw %}
+
+
+{% raw %}
+<style>
+/* UI SERIES EXPLORER */
+#series-explorer { margin: 20px 0; }
+.carousel-container { display: flex; overflow-x: auto; gap: 12px; padding-bottom: 10px; scrollbar-width: none; }
+.carousel-container::-webkit-scrollbar { display: none; }
+.season-card { background: #111827; border: 1px solid #1f2937; border-radius: 8px; min-width: 105px; max-width: 105px; flex-shrink: 0; cursor: pointer; overflow: hidden; transition: 0.2s; }
+.season-card.active { border-color: #ff2a4b; }
+.season-card img { width: 100%; height: 145px; object-fit: cover; }
+.season-title { color: white; font-size: 13px; font-weight: bold; padding: 8px; text-align: center; }
+.episode-card { background: #111827; border: 1px solid #1f2937; border-radius: 8px; min-width: 230px; max-width: 230px; flex-shrink: 0; cursor: pointer; overflow: hidden; position: relative; transition: 0.2s; }
+.episode-card img { width: 100%; height: 125px; object-fit: cover; background: #070a13; }
+.ep-badge { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,0.8); color: white; font-size: 12px; font-weight: bold; padding: 3px 6px; border-radius: 4px; border: 1px solid #374151; }
+.ep-info { padding: 10px; }
+.ep-title { color: white; font-size: 14px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
+.ep-desc { color: #9ca3af; font-size: 11px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+</style>
+{% endraw %}
+
 </head>
 <body>
   <div class="card">
@@ -180,6 +205,79 @@ ERROR_BLOCKED_HTML = """<!DOCTYPE html>
     <p>Este torrent fue bloqueado por Real-Debrid debido a un reclamo de derechos de autor (DMCA / Error 35) y no puede ser reproducido ni descargado.<br><br>Ha sido marcado automáticamente en la lista negra para no volver a sugerirse.</p>
     <a class="btn" href="javascript:history.back()">← Volver y elegir otro</a>
   </div>
+
+
+    
+    {% endraw %}
+
+
+{% raw %}
+<script>
+// JS SERIES EXPLORER
+document.addEventListener("DOMContentLoaded", () => {
+    const query = new URLSearchParams(window.location.search).get('q');
+    if (!query) return;
+
+    fetch(`https://v3-cinemeta.strem.io/catalog/series/top/search=${encodeURIComponent(query)}.json`)
+    .then(res => res.json())
+    .then(data => {
+        if (!data.metas || data.metas.length === 0) return;
+        fetch(`https://v3-cinemeta.strem.io/meta/series/${data.metas[0].imdb_id}.json`)
+        .then(res => res.json())
+        .then(metaData => {
+            const videos = metaData.meta.videos;
+            if (!videos) return;
+            const seasons = {};
+            videos.forEach(v => {
+                if (v.season === 0) return; 
+                if (!seasons[v.season]) seasons[v.season] = [];
+                seasons[v.season].push(v);
+            });
+            renderSeasons(seasons, metaData.meta.name, metaData.meta.poster);
+        });
+    }).catch(e => console.log("No es serie"));
+
+    function renderSeasons(seasons, seriesName, poster) {
+        const container = document.getElementById('series-explorer');
+        const sc = document.getElementById('seasons-carousel');
+        if (!container || !sc || Object.keys(seasons).length === 0) return;
+        container.style.display = 'block';
+        let first = null;
+        for (const [sNum, eps] of Object.entries(seasons)) {
+            const card = document.createElement('div');
+            card.className = 'season-card';
+            card.innerHTML = `<img src="${poster}"><div class="season-title">Temp ${sNum}</div>`;
+            card.onclick = () => {
+                document.querySelectorAll('.season-card').forEach(c => c.classList.remove('active'));
+                card.classList.add('active');
+                renderEpisodes(eps, sNum, seriesName);
+            };
+            sc.appendChild(card);
+            if (!first) first = card;
+        }
+        if(first) first.click();
+    }
+
+    function renderEpisodes(eps, sNum, seriesName) {
+        const ec = document.getElementById('episodes-carousel');
+        const etitle = document.getElementById('episodes-title');
+        ec.innerHTML = '';
+        etitle.style.display = 'block';
+        etitle.innerText = `Temporada ${sNum}`;
+        eps.forEach(ep => {
+            const card = document.createElement('div');
+            card.className = 'episode-card';
+            const epCode = `S${String(sNum).padStart(2, '0')}E${String(ep.episode).padStart(2, '0')}`;
+            const thumb = ep.thumbnail || `https://via.placeholder.com/230x125/111827/ffffff?text=${epCode}`;
+            card.innerHTML = `<div style="position:relative"><img src="${thumb}"><div class="ep-badge">${epCode}</div></div><div class="ep-info"><div class="ep-title">${ep.title || 'Episodio ' + ep.episode}</div><div class="ep-desc">${ep.overview || ''}</div></div>`;
+            card.onclick = () => window.location.href = `/?q=${encodeURIComponent(seriesName + " " + epCode)}`;
+            ec.appendChild(card);
+        });
+    }
+});
+</script>
+{% endraw %}
+
 </body>
 </html>"""
 
@@ -657,6 +755,46 @@ def search_cinecalidad(query):
             continue
     return results
 
+def search_nyaa(query_en):
+    results = []
+    import re, urllib.parse
+    url = f"https://nyaa.media/?page=rss&q={urllib.parse.quote(query_en)}&c=1_0&f=0&s=seeders&o=desc"
+    try:
+        resp = scraper.get(url, headers=HEADERS, timeout=6)
+        if resp.status_code == 200:
+            items = re.findall(r'<item>(.*?)</item>', resp.text, re.DOTALL)
+            for item in items[:25]:
+                title_m = re.search(r'<title><!\[CDATA\[(.*?)\]\]></title>', item)
+                if not title_m: title_m = re.search(r'<title>(.*?)</title>', item)
+                title = title_m.group(1) if title_m else ''
+                
+                h_m = re.search(r'<nyaa:infoHash>(.*?)</nyaa:infoHash>', item)
+                if not h_m: continue
+                h = h_m.group(1).strip().lower()
+                
+                sz_m = re.search(r'<nyaa:size>(.*?)</nyaa:size>', item)
+                sz_str = sz_m.group(1) if sz_m else 'N/D'
+                
+                sd_m = re.search(r'<nyaa:seeders>(.*?)</nyaa:seeders>', item)
+                seeds = sd_m.group(1) if sd_m else '0'
+                
+                nl = title.lower()
+                is_multi = False
+                priority = 4
+                multi_kws = ["multi", "dual audio", "multisub", "multiple subs", "multi-subs", "multi-audio"]
+                if any(k in nl for k in multi_kws):
+                    is_multi = True; priority = 1; audio = 'Multi (Audio/Subs)'
+                else:
+                    audio = 'Japonés / Subs'; priority = 4
+                    
+                quality = '1080p' if '1080' in nl else ('4K' if '2160' in nl or '4k' in nl else 'HD')
+                nyaa_trackers = "&tr=http%3A%2F%2Fnyaa.tracker.wf%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.doko.moe%3A6969%2Fannounce"
+                mag = f"magnet:?xt=urn:btih:{h}&dn={urllib.parse.quote(title)}{TRACKERS}" + "&tr=http%3A%2F%2Fnyaa.tracker.wf%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.doko.moe%3A6969%2Fannounce" + nyaa_trackers
+                
+                results.append({'title': title, 'detail_url': mag, 'hash': h, 'size': sz_str, 'seeds': seeds, 'source': 'Nyaa Anime', 'quality': quality, 'audio': audio, 'is_multi': is_multi, 'is_latino': False, 'priority': priority, 'instant_rd': False})
+    except Exception as e: pass
+    return results
+
 def search_thepiratebay(query, media_type='movie'):
     results = []
     try:
@@ -990,27 +1128,23 @@ button.s { padding: 12px 20px; border-radius: 10px; border: none; background: #1
 .tab-count { font-size: 0.72rem; background: #1e293b; color: #cbd5e1; padding: 2px 7px; border-radius: 10px; }
 .tab-nav-btn.active-dmm .tab-count { background: rgba(168,85,247,0.25); color: #d8b4fe; }
 .tab-nav-btn.active-direct .tab-count { background: rgba(16,185,129,0.25); color: #6ee7b7; }
+.tab-nav-btn.active-nyaa { color: #f472b6; border-bottom: 3px solid #ec4899; }
+.tab-nav-btn.active-nyaa .tab-count { background: rgba(236,72,153,0.25); color: #fbcfe8; }
 
 #toast { display:none; position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#10b981; color:#000; font-weight:bold; padding:8px 15px; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.5); z-index:999; font-size:0.8rem; }
 </style>
 <script>
 function switchSectionTab(tab) {
-  const dmmSection = document.getElementById('section-dmm');
-  const directSection = document.getElementById('section-direct');
-  const dmmBtn = document.getElementById('tab-btn-dmm');
-  const directBtn = document.getElementById('tab-btn-direct');
-
-  if (tab === 'dmm') {
-    if (dmmSection) dmmSection.style.display = 'block';
-    if (directSection) directSection.style.display = 'none';
-    if (dmmBtn) dmmBtn.classList.add('active-dmm');
-    if (directBtn) directBtn.classList.remove('active-direct');
-  } else {
-    if (dmmSection) dmmSection.style.display = 'none';
-    if (directSection) directSection.style.display = 'block';
-    if (dmmBtn) dmmBtn.classList.remove('active-dmm');
-    if (directBtn) directBtn.classList.add('active-direct');
-  }
+  const tabs = ['dmm', 'direct', 'nyaa'];
+  tabs.forEach(t => {
+    const sec = document.getElementById('section-' + t);
+    const btn = document.getElementById('tab-btn-' + t);
+    if (sec) sec.style.display = (tab === t) ? 'block' : 'none';
+    if (btn) {
+      if (tab === t) btn.classList.add('active-' + t);
+      else btn.classList.remove('active-' + t);
+    }
+  });
 }
 
 function toggleFilter(type, scopeId) {
@@ -1947,10 +2081,8 @@ function executeKopSearch(title) {
 }
 
 function openKopPreview(id, type, title) {
-  if (kopPressTimer) {
-    clearTimeout(kopPressTimer);
-    kopPressTimer = null;
-  }
+  if (kopPressTimer) clearTimeout(kopPressTimer);
+  kopPressTimer = null;
   kopCurrentPreviewTitle = title;
   const p = document.getElementById("kop-preview");
   const tEl = document.getElementById("kop-preview-title");
@@ -1961,39 +2093,69 @@ function openKopPreview(id, type, title) {
   const vBox = document.getElementById("kop-preview-video-box");
 
   if (tEl) tEl.textContent = title;
-  if (rEl) rEl.textContent = "⭐ Cargando nota...";
+  if (rEl) rEl.textContent = "⭐ Cargando...";
   if (yEl) yEl.textContent = "...";
   if (gEl) gEl.textContent = "";
-  if (sEl) sEl.textContent = "Buscando sinopsis y tráiler oficial...";
-  if (vBox) {
-    vBox.innerHTML = '<div style="display:flex; align-items:center; justify-content:center; height:100%; color:#94a3b8; font-size:0.85rem;"><div class="skeleton-spinner" style="margin-right:8px;"></div> Cargando tráiler...</div>';
-  }
-
+  if (sEl) sEl.textContent = "Buscando tráiler oficial...";
+  if (vBox) vBox.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#94a3b8;font-size:0.85rem;">Cargando tráiler...</div>';
   if (p) p.classList.add("open");
 
-  fetch(`/api/kop/details?id=${id}&type=${type}`)
-    .then(r => r.json())
-    .then(d => {
-      if (tEl) tEl.textContent = d.title || title;
-      const score = (d.rating && d.rating > 0) ? `${d.rating} / 10` : "N/A";
-      if (rEl) rEl.textContent = `⭐ ${score} (IMDb / TMDB)`;
-      if (yEl) yEl.textContent = d.year || "";
-      if (gEl) gEl.textContent = d.genres || "";
-      if (sEl) sEl.textContent = d.overview || "Sin sinopsis disponible.";
+  const mType = (type === 'tv' || type === 'anime' || type === 'kdrama') ? 'tv' : 'movie';
+  const tmdbKey = '15d2ea6d0dc1d476efbca3eba2b9bbfb';
 
-      if (vBox) {
-        if (d.trailer_key) {
-          vBox.innerHTML = `<iframe src="https://www.youtube.com/embed/${d.trailer_key}?autoplay=1&rel=0&playsinline=1" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>`;
-        } else if (d.backdrop || d.poster) {
-          vBox.innerHTML = `<img src="${d.backdrop || d.poster}" style="width:100%; height:100%; object-fit:cover;" /><div style="position:absolute; bottom:8px; right:8px; background:rgba(0,0,0,0.8); padding:4px 10px; border-radius:6px; font-size:0.75rem; color:#f8fafc;">Tráiler no disponible en YouTube</div>`;
-        } else {
-          vBox.innerHTML = '<div style="display:flex; align-items:center; justify-content:center; height:100%; color:#64748b;">Tráiler no disponible</div>';
-        }
+  function applyPreview(d) {
+    if (tEl) tEl.textContent = d.title || title;
+    const score = (d.rating && d.rating > 0) ? (d.rating + ' / 10') : 'N/A';
+    if (rEl) rEl.textContent = '⭐ ' + score + ' (IMDb/TMDB)';
+    if (yEl) yEl.textContent = d.year || '';
+    if (gEl) gEl.textContent = d.genres || '';
+    if (sEl) sEl.textContent = d.overview || 'Sin sinopsis disponible.';
+    if (vBox) {
+      if (d.trailer_key) {
+        vBox.innerHTML = '<iframe src="https://www.youtube.com/embed/' + d.trailer_key + '?autoplay=1&rel=0" allowfullscreen style="width:100%;height:100%;border:none;"></iframe><a href="https://www.youtube.com/watch?v=' + d.trailer_key + '" target="_blank" style="position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,0.85);color:#ff2a4b;font-size:0.72rem;font-weight:700;padding:4px 8px;border-radius:6px;text-decoration:none;border:1px solid rgba(255,42,75,0.4);">▶ YouTube</a>';
+      } else if (d.backdrop || d.poster) {
+        vBox.innerHTML = '<img src="' + (d.backdrop || d.poster) + '" style="width:100%;height:100%;object-fit:cover;" /><div style="position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,0.8);padding:4px 10px;border-radius:6px;font-size:0.75rem;color:#f8fafc;">Tráiler no disponible</div>';
+      } else {
+        vBox.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#64748b;">No hay tráiler</div>';
       }
-    })
+    }
+  }
+
+  fetch('/api/kop/details?id=' + id + '&type=' + mType)
+    .then(r => { if (!r.ok) throw new Error('err'); return r.json(); })
+    .then(d => applyPreview(d))
     .catch(() => {
-      if (sEl) sEl.textContent = "No se pudieron obtener los detalles.";
-      if (vBox) vBox.innerHTML = '<div style="display:flex; align-items:center; justify-content:center; height:100%; color:#64748b;">Error al cargar tráiler</div>';
+      fetch('https://api.themoviedb.org/3/' + mType + '/' + id + '?api_key=' + tmdbKey + '&language=es-MX&append_to_response=videos')
+        .then(r => r.json())
+        .then(async td => {
+          let ytKey = '';
+          const vids = (td.videos && td.videos.results) || [];
+          for (let v of vids) {
+            if (v.site === 'YouTube' && (v.type === 'Trailer' || !ytKey)) { ytKey = v.key; if (v.type === 'Trailer') break; }
+          }
+          if (!ytKey) {
+            try {
+              const vr = await fetch('https://api.themoviedb.org/3/' + mType + '/' + id + '/videos?api_key=' + tmdbKey);
+              const vd = await vr.json();
+              for (let v of (vd.results || [])) {
+                if (v.site === 'YouTube' && (v.type === 'Trailer' || !ytKey)) { ytKey = v.key; if (v.type === 'Trailer') break; }
+              }
+            } catch(e){}
+          }
+          applyPreview({
+            title: td.title || td.name || title,
+            year: (td.release_date || td.first_air_date || '').substring(0, 4),
+            rating: Number((td.vote_average || 0).toFixed(1)),
+            overview: td.overview || 'Sin sinopsis',
+            genres: (td.genres || []).map(g => g.name).slice(0, 3).join(' • '),
+            trailer_key: ytKey,
+            backdrop: td.backdrop_path ? ('https://image.tmdb.org/t/p/w780' + td.backdrop_path) : '',
+            poster: td.poster_path ? ('https://image.tmdb.org/t/p/w500' + td.poster_path) : ''
+          });
+        }).catch(() => {
+          if (sEl) sEl.textContent = 'Error al cargar';
+          if (vBox) vBox.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#64748b;">Tráiler no disponible</div>';
+        });
     });
 }
 
@@ -2078,9 +2240,7 @@ function selectKopFilter(filterKey, id, label) {
   loadKopCatalog(false);
 }
 
-function handleKopBackNav() {
-  openKopModal();
-}
+function handleKopBackNav() { window.location.href = "/"; }
 
 document.addEventListener('DOMContentLoaded', () => {
   setupSuggest();
@@ -2093,6 +2253,31 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 </script>
+
+
+    
+    {% endraw %}
+
+
+{% raw %}
+<style>
+/* UI SERIES EXPLORER */
+#series-explorer { margin: 20px 0; }
+.carousel-container { display: flex; overflow-x: auto; gap: 12px; padding-bottom: 10px; scrollbar-width: none; }
+.carousel-container::-webkit-scrollbar { display: none; }
+.season-card { background: #111827; border: 1px solid #1f2937; border-radius: 8px; min-width: 105px; max-width: 105px; flex-shrink: 0; cursor: pointer; overflow: hidden; transition: 0.2s; }
+.season-card.active { border-color: #ff2a4b; }
+.season-card img { width: 100%; height: 145px; object-fit: cover; }
+.season-title { color: white; font-size: 13px; font-weight: bold; padding: 8px; text-align: center; }
+.episode-card { background: #111827; border: 1px solid #1f2937; border-radius: 8px; min-width: 230px; max-width: 230px; flex-shrink: 0; cursor: pointer; overflow: hidden; position: relative; transition: 0.2s; }
+.episode-card img { width: 100%; height: 125px; object-fit: cover; background: #070a13; }
+.ep-badge { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,0.8); color: white; font-size: 12px; font-weight: bold; padding: 3px 6px; border-radius: 4px; border: 1px solid #374151; }
+.ep-info { padding: 10px; }
+.ep-title { color: white; font-size: 14px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
+.ep-desc { color: #9ca3af; font-size: 11px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+</style>
+{% endraw %}
+
 </head><body>
 <div id="toast"></div>
 
@@ -2109,7 +2294,7 @@ document.addEventListener('DOMContentLoaded', () => {
   </button>
 
   <div class="kop-header-center">
-    <button type="button" class="kop-brand-btn" onclick="openKopModal()" title="Abrir The Kop Cinema">
+    <button type="button" class="kop-brand-btn" onclick="window.location.href=\'/\'" title="Abrir The Kop Cinema">
       <div class="kop-logo-text">
         <span class="kop-word-the-kop">THE KOP</span>
         <span class="kop-word-cinema">CINEMA</span>
@@ -2190,6 +2375,21 @@ document.addEventListener('DOMContentLoaded', () => {
   </div>
 </div>
 {% endif %}
+
+
+    
+
+
+    
+
+
+<!-- HTML SERIES EXPLORER -->
+<div id="series-explorer" style="display: none;">
+    <h3 style="color: white; font-size: 1.1rem; margin-bottom: 12px; font-family: 'Bebas Neue', sans-serif; letter-spacing: 1px;">Temporadas</h3>
+    <div id="seasons-carousel" class="carousel-container"></div>
+    <h3 id="episodes-title" style="color: white; font-size: 1.1rem; margin: 15px 0 12px 0; display: none; font-family: 'Bebas Neue', sans-serif; letter-spacing: 1px;">Episodios</h3>
+    <div id="episodes-carousel" class="carousel-container"></div>
+</div>
 
 <div class="section-title">🌐 Abrir en Portales Oficiales</div>
 <div class="grid-cards">
@@ -2278,8 +2478,11 @@ document.addEventListener('DOMContentLoaded', () => {
   <button type="button" id="tab-btn-dmm" class="tab-nav-btn {% if dmm_results|length > 0 %}active-dmm{% endif %}" onclick="switchSectionTab('dmm')">
     ⚡ Debrid Media Manager <span class="tab-count">{{ dmm_results|length }}</span>
   </button>
-  <button type="button" id="tab-btn-direct" class="tab-nav-btn {% if dmm_results|length == 0 %}active-direct{% endif %}" onclick="switchSectionTab('direct')">
+  <button type="button" id="tab-btn-direct" class="tab-nav-btn {% if dmm_results|length == 0 and direct_results|length > 0 %}active-direct{% endif %}" onclick="switchSectionTab('direct')">
     📁 Torrents Directos <span class="tab-count" id="direct-tab-count">{{ direct_results|length }}</span>
+  </button>
+  <button type="button" id="tab-btn-nyaa" class="tab-nav-btn {% if dmm_results|length == 0 and direct_results|length == 0 %}active-nyaa{% endif %}" onclick="switchSectionTab('nyaa')">
+    🌸 Nyaa Anime <span class="tab-count" id="nyaa-tab-count">{{ nyaa_results|length }}</span>
   </button>
 </div>
 
@@ -2427,6 +2630,45 @@ document.addEventListener('DOMContentLoaded', () => {
   {% endif %}
   </div>
 </div>
+
+<div id="section-nyaa" class="tab-content" style="display: {% if dmm_results|length == 0 and direct_results|length == 0 %}block{% else %}none{% endif %};">
+  <div class="section-title">🌸 Nyaa Anime ({{ nyaa_results|length }})</div>
+  <div class="filter-container">
+    <button class="filter-btn filter-btn-1080" onclick="toggleFilter('1080', 'section-nyaa')">1080p</button>
+    <button class="filter-btn multi filter-btn-multi" style="border-color:#ec4899; color:#fbcfe8;" onclick="toggleFilter('multi', 'section-nyaa')">⭐ Multi / Dual</button>
+  </div>
+  <div id="nyaa-cards-list">
+  {% if nyaa_results %}
+    {% for r in nyaa_results %}
+    <div class="torrent-card {% if r.is_multi %}highlight-multi{% endif %}" data-multi="{{ 'true' if r.is_multi else 'false' }}" data-quality="{{ r.quality }}" style="border-color: rgba(236,72,153,0.35);">
+      <div class="torrent-title">
+        {% if r.is_multi %}<span style="color:#f59e0b; margin-right:3px;">⭐</span>{% endif %}
+        {{ r.title }}
+      </div>
+      <div style="margin-bottom:8px; display:flex; flex-wrap:wrap; gap:4px; align-items:center;">
+        <span class="badge badge-source" style="background:#ec4899; color:#fff; font-weight:bold;">{{ r.source }}</span>
+        <span class="badge"><b>{{ r.quality }}</b></span>
+        <span class="badge" style="{% if r.is_multi %}background:rgba(236,72,153,0.2); color:#fbcfe8; border:1px solid rgba(236,72,153,0.3);{% endif %}">{{ r.audio }}</span>
+        <span class="badge">{{ r.size }}</span>
+        <span class="badge">Seeds: {{ r.seeds }}</span>
+      </div>
+      <div class="actions-row">
+        {% if r.detail_url.startswith('magnet:') %}
+        <a class="btn-open" style="background:#ec4899; color:#fff;" href="{{ r.detail_url }}">Descargar / Abrir</a>
+        {% else %}
+        <a class="btn-open" style="background:#ec4899; color:#fff;" href="/play?url={{ r.detail_url | urlencode }}&source={{ r.source }}">Descargar / Abrir</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div style="background:#111827; border:1px solid #1e293b; border-radius:12px; padding:20px; text-align:center; color:#94a3b8; font-size:0.85rem;">
+      No se encontraron torrents en Nyaa para esta búsqueda.
+    </div>
+  {% endif %}
+  </div>
+</div>
+
 </div><!-- /main-search-content -->
 
 {% endif %}
@@ -2692,17 +2934,17 @@ function startStreamAndOpen(player) {
         if (player === 'vlc') {
           it = 'intent://' + u + '#Intent;action=android.intent.action.VIEW;scheme=http;type=video/*;package=org.videolan.vlc;end';
         } else if (player === 'just') {
-          it = 'intent://' + u + '#Intent;action=android.intent.action.VIEW;scheme=http;type=video/*;package=com.brouken.player;end';
+          it = 'intent://' + u + '#Intent;action=android.intent.action.VIEW;scheme=http;package=com.brouken.player;end';
         } else if (player === 'mx') {
           it = 'intent://' + u + '#Intent;action=android.intent.action.VIEW;scheme=http;type=video/*;package=com.mxtech.videoplayer.ad;end';
         }
-        st.textContent = 'Abriendo ' + player + '...';
+        st.textContent = (player === 'just' && !streamUseRD) ? 'Llenando búfer para Just Player (espera 18s)...' : 'Abriendo ' + player + '...';
         st.style.color = '#34d399';
         try { window.location.href = it; } catch(e) { window.location.href = d.url; }
         setTimeout(function() {
           st.innerHTML = 'No se abrio? <a href="' + d.url + '" target="_blank" style="color:#38bdf8;">Abrir en navegador</a>';
         }, 5000);
-      }, streamUseRD ? 500 : 8000);
+      }, streamUseRD ? 500 : (player === 'just' ? 18000 : 8000));
     })
     .catch(e => { st.textContent = 'Error: ' + e.message; st.style.color = '#f87171'; });
 }
@@ -2731,6 +2973,79 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 </script>
+
+
+    
+    {% endraw %}
+
+
+{% raw %}
+<script>
+// JS SERIES EXPLORER
+document.addEventListener("DOMContentLoaded", () => {
+    const query = new URLSearchParams(window.location.search).get('q');
+    if (!query) return;
+
+    fetch(`https://v3-cinemeta.strem.io/catalog/series/top/search=${encodeURIComponent(query)}.json`)
+    .then(res => res.json())
+    .then(data => {
+        if (!data.metas || data.metas.length === 0) return;
+        fetch(`https://v3-cinemeta.strem.io/meta/series/${data.metas[0].imdb_id}.json`)
+        .then(res => res.json())
+        .then(metaData => {
+            const videos = metaData.meta.videos;
+            if (!videos) return;
+            const seasons = {};
+            videos.forEach(v => {
+                if (v.season === 0) return; 
+                if (!seasons[v.season]) seasons[v.season] = [];
+                seasons[v.season].push(v);
+            });
+            renderSeasons(seasons, metaData.meta.name, metaData.meta.poster);
+        });
+    }).catch(e => console.log("No es serie"));
+
+    function renderSeasons(seasons, seriesName, poster) {
+        const container = document.getElementById('series-explorer');
+        const sc = document.getElementById('seasons-carousel');
+        if (!container || !sc || Object.keys(seasons).length === 0) return;
+        container.style.display = 'block';
+        let first = null;
+        for (const [sNum, eps] of Object.entries(seasons)) {
+            const card = document.createElement('div');
+            card.className = 'season-card';
+            card.innerHTML = `<img src="${poster}"><div class="season-title">Temp ${sNum}</div>`;
+            card.onclick = () => {
+                document.querySelectorAll('.season-card').forEach(c => c.classList.remove('active'));
+                card.classList.add('active');
+                renderEpisodes(eps, sNum, seriesName);
+            };
+            sc.appendChild(card);
+            if (!first) first = card;
+        }
+        if(first) first.click();
+    }
+
+    function renderEpisodes(eps, sNum, seriesName) {
+        const ec = document.getElementById('episodes-carousel');
+        const etitle = document.getElementById('episodes-title');
+        ec.innerHTML = '';
+        etitle.style.display = 'block';
+        etitle.innerText = `Temporada ${sNum}`;
+        eps.forEach(ep => {
+            const card = document.createElement('div');
+            card.className = 'episode-card';
+            const epCode = `S${String(sNum).padStart(2, '0')}E${String(ep.episode).padStart(2, '0')}`;
+            const thumb = ep.thumbnail || `https://via.placeholder.com/230x125/111827/ffffff?text=${epCode}`;
+            card.innerHTML = `<div style="position:relative"><img src="${thumb}"><div class="ep-badge">${epCode}</div></div><div class="ep-info"><div class="ep-title">${ep.title || 'Episodio ' + ep.episode}</div><div class="ep-desc">${ep.overview || ''}</div></div>`;
+            card.onclick = () => window.location.href = `/?q=${encodeURIComponent(seriesName + " " + epCode)}`;
+            ec.appendChild(card);
+        });
+    }
+});
+</script>
+{% endraw %}
+
 </body></html>"""
 
 DIRECT_CARD_TEMPLATE = """
@@ -3168,6 +3483,31 @@ body {
     color: #94a3b8;
 }
 </style>
+
+
+    
+    {% endraw %}
+
+
+{% raw %}
+<style>
+/* UI SERIES EXPLORER */
+#series-explorer { margin: 20px 0; }
+.carousel-container { display: flex; overflow-x: auto; gap: 12px; padding-bottom: 10px; scrollbar-width: none; }
+.carousel-container::-webkit-scrollbar { display: none; }
+.season-card { background: #111827; border: 1px solid #1f2937; border-radius: 8px; min-width: 105px; max-width: 105px; flex-shrink: 0; cursor: pointer; overflow: hidden; transition: 0.2s; }
+.season-card.active { border-color: #ff2a4b; }
+.season-card img { width: 100%; height: 145px; object-fit: cover; }
+.season-title { color: white; font-size: 13px; font-weight: bold; padding: 8px; text-align: center; }
+.episode-card { background: #111827; border: 1px solid #1f2937; border-radius: 8px; min-width: 230px; max-width: 230px; flex-shrink: 0; cursor: pointer; overflow: hidden; position: relative; transition: 0.2s; }
+.episode-card img { width: 100%; height: 125px; object-fit: cover; background: #070a13; }
+.ep-badge { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,0.8); color: white; font-size: 12px; font-weight: bold; padding: 3px 6px; border-radius: 4px; border: 1px solid #374151; }
+.ep-info { padding: 10px; }
+.ep-title { color: white; font-size: 14px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
+.ep-desc { color: #9ca3af; font-size: 11px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+</style>
+{% endraw %}
+
 </head>
 <body>
 
@@ -3321,6 +3661,78 @@ function applyFilterAndSort() {
     cards.forEach(c => grid.appendChild(c));
 }
 </script>
+
+
+    
+    {% endraw %}
+
+
+{% raw %}
+<script>
+// JS SERIES EXPLORER
+document.addEventListener("DOMContentLoaded", () => {
+    const query = new URLSearchParams(window.location.search).get('q');
+    if (!query) return;
+
+    fetch(`https://v3-cinemeta.strem.io/catalog/series/top/search=${encodeURIComponent(query)}.json`)
+    .then(res => res.json())
+    .then(data => {
+        if (!data.metas || data.metas.length === 0) return;
+        fetch(`https://v3-cinemeta.strem.io/meta/series/${data.metas[0].imdb_id}.json`)
+        .then(res => res.json())
+        .then(metaData => {
+            const videos = metaData.meta.videos;
+            if (!videos) return;
+            const seasons = {};
+            videos.forEach(v => {
+                if (v.season === 0) return; 
+                if (!seasons[v.season]) seasons[v.season] = [];
+                seasons[v.season].push(v);
+            });
+            renderSeasons(seasons, metaData.meta.name, metaData.meta.poster);
+        });
+    }).catch(e => console.log("No es serie"));
+
+    function renderSeasons(seasons, seriesName, poster) {
+        const container = document.getElementById('series-explorer');
+        const sc = document.getElementById('seasons-carousel');
+        if (!container || !sc || Object.keys(seasons).length === 0) return;
+        container.style.display = 'block';
+        let first = null;
+        for (const [sNum, eps] of Object.entries(seasons)) {
+            const card = document.createElement('div');
+            card.className = 'season-card';
+            card.innerHTML = `<img src="${poster}"><div class="season-title">Temp ${sNum}</div>`;
+            card.onclick = () => {
+                document.querySelectorAll('.season-card').forEach(c => c.classList.remove('active'));
+                card.classList.add('active');
+                renderEpisodes(eps, sNum, seriesName);
+            };
+            sc.appendChild(card);
+            if (!first) first = card;
+        }
+        if(first) first.click();
+    }
+
+    function renderEpisodes(eps, sNum, seriesName) {
+        const ec = document.getElementById('episodes-carousel');
+        const etitle = document.getElementById('episodes-title');
+        ec.innerHTML = '';
+        etitle.style.display = 'block';
+        etitle.innerText = `Temporada ${sNum}`;
+        eps.forEach(ep => {
+            const card = document.createElement('div');
+            card.className = 'episode-card';
+            const epCode = `S${String(sNum).padStart(2, '0')}E${String(ep.episode).padStart(2, '0')}`;
+            const thumb = ep.thumbnail || `https://via.placeholder.com/230x125/111827/ffffff?text=${epCode}`;
+            card.innerHTML = `<div style="position:relative"><img src="${thumb}"><div class="ep-badge">${epCode}</div></div><div class="ep-info"><div class="ep-title">${ep.title || 'Episodio ' + ep.episode}</div><div class="ep-desc">${ep.overview || ''}</div></div>`;
+            card.onclick = () => window.location.href = `/?q=${encodeURIComponent(seriesName + " " + epCode)}`;
+            ec.appendChild(card);
+        });
+    }
+});
+</script>
+{% endraw %}
 
 </body>
 </html>
@@ -3838,6 +4250,7 @@ def home():
     q = request.args.get('q', '').strip()
     dmm_results = []
     direct_results = []
+    nyaa_results = []
     meta = {}
     subtitles = []
     target_es = q
@@ -3866,6 +4279,7 @@ def home():
                 subtitles=cached['subtitles'],
                 dmm_results=cached['dmm_results'],
                 direct_results=cached['direct_results'],
+                nyaa_results=cached.get('nyaa_results', []),
                 results=cached['direct_results'],
                 pending_search_id="",
                 active_dontorrent=get_active_dontorrent()
@@ -3893,9 +4307,10 @@ def home():
             fut_tpb = GLOBAL_EXECUTOR.submit(search_thepiratebay, target_en, 'movie')
             fut_yts = GLOBAL_EXECUTOR.submit(search_yts, target_en)
         fut_cine = GLOBAL_EXECUTOR.submit(search_cinecalidad, target_es)
+        fut_nyaa = GLOBAL_EXECUTOR.submit(search_nyaa, q)
 
         direct_map = {'tpb': fut_tpb, 'yts': fut_yts, 'cine': fut_cine}
-        all_futures = [fut_dmm, fut_subs] + list(direct_map.values())
+        all_futures = [fut_dmm, fut_subs, fut_nyaa] + list(direct_map.values())
 
         done, not_done = concurrent.futures.wait(all_futures, timeout=3.5)
 
@@ -3915,6 +4330,22 @@ def home():
                 subtitles = fut_subs.result(timeout=1.0) or []
         except Exception:
             subtitles = []
+
+        
+        try:
+            if fut_nyaa in done:
+                nyaa_results = fut_nyaa.result() or []
+            else:
+                nyaa_results = fut_nyaa.result(timeout=1.0) or []
+        except Exception:
+            nyaa_results = []
+        def _sort_nyaa(item):
+            try:
+                return (item.get('priority', 4), -int(str(item.get('seeds', 0)).replace(',', '').strip()))
+            except:
+                return (item.get('priority', 4), 0)
+        nyaa_results.sort(key=_sort_nyaa)
+        nyaa_results = filter_clean_results(nyaa_results)
 
         pending_futures = []
         for name, f in direct_map.items():
@@ -3959,7 +4390,8 @@ def home():
                     'target_es': target_es,
                     'target_en': target_en,
                     'dmm_results': dmm_results,
-                    'direct_results': list(direct_results)
+                    'direct_results': list(direct_results),
+                    'nyaa_results': nyaa_results
                 }
             pending_search_id = search_id
         else:
@@ -3971,7 +4403,8 @@ def home():
                 'sub_query': sub_query,
                 'subtitles': subtitles,
                 'dmm_results': dmm_results,
-                'direct_results': direct_results
+                'direct_results': direct_results,
+                'nyaa_results': nyaa_results
             }
 
     return render_template_string(
@@ -3984,6 +4417,7 @@ def home():
         subtitles=subtitles,
         dmm_results=dmm_results,
         direct_results=direct_results,
+        nyaa_results=nyaa_results,
         results=direct_results,
         pending_search_id=pending_search_id,
         active_dontorrent=get_active_dontorrent()
@@ -3996,12 +4430,111 @@ def portal_dontorrent():
     if not q:
         return redirect(active)
     safe_q = urllib.parse.quote(q)
-    return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>DonTorrent</title></head><body onload="document.forms[0].submit()">
+    return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>DonTorrent</title>
+
+
+    
+    {% endraw %}
+
+
+{% raw %}
+<style>
+/* UI SERIES EXPLORER */
+#series-explorer { margin: 20px 0; }
+.carousel-container { display: flex; overflow-x: auto; gap: 12px; padding-bottom: 10px; scrollbar-width: none; }
+.carousel-container::-webkit-scrollbar { display: none; }
+.season-card { background: #111827; border: 1px solid #1f2937; border-radius: 8px; min-width: 105px; max-width: 105px; flex-shrink: 0; cursor: pointer; overflow: hidden; transition: 0.2s; }
+.season-card.active { border-color: #ff2a4b; }
+.season-card img { width: 100%; height: 145px; object-fit: cover; }
+.season-title { color: white; font-size: 13px; font-weight: bold; padding: 8px; text-align: center; }
+.episode-card { background: #111827; border: 1px solid #1f2937; border-radius: 8px; min-width: 230px; max-width: 230px; flex-shrink: 0; cursor: pointer; overflow: hidden; position: relative; transition: 0.2s; }
+.episode-card img { width: 100%; height: 125px; object-fit: cover; background: #070a13; }
+.ep-badge { position: absolute; top: 8px; left: 8px; background: rgba(0,0,0,0.8); color: white; font-size: 12px; font-weight: bold; padding: 3px 6px; border-radius: 4px; border: 1px solid #374151; }
+.ep-info { padding: 10px; }
+.ep-title { color: white; font-size: 14px; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 4px; }
+.ep-desc { color: #9ca3af; font-size: 11px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+</style>
+{% endraw %}
+
+</head><body onload="document.forms[0].submit()">
     <form action="{active}/buscar" method="POST">
       <input type="hidden" name="valor" value="{safe_q}">
       <input type="hidden" name="Buscar" value="Buscar">
     </form>
-    </body></html>"""
+
+
+    
+    {% endraw %}
+
+
+{% raw %}
+<script>
+// JS SERIES EXPLORER
+document.addEventListener("DOMContentLoaded", () => {
+    const query = new URLSearchParams(window.location.search).get('q');
+    if (!query) return;
+
+    fetch(`https://v3-cinemeta.strem.io/catalog/series/top/search=${encodeURIComponent(query)}.json`)
+    .then(res => res.json())
+    .then(data => {
+        if (!data.metas || data.metas.length === 0) return;
+        fetch(`https://v3-cinemeta.strem.io/meta/series/${data.metas[0].imdb_id}.json`)
+        .then(res => res.json())
+        .then(metaData => {
+            const videos = metaData.meta.videos;
+            if (!videos) return;
+            const seasons = {};
+            videos.forEach(v => {
+                if (v.season === 0) return; 
+                if (!seasons[v.season]) seasons[v.season] = [];
+                seasons[v.season].push(v);
+            });
+            renderSeasons(seasons, metaData.meta.name, metaData.meta.poster);
+        });
+    }).catch(e => console.log("No es serie"));
+
+    function renderSeasons(seasons, seriesName, poster) {
+        const container = document.getElementById('series-explorer');
+        const sc = document.getElementById('seasons-carousel');
+        if (!container || !sc || Object.keys(seasons).length === 0) return;
+        container.style.display = 'block';
+        let first = null;
+        for (const [sNum, eps] of Object.entries(seasons)) {
+            const card = document.createElement('div');
+            card.className = 'season-card';
+            card.innerHTML = `<img src="${poster}"><div class="season-title">Temp ${sNum}</div>`;
+            card.onclick = () => {
+                document.querySelectorAll('.season-card').forEach(c => c.classList.remove('active'));
+                card.classList.add('active');
+                renderEpisodes(eps, sNum, seriesName);
+            };
+            sc.appendChild(card);
+            if (!first) first = card;
+        }
+        if(first) first.click();
+    }
+
+    function renderEpisodes(eps, sNum, seriesName) {
+        const ec = document.getElementById('episodes-carousel');
+        const etitle = document.getElementById('episodes-title');
+        ec.innerHTML = '';
+        etitle.style.display = 'block';
+        etitle.innerText = `Temporada ${sNum}`;
+        eps.forEach(ep => {
+            const card = document.createElement('div');
+            card.className = 'episode-card';
+            const epCode = `S${String(sNum).padStart(2, '0')}E${String(ep.episode).padStart(2, '0')}`;
+            const thumb = ep.thumbnail || `https://via.placeholder.com/230x125/111827/ffffff?text=${epCode}`;
+            card.innerHTML = `<div style="position:relative"><img src="${thumb}"><div class="ep-badge">${epCode}</div></div><div class="ep-info"><div class="ep-title">${ep.title || 'Episodio ' + ep.episode}</div><div class="ep-desc">${ep.overview || ''}</div></div>`;
+            card.onclick = () => window.location.href = `/?q=${encodeURIComponent(seriesName + " " + epCode)}`;
+            ec.appendChild(card);
+        });
+    }
+});
+</script>
+{% endraw %}
+
+</body></html>"""
 
 @app.route('/rd_download')
 def rd_download():
@@ -4207,23 +4740,7 @@ def stream_start():
         try: proc.terminate()
         except Exception: pass
         return jsonify({"error": "Timeout"}), 504
-    try:
-        test = SESSION.get(file_url, headers={"Range": "bytes=0-524287"}, timeout=25, stream=True)
-        got = 0
-        for chunk in test.iter_content(chunk_size=65536):
-            got += len(chunk)
-            if got >= 262144:
-                break
-        try: test.close()
-        except: pass
-        if got < 65536:
-            try: proc.terminate()
-            except: pass
-            return jsonify({"error": "Sin peers activos. Prueba otra fuente o usa Debrid Manager."}), 504
-    except Exception as ex:
-        try: proc.terminate()
-        except: pass
-        return jsonify({"error": "Sin conexion de peers. Prueba otra fuente."}), 504
+    # Test estricto omitido. VLC manejará la espera de peers.
     with STREAM_LOCK:
         STREAM_SESSIONS[sid] = {"process": proc, "magnet": magnet, "started": time.time(), "file_url": file_url}
     return jsonify({"session_id": sid, "url": file_url})
