@@ -16,12 +16,14 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
-          pip3 install --user --upgrade buildozer cython virtualenv
+          # Forzar la version exacta de Cython que no choca con Buildozer
+          pip3 install --user --upgrade buildozer virtualenv Cython==0.29.33
 
       - name: Construir el APK con Buildozer
         run: |
           export PATH=$PATH:~/.local/bin
-          buildozer android debug
+          # El comando 'yes' responde 'y' automaticamente a cualquier pregunta sobre licencias
+          yes | buildozer android debug
 
       - name: Subir el APK generado
         uses: actions/upload-artifact@v4
