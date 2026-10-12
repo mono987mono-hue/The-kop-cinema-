@@ -10,19 +10,21 @@ jobs:
       - name: Clonar el codigo
         uses: actions/checkout@v4
 
-      - name: Construir el APK (Accion Oficial Kivy)
-        id: buildozer
-        uses: kivy/buildozer-action@v2
+      - name: Construir el APK (Docker Oficial)
+        uses: docker://kivy/buildozer:latest
+        env:
+          BUILDOZER_WARN_ON_ROOT: 0
         with:
-          command: buildozer android debug
-          buildozer_version: master
+          args: android debug
 
-      - name: Mostrar las ultimas lineas del error
+      - name: Mostrar resumen del error
         if: failure()
         run: |
-          echo "=== ULTIMAS LINEAS DE ERROR ==="
+          echo "=== ULTIMAS LINEAS DEL REGISTRO ==="
           if [ -f .buildozer/android/platform/build-arm64-v8a/dists/kopstream__arm64-v8a/build.log ]; then
             tail -n 60 .buildozer/android/platform/build-arm64-v8a/dists/kopstream__arm64-v8a/build.log
+          else
+            echo "El error ocurrio antes de generar el registro detallado."
           fi
 
       - name: Subir el APK generado
