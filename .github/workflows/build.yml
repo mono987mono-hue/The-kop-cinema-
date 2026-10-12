@@ -10,12 +10,11 @@ jobs:
       - name: Clonar el codigo
         uses: actions/checkout@v4
 
-      - name: Construir el APK con Buildozer (Docker)
-        uses: docker://kivy/buildozer:latest
-        env:
-          BUILDOZER_WARN_ON_ROOT: 0
+      - name: Construir el APK (Accion Oficial Kivy)
+        uses: kivy/buildozer-action@v2
         with:
-          args: android debug
+          command: buildozer android debug
+          buildozer_version: master
 
       - name: Subir el APK generado
         uses: actions/upload-artifact@v4
