@@ -12,6 +12,8 @@ jobs:
 
       - name: Construir el APK con Buildozer (Docker)
         uses: docker://kivy/buildozer:latest
+        env:
+          BUILDOZER_WARN_ON_ROOT: 0
         with:
           args: android debug
 
