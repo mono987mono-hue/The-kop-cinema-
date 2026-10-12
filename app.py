@@ -627,6 +627,32 @@ def get_active_dontorrent():
     _active_dontorrent["checked"] = now
     return _active_dontorrent["domain"]
 
+
+ADDON_LATAM_BASE = "https://addonlatam.duckdns.org/A0wrYOb7z4LiG5vrhQwcb-g4"
+
+def search_addon_latam(imdb_id, title_display="", media_type="movie", season=None, episode=None):
+    results = []
+    if not imdb_id: return results
+    endpoint_type = "series" if media_type == "tv" else "movie"
+    query_id = f"{imdb_id}:{season}:{episode}" if (media_type == "tv" and season and episode) else imdb_id
+    url = f"{ADDON_LATAM_BASE}/stream/{endpoint_type}/{query_id}.json"
+    try:
+        resp = SESSION.get(url, headers=HEADERS, timeout=4.5)
+        if resp.status_code == 200:
+            for st in resp.json().get("streams", []):
+                s_url = st.get("url", "")
+                ih = st.get("infoHash", "").strip().lower()
+                blob = f"{st.get('name', '')} {st.get('title', '')}".lower()
+                quality = "1080p" if "1080" in blob else ("720p" if "720" in blob else ("4K" if "2160" in blob or "4k" in blob else "HD"))
+                if ih: target = f"magnet:?xt=urn:btih:{ih}&dn={urllib.parse.quote(title_display)}{TRACKERS}"
+                elif s_url: target = s_url
+                else: continue
+                t_tag = st.get("title", "").split("\n")[0].strip()
+                card_title = f"{title_display} - {t_tag}" if t_tag else f"{title_display} [{quality}] Latam"
+                results.append({'title': card_title, 'detail_url': target, 'hash': ih, 'size': 'Stream Directo', 'seeds': 'Activo', 'source': 'Addon Latam', 'quality': quality, 'audio': 'Latino', 'is_multi': False, 'is_latino': True, 'instant_rd': False, 'priority': 1})
+    except Exception: pass
+    return results
+
 def search_cinecalidad(query):
     results = []
     current_active = _active_cinecalidad.get("domain", CINECALIDAD_MIRRORS[0])
@@ -2138,7 +2164,7 @@ function selectKopFilter(filterKey, id, label) {
     } else if (filterKey === 'provider' && id === 'all') {
       lblEl.textContent = 'Plataformas';
     } else {
-      const cleanLabel = label.replace(/^[^\w\s\u00C0-\u017F\+]+/, '').trim();
+      const cleanLabel = label.replace(/^[^\\w\\s\\u00C0-\\u017F\\+]+/, '').trim();
       lblEl.textContent = cleanLabel || label;
     }
   }
@@ -2817,7 +2843,7 @@ document.addEventListener('DOMContentLoaded', () => {
 let streamMagnet = '';
 let streamUseRD = false;
 function openStreamMenu(m, t, useRD) {
-  if (!m || !m.startsWith('magnet:')) { alert('Sin magnet'); return; }
+  if (!m) { alert('Sin enlace'); return; }
   streamMagnet = m;
   streamUseRD = !!useRD;
   document.getElementById('stream-modal-movie').textContent = t || '';
@@ -2827,6 +2853,31 @@ function openStreamMenu(m, t, useRD) {
 function closeStreamModal() { document.getElementById('stream-modal').style.display = 'none'; }
 function startStreamAndOpen(player) {
   const st = document.getElementById('stream-modal-status');
+  if (streamMagnet.startsWith('http://') || streamMagnet.startsWith('https://')) {
+    st.textContent = 'Abriendo reproductor...';
+    st.style.color = '#34d399';
+    
+    const titleObj = document.getElementById('stream-modal-movie');
+    const safeTitle = titleObj ? encodeURIComponent(titleObj.textContent) : 'Video';
+    
+    const isHttps = streamMagnet.startsWith('https://');
+    const scheme = isHttps ? 'https' : 'http';
+    const urlWithoutScheme = streamMagnet.replace(/^https?:\/\//, '');
+    
+    let it = '';
+    if (player === 'vlc') {
+      it = 'intent://' + urlWithoutScheme + '#Intent;action=android.intent.action.VIEW;scheme=' + scheme + ';type=video/*;S.title=' + safeTitle + ';package=org.videolan.vlc;end';
+    } else if (player === 'just') {
+      it = 'intent://' + urlWithoutScheme + '#Intent;action=android.intent.action.VIEW;scheme=' + scheme + ';type=video/*;S.title=' + safeTitle + ';package=com.brouken.player;end';
+    } else if (player === 'mx') {
+      it = 'intent://' + urlWithoutScheme + '#Intent;action=android.intent.action.VIEW;scheme=' + scheme + ';type=video/*;S.title=' + safeTitle + ';package=com.mxtech.videoplayer.ad;end';
+    }
+    
+    setTimeout(function() {
+      try { window.location.href = it; } catch(e) { window.location.href = streamMagnet; }
+    }, 200);
+    return;
+  }
   st.textContent = streamUseRD ? 'Conectando con Real-Debrid...' : 'Conectando con peers... (puede tardar 1 minuto)';
   st.style.color = '#fbbf24';
   fetch((streamUseRD ? '/rd_stream?magnet=' : '/stream/start?magnet=') + encodeURIComponent(streamMagnet))
@@ -2862,6 +2913,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!m) {
       const rd = card.querySelector('a[href^="/rd_download"]');
       if (rd) { try { m = new URLSearchParams(new URL(rd.href, location.origin).search).get('magnet') || ''; } catch(e){} }
+    }
+    if (!m) {
+      const pl = card.querySelector('a[href*="/play?url="]');
+      if (pl) {
+        try {
+          const uParam = new URL(pl.href, location.origin).searchParams.get('url');
+          if (uParam) m = uParam;
+        } catch(e){}
+      }
     }
     if (!m) return;
     const row = card.querySelector('.actions-row');
@@ -4011,10 +4071,14 @@ def home():
             fut_subs = GLOBAL_EXECUTOR.submit(fetch_yts_subtitles, imdb_id, target_en)
             fut_tpb = GLOBAL_EXECUTOR.submit(search_thepiratebay, target_en, 'movie')
             fut_yts = GLOBAL_EXECUTOR.submit(search_yts, target_en)
+        ep_match = re.search(r's(\d+)e(\d+)', q, re.I)
+        s_num = int(ep_match.group(1)) if ep_match else None
+        e_num = int(ep_match.group(2)) if ep_match else None
+        fut_latam = GLOBAL_EXECUTOR.submit(search_addon_latam, imdb_id, target_es, media_type, s_num, e_num)
         fut_cine = GLOBAL_EXECUTOR.submit(search_cinecalidad, target_es)
         fut_nyaa = GLOBAL_EXECUTOR.submit(search_nyaa, q)
 
-        direct_map = {'tpb': fut_tpb, 'yts': fut_yts, 'cine': fut_cine}
+        direct_map = {'tpb': fut_tpb, 'yts': fut_yts, 'cine': fut_cine, 'latam': fut_latam}
         all_futures = [fut_dmm, fut_subs, fut_nyaa] + list(direct_map.values())
 
         done, not_done = concurrent.futures.wait(all_futures, timeout=3.5)

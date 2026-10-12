@@ -1,0 +1,28 @@
+name: Construir APK (Android)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Construir Aplicacion Kivy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clonar el codigo
+        uses: actions/checkout@v4
+
+      - name: Construir con Buildozer
+        uses: ArtemSBulgakov/buildozer-action@v1
+        id: buildozer
+        with:
+          workdir: .
+          buildozer_version: stable
+
+      - name: Subir el APK generado
+        uses: actions/upload-artifact@v4
+        with:
+          name: kopstream-apk
+          path: ${{ steps.buildozer.outputs.filename }}
