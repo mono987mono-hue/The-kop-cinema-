@@ -182,7 +182,7 @@ ERROR_BLOCKED_HTML = """<!DOCTYPE html>
 
 
 
-<link rel="stylesheet" href="/kop_series.css?v=1791922363">
+<link rel="stylesheet" href="/kop_series.css?v=1791929064">
 </head>
 <body>
   <div class="card">
@@ -198,7 +198,7 @@ ERROR_BLOCKED_HTML = """<!DOCTYPE html>
 
 
 
-<script src="/kop_series.js?v=1791922363"></script>
+<script src="/kop_series.js?v=1791929064"></script>
 </body>
 </html>"""
 
@@ -349,10 +349,10 @@ def filter_clean_results(items, max_to_check=15):
         GLOBAL_EXECUTOR.submit(_background_dmca_check, list(uncached))
 
     return clean_items
-@functools.lru_cache(maxsize=128)
-def _pick_rd_link(info, ep_hint=""):
+def _pick_rd_link(info, ep_hint="", idx=-1):
     links = info.get("links", [])
     if not links: return ""
+    if 0 <= idx < len(links): return links[idx]
     if len(links) == 1: return links[0]
     sel = [f for f in info.get("files", []) if f.get("selected")]
     if len(sel) != len(links): return links[0]
@@ -385,6 +385,7 @@ def _extract_tmdb_extra(d):
         except Exception: pass
     return cast, saga
 
+@functools.lru_cache(maxsize=128)
 def _fetch_tmdb_metadata_cached(q_lower):
     meta = {
         'found': False,
@@ -907,7 +908,7 @@ HTML = """<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name=
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Permanent+Marker&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 * { box-sizing: border-box; }
-html,body{max-width:100%;overflow-x:hidden;}.hc-btns{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap;}.hc-btns button{background:#1e293b;color:#fff;border:1px solid #334155;border-radius:7px;padding:5px 9px;font-size:0.73rem;font-weight:700;cursor:pointer;}.hc-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}.hc-item{display:flex;align-items:center;gap:6px;background:#131b2e;border:1px solid #1e293b;border-radius:8px;padding:5px 7px;text-decoration:none;color:#e2e8f0;font-size:0.73rem;min-width:0;overflow:hidden;}.hc-item img{width:26px;height:26px;border-radius:50%;object-fit:cover;flex-shrink:0;}.hc-item span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.hc-saga{display:block;margin-top:5px;background:rgba(230,26,56,0.14);border:1px solid rgba(230,26,56,0.35);color:#fecdd3;border-radius:7px;padding:6px 9px;font-size:0.72rem;font-weight:700;text-decoration:none;} body { font-family: -apple-system, sans-serif; background: #0b0f19; color: #f3f4f6; margin: 0; padding: 12px; }
+html,body{max-width:100%;overflow-x:hidden;}.hc-btns{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap;}.hc-btns button{background:#1e293b;color:#fff;border:1px solid #334155;border-radius:7px;padding:5px 9px;font-size:0.73rem;font-weight:700;cursor:pointer;}.hc-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}.hc-item{display:flex;align-items:center;gap:6px;background:#131b2e;border:1px solid #1e293b;border-radius:8px;padding:5px 7px;text-decoration:none;color:#e2e8f0;font-size:0.73rem;min-width:0;overflow:hidden;}.hc-item img{width:26px;height:26px;border-radius:50%;object-fit:cover;flex-shrink:0;}.hc-item span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.hc-saga{display:block;margin-top:5px;background:rgba(230,26,56,0.14);border:1px solid rgba(230,26,56,0.35);color:#fecdd3;border-radius:7px;padding:6px 9px;font-size:0.72rem;font-weight:700;text-decoration:none;} #rd-files-btn{display:none;margin-top:8px;width:100%;padding:7px;background:#162035;border:1px solid #3b82f6;color:#93c5fd;border-radius:8px;font-size:0.75rem;font-weight:700;cursor:pointer;}#rd-files-box{display:none;max-height:150px;overflow-y:auto;margin-top:6px;background:#090d16;border:1px solid #1e293b;border-radius:8px;padding:6px;}.rdf-it{padding:6px 8px;margin-bottom:4px;background:#131b2e;border-radius:6px;color:#e2e8f0;font-size:0.72rem;cursor:pointer;display:flex;justify-content:space-between;gap:6px;} body { font-family: -apple-system, sans-serif; background: #0b0f19; color: #f3f4f6; margin: 0; padding: 12px; }
 .kop-header-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; padding: 4px 4px 2px 4px; position: relative; width: 100%; }
 .kop-back-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); color: #f1f5f9; border-radius: 12px; padding: 8px 14px; font-size: 0.86rem; font-weight: 700; cursor: pointer; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); outline: none; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); -webkit-tap-highlight-color: transparent; flex-shrink: 0; }
 .kop-back-btn:hover, .kop-back-btn:active { background: rgba(230, 26, 56, 0.22); border-color: #e61a38; color: #ffffff; transform: translateY(-1px); box-shadow: 0 0 14px rgba(230, 26, 56, 0.45); }
@@ -1912,7 +1913,7 @@ function renderKopGrid(items, append = false) {
     const safeId = kopEscapeHtml(it.id);
     const safeType = kopEscapeHtml(it.type);
     const posterImg = kopEscapeHtml((it.poster||"").replace("/w500/","/w342/")) || "https://via.placeholder.com/300x450/111827/475569?text=Sin+Poster";
-    const ratingHtml = it.rating > 0 ? `<div class="kop-card-badge">★ ${kopEscapeHtml(it.rating)}</div>` : "";
+    const isList = (kopState.catalog === "watchlist" || kopState.catalog === "continue"); const ratingHtml = isList ? `<div class="kop-card-badge" onclick="event.stopPropagation();window.kopRemoveFromList('${kopState.catalog}','${safeAttr.replace(/'/g,"")}')" style="background:#ef4444;color:#fff;pointer-events:auto;padding:3px 7px;">✕</div>` : (it.rating > 0 ? `<div class="kop-card-badge">★ ${kopEscapeHtml(it.rating)}</div>` : "");
     const isNowPlaying = (kopState.catalog === "now_playing" || it.year === "2024" || it.year === "2025" || it.year === "2026");
     const badgeTagHtml = isNowPlaying ? `<div class="kop-card-tag">EN CINES</div>` : "";
 
@@ -2062,7 +2063,7 @@ function initKopGridInteractions() {
 
 function executeKopSearch(title) {
   if (!title || !title.trim()) return;
-  title = title.trim();
+  title = title.replace(/\[([sS]\d+[eE]\d+)\]/g, "$1").trim();
 
   try { closeKopPreview(); } catch(e) {}
   try { closeKopSheet(); } catch(e) {}
@@ -2257,7 +2258,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
-<link rel="stylesheet" href="/kop_series.css?v=1791922363">
+<link rel="stylesheet" href="/kop_series.css?v=1791929064">
 </head><body>
 <div id="toast"></div>
 
@@ -2488,7 +2489,7 @@ document.addEventListener('DOMContentLoaded', () => {
     <button class="filter-btn filter-btn-instant_rd" style="border-color:#f59e0b; color:#fbbf24;" onclick="toggleFilter('instant_rd', 'section-dmm')">⚡ Solo Instant RD</button>
     <button class="filter-btn filter-btn-1080" onclick="toggleFilter('1080', 'section-dmm')">1080p</button>
     <button class="filter-btn multi filter-btn-multi" onclick="toggleFilter('multi', 'section-dmm')">⭐ Multi</button>
-    <button class="filter-btn filter-btn-latino" style="border-color:#a855f7; color:#c084fc;" onclick="toggleFilter('latino', 'section-dmm')">🇲🇽 Latino</button>
+    <button class="filter-btn filter-btn-latino" style="border-color:#a855f7; color:#c084fc;" onclick="toggleFilter('latino', 'section-dmm')">🇲🇽 Latino</button><button class="filter-btn" onclick="kopSortCards('section-dmm','gb')">↕️ Menor GB</button>
   </div>
 
   {% if dmm_results %}
@@ -2559,7 +2560,7 @@ document.addEventListener('DOMContentLoaded', () => {
   <div class="filter-container">
     <button class="filter-btn filter-btn-1080" onclick="toggleFilter('1080', 'section-direct')">1080p</button>
     <button class="filter-btn multi filter-btn-multi" onclick="toggleFilter('multi', 'section-direct')">⭐ Multi</button>
-    <button class="filter-btn filter-btn-latino" style="border-color:#a855f7; color:#c084fc;" onclick="toggleFilter('latino', 'section-direct')">🇲🇽 Latino</button>
+    <button class="filter-btn filter-btn-latino" style="border-color:#a855f7; color:#c084fc;" onclick="toggleFilter('latino', 'section-direct')">🇲🇽 Latino</button><button class="filter-btn" onclick="kopSortCards('section-direct','gb')">↕️ Menor GB</button><button class="filter-btn" onclick="kopSortCards('section-direct','seeds')">↕️ Más Seeds</button>
   </div>
 
   <div id="direct-cards-list">
@@ -2900,13 +2901,15 @@ document.addEventListener('DOMContentLoaded', () => {
       <div style="display:flex;gap:2px;min-width:0;"><button onclick="startStreamAndOpen('just')" style="flex:1;min-width:0;padding:11px 4px;border-radius:10px 0 0 10px;border:1px solid #22d3ee;background:#111827;color:#fff;cursor:pointer;font-weight:700;">Just</button><button id="fav-p-just" onclick="toggleFavPlayer('just',event)" title="Favorito" style="padding:0 9px;border-radius:0 10px 10px 0;border:1px solid #22d3ee;border-left:none;background:#111827;color:#64748b;cursor:pointer;font-size:1.05rem;">☆</button></div>
       <div style="display:flex;gap:2px;min-width:0;"><button onclick="startStreamAndOpen('mx')" style="flex:1;min-width:0;padding:11px 4px;border-radius:10px 0 0 10px;border:1px solid #a855f7;background:#111827;color:#fff;cursor:pointer;font-weight:700;">MX</button><button id="fav-p-mx" onclick="toggleFavPlayer('mx',event)" title="Favorito" style="padding:0 9px;border-radius:0 10px 10px 0;border:1px solid #a855f7;border-left:none;background:#111827;color:#64748b;cursor:pointer;font-size:1.05rem;">☆</button></div>
     </div>
-    <div style="font-size:0.72rem;color:#94a3b8;text-align:center;margin-top:8px;">Toca <b>★</b> al lado de un reproductor para activar <b>1-Toque</b> y <b>Smart Play</b></div>
+    <button id="rd-files-btn" onclick="kopLoadRdFiles()">📂 Elegir capítulo / archivo del torrent ▾</button><div id="rd-files-box"></div><div style="font-size:0.72rem;color:#94a3b8;text-align:center;margin-top:8px;">Toca <b>★</b> para <b>1-Toque</b> · Mantén presionado <b>Ver</b> para elegir</div>
     <button onclick="closeStreamModal()" style="margin-top:12px;width:100%;padding:10px;background:none;border:1px solid #475569;color:#cbd5e1;border-radius:10px;cursor:pointer;">Cerrar</button>
   </div>
 </div>
 <script>
 let streamMagnet = '';
 let streamUseRD = false;
+let streamFileIdx = -1;
+function kopLoadRdFiles() { const b = document.getElementById('rd-files-box'); if (!b) return; if (b.style.display === 'block') { b.style.display = 'none'; return; } b.style.display = 'block'; b.innerHTML = '<div style="color:#94a3b8;font-size:0.74rem;padding:6px;">Cargando archivos...</div>'; fetch('/rd_stream?list=1&magnet=' + encodeURIComponent(streamMagnet)).then(r=>r.json()).then(d=>{ if (!d.files || !d.files.length) { b.innerHTML = '<div style="color:#94a3b8;font-size:0.74rem;padding:6px;">1 solo archivo.</div>'; return; } b.innerHTML = d.files.map(f => `<div onclick="streamFileIdx=${f.idx};document.querySelectorAll('.rdf-it').forEach(x=>x.style.background='#131b2e');this.style.background='#1e3a8a';" class="rdf-it"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🎬 ${f.name}</span><span style="color:#38bdf8;flex-shrink:0;">${f.size}</span></div>`).join(''); }).catch(()=>{ b.innerHTML = 'Error.'; }); }
 function renderFavStars() {
   const fav = localStorage.getItem('kop_fav_player') || '';
   ['vlc', 'just', 'mx'].forEach(p => {
@@ -2929,6 +2932,10 @@ function openStreamMenu(m, t, useRD, forceMenu) {
   if (!m) { alert('Sin enlace'); return; }
   streamMagnet = m;
   streamUseRD = !!useRD;
+  streamFileIdx = -1;
+  const rfb = document.getElementById('rd-files-btn'), rfx = document.getElementById('rd-files-box');
+  if (rfb) rfb.style.display = useRD ? 'block' : 'none';
+  if (rfx) { rfx.style.display = 'none'; rfx.innerHTML = ''; }
   document.getElementById('stream-modal-movie').textContent = t || '';
   document.getElementById('stream-modal-status').textContent = '';
   document.getElementById('stream-modal').style.display = 'flex';
@@ -2969,7 +2976,7 @@ function startStreamAndOpen(player) {
   st.textContent = streamUseRD ? 'Conectando con Real-Debrid...' : 'Conectando con peers... (puede tardar 1 minuto)';
   st.style.color = '#fbbf24';
   const epM = (window.location.search + ' ' + (document.getElementById('stream-modal-movie')?.textContent||'')).match(/S\d+E\d+/i);
-  const epParam = epM ? ('&ep=' + encodeURIComponent(epM[0])) : '';
+  const epParam = (epM ? ('&ep=' + encodeURIComponent(epM[0])) : '') + (streamFileIdx >= 0 ? ('&f_idx=' + streamFileIdx) : '');
   fetch((streamUseRD ? '/rd_stream?magnet=' : '/stream/start?magnet=') + encodeURIComponent(streamMagnet) + epParam)
     .then(r => r.json())
     .then(d => {
@@ -3001,6 +3008,8 @@ window.kopGetSubIntent = function() {
   const u = new URL(a.getAttribute('href'), location.origin).href;
   return 'S.subs=' + encodeURIComponent(u) + ';S.subtitles_location=' + encodeURIComponent(u) + ';';
 };
+window.kopRemoveFromList = function(cat, title) { let l = window.kopGetList("kop_" + cat).filter(x => x.title !== title); localStorage.setItem("kop_" + cat, JSON.stringify(l)); loadKopCatalog(false); };
+window.kopSortCards = function(scId, mode) { const sc = document.getElementById(scId); if (!sc) return; const cards = Array.from(sc.querySelectorAll(".torrent-card")); if (!cards.length) return; const par = cards[0].parentNode; cards.sort((a,b) => { if (mode === "gb") { const g = el => { const m = el.innerText.match(/(\d+(?:\.\d+)?)\s*(GB|MB)/i); return m ? (parseFloat(m[1]) * (m[2].toUpperCase()==="GB"?1024:1)) : 999999; }; return g(a) - g(b); } const sd = el => { const m = el.innerText.match(/Seeds:\s*(\d+)/i); return m ? parseInt(m[1]) : (el.innerText.includes("Instant")?9999:0); }; return sd(b) - sd(a); }); cards.forEach(c => par.appendChild(c)); };
 window.kopGetList = function(k) {
   try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch(e) { return []; }
 };
@@ -3074,7 +3083,7 @@ window.initPlayBtns = () => {
     b.textContent = 'Ver';
     b.style.cssText = 'background:linear-gradient(135deg,#e61a38,#b91c1c);color:#fff;padding:8px 12px;border-radius:7px;font-weight:bold;font-size:0.82rem;cursor:pointer;border:none;';
     const isDMM = Array.from(card.querySelectorAll('.badge')).some(function(b){return b.textContent.indexOf('Debrid Media Manager') >= 0;});
-    b.onclick = e => { e.preventDefault(); e.stopPropagation(); openStreamMenu(m, t, isDMM); };
+    let lp = null, lpt = false; b.addEventListener("touchstart", () => { lpt = false; lp = setTimeout(() => { lpt = true; openStreamMenu(m, t, isDMM, true); }, 420); }, {passive:true}); b.addEventListener("touchend", () => clearTimeout(lp)); b.oncontextmenu = e => { e.preventDefault(); openStreamMenu(m, t, isDMM, true); }; b.onclick = e => { e.preventDefault(); e.stopPropagation(); if (lpt) { lpt = false; return; } openStreamMenu(m, t, isDMM); };
     row.insertBefore(b, row.firstChild);
   });
 };
@@ -3088,7 +3097,7 @@ document.addEventListener('DOMContentLoaded', window.initPlayBtns);
 
 
 
-<script src="/kop_series.js?v=1791922363"></script>
+<script src="/kop_series.js?v=1791929064"></script>
 </body></html>"""
 
 DIRECT_CARD_TEMPLATE = """
@@ -3534,7 +3543,7 @@ body {
 
 
 
-<link rel="stylesheet" href="/kop_series.css?v=1791922363">
+<link rel="stylesheet" href="/kop_series.css?v=1791929064">
 </head>
 <body>
 
@@ -3696,7 +3705,7 @@ function applyFilterAndSort() {
 
 
 
-<script src="/kop_series.js?v=1791922363"></script>
+<script src="/kop_series.js?v=1791929064"></script>
 </body>
 </html>
 """
@@ -4011,6 +4020,7 @@ def api_kop_details():
             rel_date = d.get('release_date') or d.get('first_air_date') or ''
             year = rel_date[:4] if rel_date else ''
 
+            cx = _extract_tmdb_extra(d)
             data_out = {
                 'id': d.get('id'),
                 'title': title,
@@ -4022,8 +4032,8 @@ def api_kop_details():
                 'trailer_key': yt_key,
                 'poster': f"https://image.tmdb.org/t/p/w500{d.get('poster_path')}" if d.get('poster_path') else '',
                 'backdrop': f"https://image.tmdb.org/t/p/w780{d.get('backdrop_path')}" if d.get('backdrop_path') else '',
-                'cast': _extract_tmdb_extra(d)[0],
-                'saga': _extract_tmdb_extra(d)[1]
+                'cast': cx[0],
+                'saga': cx[1]
             }
     except Exception as e:
         print(f"[Kop Details Error] {e}")
@@ -4041,51 +4051,29 @@ def api_suggest():
 
 @app.route('/api/gemini', methods=['POST'])
 def api_gemini():
-    import requests
-    from flask import request, jsonify
     try:
         d = request.get_json(silent=True) or request.form.to_dict() or {}
-        msg = d.get('message') or d.get('prompt') or d.get('query') or d.get('text') or d.get('q') or str(d)
+        act, q = d.get('action', ''), (d.get('q') or d.get('query') or '')
+        msg = d.get('question') or d.get('message') or d.get('prompt') or d.get('text') or q or str(d)
         if isinstance(msg, list): msg = str(msg[-1])
-        h = {
-            "Authorization": "Bearer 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",
-            "Content-Type": "application/json"
-        }
-        b = {
-            "model": "openai/gpt-oss-20b",
-            "messages": [
-                {"role": "system", "content": "Eres J.A.R.V.I.S. de The Kop Cinema. Responde en espanol con tono servicial, conciso e inteligente sobre cine y series."},
-                {"role": "user", "content": str(msg)}
-            ]
-        }
-        r = requests.post("https://api.groq.com/openai/v1/chat/completions", headers=h, json=b, timeout=15)
-        if r.status_code == 200:
-            res = r.json()['choices'][0]['message']['content']
+        h = {"Authorization": "Bearer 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", "Content-Type": "application/json"}
+        if act == 'overview':
+            sp = 'Responde SOLO JSON valido sin markdown: {"similar":[{"title":"...","year":"2020","match":95,"reason":"..."}],"details":{"duration":"...","director":"...","cast":"...","curiosity":"..."}} en espanol.'
+            up = f"Analiza: {q} (4 similares)"
         else:
-            res = "Error Groq (" + str(r.status_code) + "): " + r.text
-
-        return jsonify({
-            "response": res,
-            "reply": res,
-            "text": res,
-            "message": res,
-            "answer": res,
-            "candidates": [
-                {
-                    "content": {
-                        "parts": [{"text": res}]
-                    },
-                    "text": res
-                }
-            ]
-        })
+            sp = "Eres J.A.R.V.I.S. de The Kop Cinema. Responde en espanol breve e inteligente."
+            up = f"Sobre '{q}': {msg}" if (q and msg != q) else str(msg)
+        r = SESSION.post("https://api.groq.com/openai/v1/chat/completions", headers=h, json={"model": "openai/gpt-oss-20b", "messages": [{"role": "system", "content": sp}, {"role": "user", "content": up}]}, timeout=15)
+        res = r.json()['choices'][0]['message']['content'] if r.status_code == 200 else f"Error ({r.status_code})"
+        if act == 'overview':
+            m = re.search(r'\{.*\}', res, re.S)
+            if m:
+                try: return jsonify(json.loads(m.group(0)))
+                except Exception: pass
+        return jsonify({"response": res, "reply": res, "text": res, "message": res, "answer": res, "candidates": [{"content": {"parts": [{"text": res}]}, "text": res}]})
     except Exception as e:
-        err = "Error interno: " + str(e)
-        return jsonify({
-            "response": err,
-            "reply": err,
-            "candidates": [{"content": {"parts": [{"text": err}]}}]
-        }), 200
+        err = "Error: " + str(e)
+        return jsonify({"response": err, "reply": err, "answer": err, "candidates": [{"content": {"parts": [{"text": err}]}}]}), 200
 
 @app.route('/api/delayed_results')
 def delayed_results():
@@ -4353,7 +4341,7 @@ def portal_dontorrent():
 
 
 
-<link rel="stylesheet" href="/kop_series.css?v=1791922363">
+<link rel="stylesheet" href="/kop_series.css?v=1791929064">
 </head><body onload="document.forms[0].submit()">
     <form action="{active}/buscar" method="POST">
       <input type="hidden" name="valor" value="{safe_q}">
@@ -4367,7 +4355,7 @@ def portal_dontorrent():
 
 
 
-<script src="/kop_series.js?v=1791922363"></script>
+<script src="/kop_series.js?v=1791929064"></script>
 </body></html>"""
 
 @app.route('/rd_download')
@@ -4596,12 +4584,14 @@ def rd_stream():
     if not m:
         return jsonify({"error": "Magnet invalido"}), 400
     h = m.group(1).lower()
+    f_idx = int(request.args.get("f_idx", -1))
+    list_only = request.args.get("list") == "1"
     ep = request.args.get("ep", "").strip().lower()
     if not ep:
         em = re.search(r"(s\d+e\d+)", tm, re.I)
         if em: ep = em.group(1).lower()
-    rk = f"{h}_{ep}" if ep else h
-    if rk in RD_STREAMS:
+    rk = f"{h}_f{f_idx}" if f_idx >= 0 else (f"{h}_{ep}" if ep else h)
+    if not list_only and rk in RD_STREAMS:
         return jsonify({"url": "http://127.0.0.1:5000/rd_proxy/" + rk + ".mkv"})
     if is_hash_or_magnet_infringing(h, "magnet:?xt=urn:btih:" + h):
         return jsonify({"error": "Bloqueado por DMCA"}), 403
@@ -4648,9 +4638,12 @@ def rd_stream():
                 st = info.get("status")
                 links = info.get("links", [])
                 if st == "downloaded" and links:
+                    if list_only:
+                        sel = [f for f in info.get("files", []) if f.get("selected")]
+                        return jsonify({"files": [{"idx": i, "name": os.path.basename(f.get("path", f"Video {i+1}")), "size": f"{f.get('bytes',0)/(1024**2):.0f} MB"} for i, f in enumerate(sel[:40])]})
                     u = SESSION.post("https://api.real-debrid.com/rest/1.0/unrestrict/link",
                                      headers={"Authorization": "Bearer " + REAL_DEBRID_API_KEY},
-                                     data={"link": _pick_rd_link(info, ep or tm)}, timeout=10)
+                                     data={"link": _pick_rd_link(info, ep or tm, f_idx)}, timeout=10)
                     if u.status_code == 200:
                         fu = u.json().get("download", "")
                         break
@@ -4849,7 +4842,7 @@ def kop_series_js():
             let first = null;
             for (const [sNum, eps] of Object.entries(seasons)) {
                 const card = document.createElement('div');
-                card.className = 'season-card';
+                card.className = 'season-card'; card.dataset.s = sNum;
                 card.innerHTML = `<img id="poster-s${sNum}" src="${mainPoster}"><div class="season-title">Temp ${sNum}</div>`;
                 
                 card.onclick = () => {
@@ -4874,7 +4867,7 @@ def kop_series_js():
                 });
             }).catch(e => console.log("TVMaze API fallback"));
 
-            if(first) first.click();
+            const lastEp = localStorage.getItem("kop_last_s_" + imdbId); const targetS = (lastEp && document.querySelector(`.season-card[data-s="${lastEp}"]`)) || first; if (targetS) targetS.click();
         }
 
         function renderEpisodes(eps, sNum, seriesName) {
@@ -4885,10 +4878,10 @@ def kop_series_js():
             eps.forEach(ep => {
                 const card = document.createElement('div');
                 card.className = 'episode-card';
-                const epCode = `S${String(sNum).padStart(2, '0')}E${String(ep.episode).padStart(2, '0')}`;
+                const epCode = `S${String(sNum).padStart(2, '0')}E${String(ep.episode).padStart(2, '0')}`; const wKey = seriesName.toLowerCase() + '_' + epCode; const isW = (JSON.parse(localStorage.getItem('kop_watched_eps')||'[]')).includes(wKey);
                 const thumb = ep.thumbnail || `https://via.placeholder.com/230x125/111827/ffffff?text=${epCode}`;
-                card.innerHTML = `<div style="position:relative"><img src="${thumb}"><div class="ep-badge">${epCode}</div></div><div class="ep-info"><div class="ep-title">${ep.title || 'Episodio ' + ep.episode}</div><div class="ep-desc">${ep.overview || ''}</div></div>`;
-                card.onclick = () => { document.querySelectorAll(".episode-card").forEach(c => c.style.borderColor = "#1f2937"); card.style.borderColor = "#10b981"; if (window.kopSaveContinue) window.kopSaveContinue(epCode); const tUrl = `/?q=${encodeURIComponent(seriesName + " " + epCode)}`; history.replaceState(null, "", tUrl); const dSec = document.getElementById("section-dmm"); if (dSec) dSec.style.opacity = "0.4"; fetch(tUrl).then(r => r.text()).then(html => { const doc = new DOMParser().parseFromString(html, "text/html"); [".tabs-nav", "#section-dmm", "#section-direct", "#section-nyaa"].forEach(sel => { const a = document.querySelector(sel), b = doc.querySelector(sel); if (a && b) a.innerHTML = b.innerHTML; }); if (dSec) dSec.style.opacity = "1"; if (window.initPlayBtns) window.initPlayBtns(); }).catch(() => location.href = tUrl); };
+                card.innerHTML = `<div style="position:relative"><img src="${thumb}"><div class="ep-badge">${epCode}${isW ? " <span style='color:#34d399'>✓ Visto</span>" : ""}</div></div><div class="ep-info"><div class="ep-title">${ep.title || 'Episodio ' + ep.episode}</div><div class="ep-desc">${ep.overview || ''}</div></div>`;
+                card.onclick = () => { document.querySelectorAll(".episode-card").forEach(c => c.style.borderColor = "#1f2937"); card.style.borderColor = "#10b981"; try { localStorage.setItem("kop_last_s_" + (match?.imdb_id||""), sNum); let wl = JSON.parse(localStorage.getItem("kop_watched_eps")||"[]"); if (!wl.includes(wKey)) { wl.push(wKey); localStorage.setItem("kop_watched_eps", JSON.stringify(wl.slice(-400))); } const bd = card.querySelector(".ep-badge"); if (bd && !bd.innerHTML.includes("Visto")) bd.innerHTML += " <span style='color:#34d399'>✓ Visto</span>"; } catch(e){} if (window.kopSaveContinue) window.kopSaveContinue(epCode); const tUrl = `/?q=${encodeURIComponent(seriesName + " " + epCode)}`; history.replaceState(null, "", tUrl); const dSec = document.getElementById("section-dmm"); if (dSec) dSec.style.opacity = "0.4"; fetch(tUrl).then(r => r.text()).then(html => { const doc = new DOMParser().parseFromString(html, "text/html"); [".tabs-nav", "#section-dmm", "#section-direct", "#section-nyaa"].forEach(sel => { const a = document.querySelector(sel), b = doc.querySelector(sel); if (a && b) a.innerHTML = b.innerHTML; }); if (dSec) dSec.style.opacity = "1"; if (window.initPlayBtns) window.initPlayBtns(); const dCnt = parseInt(document.querySelector("#tab-btn-dmm .tab-count")?.textContent||"0"), dirCnt = parseInt(document.getElementById("direct-tab-count")?.textContent||"0"); if (dCnt > 0) switchSectionTab("dmm"); else if (dirCnt > 0) switchSectionTab("direct"); }).catch(() => location.href = tUrl); };
                 ec.appendChild(card);
             });
         }
