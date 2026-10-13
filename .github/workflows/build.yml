@@ -11,11 +11,11 @@ jobs:
       - name: Clonar el codigo
         uses: actions/checkout@v4
 
-      - name: Instalar herramientas estables (Ubuntu 22 / Python 3.10)
+      - name: Instalar herramientas estables
         run: |
           sudo apt-get update
           sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
-          pip3 install --user --upgrade buildozer virtualenv cython
+          pip3 install --user --upgrade buildozer virtualenv Cython==0.29.33
 
       - name: Construir el APK (Nativo)
         run: |
