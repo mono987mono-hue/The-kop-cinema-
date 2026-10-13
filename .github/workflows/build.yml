@@ -11,16 +11,19 @@ jobs:
       - name: Clonar el codigo
         uses: actions/checkout@v4
 
-      - name: Instalar herramientas estables
+      - name: Instalar herramientas estables (Ubuntu 22)
         run: |
           sudo apt-get update
           sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
-          pip3 install --user --upgrade buildozer virtualenv Cython==0.29.33
+          # Obligamos a la maquina a usar Python 3.11 nativo antes de arrancar Buildozer
+          sudo apt-get install -y python3.11 python3.11-venv python3.11-dev
+          python3.11 -m pip install --user --upgrade buildozer virtualenv cython==0.29.33
 
       - name: Construir el APK (Nativo)
         run: |
           export PATH=$PATH:~/.local/bin
-          buildozer android debug > build_log.txt 2>&1 || true
+          # Ejecutamos Buildozer usando especificamente Python 3.11
+          python3.11 -m buildozer android debug > build_log.txt 2>&1 || true
 
       - name: Ver el error real
         run: |
