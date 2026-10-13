@@ -182,7 +182,7 @@ ERROR_BLOCKED_HTML = """<!DOCTYPE html>
 
 
 
-<link rel="stylesheet" href="/kop_series.css?v=1791920166">
+<link rel="stylesheet" href="/kop_series.css?v=1791922363">
 </head>
 <body>
   <div class="card">
@@ -198,7 +198,7 @@ ERROR_BLOCKED_HTML = """<!DOCTYPE html>
 
 
 
-<script src="/kop_series.js?v=1791920166"></script>
+<script src="/kop_series.js?v=1791922363"></script>
 </body>
 </html>"""
 
@@ -350,6 +350,41 @@ def filter_clean_results(items, max_to_check=15):
 
     return clean_items
 @functools.lru_cache(maxsize=128)
+def _pick_rd_link(info, ep_hint=""):
+    links = info.get("links", [])
+    if not links: return ""
+    if len(links) == 1: return links[0]
+    sel = [f for f in info.get("files", []) if f.get("selected")]
+    if len(sel) != len(links): return links[0]
+    m = re.search(r"s0*(\d+)e0*(\d+)", ep_hint or "", re.I)
+    if m:
+        sn, en = int(m.group(1)), int(m.group(2))
+        pat = re.compile(rf"(?:s0*{sn}[\.\s_-]*e0*{en}\b|\b0*{sn}x0*{en}\b|\be0*{en}\b)", re.I)
+        for i, f in enumerate(sel):
+            if pat.search(f.get("path", "")): return links[i]
+    return links[max(range(len(sel)), key=lambda i: sel[i].get("bytes", 0))]
+
+def _extract_tmdb_extra(d):
+    cr = d.get("credits", {})
+    cast, saga = [], []
+    for c in cr.get("crew", []):
+        if c.get("job") == "Director" and c.get("id"):
+            cast.append({"id": c["id"], "name": c.get("name", ""), "role": "Director", "photo": f"https://image.tmdb.org/t/p/w185{c['profile_path']}" if c.get("profile_path") else ""})
+            break
+    for c in cr.get("cast", [])[:7]:
+        if c.get("id"):
+            cast.append({"id": c["id"], "name": c.get("name", ""), "role": c.get("character", ""), "photo": f"https://image.tmdb.org/t/p/w185{c['profile_path']}" if c.get("profile_path") else ""})
+    col = d.get("belongs_to_collection")
+    if col and col.get("id"):
+        try:
+            r = SESSION.get(f"https://api.themoviedb.org/3/collection/{col['id']}?api_key={TMDB_API_KEY}&language=es-MX", headers=HEADERS, timeout=3.0)
+            if r.status_code == 200:
+                for pt in r.json().get("parts", [])[:8]:
+                    t = pt.get("title") or pt.get("original_title")
+                    if t: saga.append({"title": t, "year": (pt.get("release_date") or "")[:4]})
+        except Exception: pass
+    return cast, saga
+
 def _fetch_tmdb_metadata_cached(q_lower):
     meta = {
         'found': False,
@@ -363,7 +398,8 @@ def _fetch_tmdb_metadata_cached(q_lower):
         'person_id': None
     }
     try:
-        url = f"https://api.themoviedb.org/3/search/multi?api_key={TMDB_API_KEY}&language=es-MX&query={urllib.parse.quote(q_lower)}"
+        q_clean = re.sub(r"\bs\d+e\d+\b", "", q_lower, flags=re.I).strip() or q_lower
+        url = f"https://api.themoviedb.org/3/search/multi?api_key={TMDB_API_KEY}&language=es-MX&query={urllib.parse.quote(q_clean)}"
         resp = SESSION.get(url, headers=HEADERS, timeout=4)
         if resp.status_code == 200:
             results = resp.json().get('results', [])
@@ -390,10 +426,12 @@ def _fetch_tmdb_metadata_cached(q_lower):
                 meta['poster_url'] = f"https://image.tmdb.org/t/p/w500{p}" if p else ''
                 
                 if tmdb_id:
-                    detail_url = f"https://api.themoviedb.org/3/tv/{tmdb_id}/external_ids?api_key={TMDB_API_KEY}" if media_type == 'tv' else f"https://api.themoviedb.org/3/movie/{tmdb_id}?api_key={TMDB_API_KEY}"
-                    d_resp = SESSION.get(detail_url, headers=HEADERS, timeout=3.5)
+                    detail_url = f"https://api.themoviedb.org/3/{media_type}/{tmdb_id}?api_key={TMDB_API_KEY}&language=es-MX&append_to_response=credits,external_ids"
+                    d_resp = SESSION.get(detail_url, headers=HEADERS, timeout=4.0)
                     if d_resp.status_code == 200:
-                        meta['imdb_id'] = d_resp.json().get('imdb_id', '')
+                        dj = d_resp.json()
+                        meta["imdb_id"] = dj.get("imdb_id") or dj.get("external_ids", {}).get("imdb_id", "")
+                        meta["cast"], meta["saga"] = _extract_tmdb_extra(dj)
     except Exception as e:
         print(f"[TMDB Error] {e}")
     return meta
@@ -636,7 +674,9 @@ def search_addon_latam(imdb_id, title_display="", media_type="movie", season=Non
     results = []
     if not imdb_id: return results
     endpoint_type = "series" if media_type == "tv" else "movie"
-    query_id = f"{imdb_id}:{season}:{episode}" if (media_type == "tv" and season and episode) else imdb_id
+    s_n, e_n = (season or 1), (episode or 1)
+    ep_tag = f" S{int(s_n):02d}E{int(e_n):02d}" if media_type == "tv" else ""
+    query_id = f"{imdb_id}:{s_n}:{e_n}" if media_type == "tv" else imdb_id
     url = f"{ADDON_LATAM_BASE}/stream/{endpoint_type}/{query_id}.json"
     try:
         resp = SESSION.get(url, headers=HEADERS, timeout=4.5)
@@ -646,7 +686,7 @@ def search_addon_latam(imdb_id, title_display="", media_type="movie", season=Non
                 ih = st.get("infoHash", "").strip().lower()
                 blob = f"{st.get('name', '')} {st.get('title', '')}".lower()
                 quality = "1080p" if "1080" in blob else ("720p" if "720" in blob else ("4K" if "2160" in blob or "4k" in blob else "HD"))
-                if ih: target = f"magnet:?xt=urn:btih:{ih}&dn={urllib.parse.quote(title_display)}{TRACKERS}"
+                if ih: target = f"magnet:?xt=urn:btih:{ih}&dn={urllib.parse.quote(title_display + ep_tag)}{TRACKERS}"
                 elif s_url: target = s_url
                 else: continue
                 t_tag = st.get("title", "").split("\n")[0].strip()
@@ -867,7 +907,7 @@ HTML = """<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name=
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Permanent+Marker&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 * { box-sizing: border-box; }
-body { font-family: -apple-system, sans-serif; background: #0b0f19; color: #f3f4f6; margin: 0; padding: 12px; }
+html,body{max-width:100%;overflow-x:hidden;}.hc-btns{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap;}.hc-btns button{background:#1e293b;color:#fff;border:1px solid #334155;border-radius:7px;padding:5px 9px;font-size:0.73rem;font-weight:700;cursor:pointer;}.hc-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}.hc-item{display:flex;align-items:center;gap:6px;background:#131b2e;border:1px solid #1e293b;border-radius:8px;padding:5px 7px;text-decoration:none;color:#e2e8f0;font-size:0.73rem;min-width:0;overflow:hidden;}.hc-item img{width:26px;height:26px;border-radius:50%;object-fit:cover;flex-shrink:0;}.hc-item span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.hc-saga{display:block;margin-top:5px;background:rgba(230,26,56,0.14);border:1px solid rgba(230,26,56,0.35);color:#fecdd3;border-radius:7px;padding:6px 9px;font-size:0.72rem;font-weight:700;text-decoration:none;} body { font-family: -apple-system, sans-serif; background: #0b0f19; color: #f3f4f6; margin: 0; padding: 12px; }
 .kop-header-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; padding: 4px 4px 2px 4px; position: relative; width: 100%; }
 .kop-back-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); color: #f1f5f9; border-radius: 12px; padding: 8px 14px; font-size: 0.86rem; font-weight: 700; cursor: pointer; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); outline: none; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); -webkit-tap-highlight-color: transparent; flex-shrink: 0; }
 .kop-back-btn:hover, .kop-back-btn:active { background: rgba(230, 26, 56, 0.22); border-color: #e61a38; color: #ffffff; transform: translateY(-1px); box-shadow: 0 0 14px rgba(230, 26, 56, 0.45); }
@@ -1015,9 +1055,9 @@ button.s { padding: 12px 20px; border-radius: 10px; border: none; background: #1
 .suggest-fill-btn:hover { background: #2a3a54; }
 .suggest-hint { font-size: 0.68rem; color: #6b7280; padding: 4px 10px; background: #0c121e; text-align: right; }
 
-.movie-hero { display: flex; gap: 12px; background: #131b2e; border: 1px solid #243049; border-radius: 12px; padding: 12px; margin-bottom: 16px; }
+.movie-hero { display: flex; gap: 12px; max-width: 100%; overflow: hidden; background: #131b2e; border: 1px solid #243049; border-radius: 12px; padding: 12px; margin-bottom: 16px; }
 .movie-hero img { width: 80px; height: 120px; object-fit: cover; border-radius: 8px; flex-shrink: 0; background: #1f293d; }
-.hero-info { display: flex; flex-direction: column; justify-content: center; }
+.hero-info { display: flex; flex-direction: column; justify-content: center; flex: 1; min-width: 0; max-width: 100%; overflow: hidden; }
 .hero-title { font-size: 1.15rem; font-weight: bold; color: #fff; margin-bottom: 3px; }
 .hero-orig { font-size: 0.8rem; color: #9ca3af; margin-bottom: 4px; }
 .hero-year { display: inline-block; background: #2563eb; color: #fff; padding: 2px 7px; border-radius: 5px; font-size: 0.75rem; font-weight: bold; width: fit-content; margin-bottom: 5px; }
@@ -1549,6 +1589,8 @@ const KOP_OPTIONS = {
     title: 'Catálogo / Criterio',
     items: [
       { id: 'popular', label: '🔥 Popular' },
+      { id: 'watchlist', label: '❤️ Mi Lista (Guardados)' },
+      { id: 'continue', label: '🕒 Continuar Viendo' },
       { id: 'now_playing', label: '🎟️ En Cines / En Emisión' },
       { id: 'new', label: '✨ Novedades Recientes' },
       { id: 'top_rated', label: '🏆 Mejor Valoradas' },
@@ -1741,6 +1783,13 @@ function loadKopCatalog(isAppend = false) {
     grid.style.opacity = '0.35';
   }
 
+  if (kopState.catalog === 'watchlist' || kopState.catalog === 'continue') {
+    if (loading) loading.style.display = 'none';
+    if (infLoading) infLoading.style.display = 'none';
+    grid.style.opacity = '1'; kopIsLoading = false; kopHasMore = false;
+    renderKopGrid(window.kopGetList('kop_' + kopState.catalog), false);
+    return;
+  }
   const params = new URLSearchParams({
     type: kopState.type,
     catalog: kopState.catalog,
@@ -2056,7 +2105,7 @@ function openKopPreview(id, type, title) {
     if (rEl) rEl.textContent = '⭐ ' + score + ' (IMDb/TMDB)';
     if (yEl) yEl.textContent = d.year || '';
     if (gEl) gEl.textContent = d.genres || '';
-    if (sEl) sEl.textContent = d.overview || 'Sin sinopsis disponible.';
+    if (sEl) { let extra = ''; if (d.cast && d.cast.length) { extra += '<div style="display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:4px;">' + d.cast.map(c => `<a href="/actor/${c.id}" style="display:flex;align-items:center;gap:5px;background:#161f33;border:1px solid #263554;border-radius:16px;padding:3px 8px 3px 3px;color:#e2e8f0;font-size:0.7rem;text-decoration:none;white-space:nowrap;flex-shrink:0;">${c.photo ? `<img src="${c.photo}" style="width:22px;height:22px;border-radius:50%;object-fit:cover;">` : ''}<span>${c.name}</span></a>`).join('') + '</div>'; } if (d.saga && d.saga.length) { extra += '<div style="display:flex;gap:5px;overflow-x:auto;margin-top:6px;">' + d.saga.map(sg => `<a href="/?q=${encodeURIComponent(sg.title)}" style="background:rgba(230,26,56,0.16);border:1px solid rgba(230,26,56,0.35);color:#fecdd3;border-radius:6px;padding:3px 7px;font-size:0.68rem;text-decoration:none;white-space:nowrap;">🎞️ ${sg.title}</a>`).join('') + '</div>'; } extra += `<button type="button" onclick="this.textContent=window.kopToggleWatchlistItem({id:${d.id||0},title:'${(d.title||title).replace(/'/g,'')}',poster:'${d.poster||''}',year:'${d.year||''}',rating:${d.rating||0},type:'${mType}'})?'💖 Guardado en Mi Lista':'❤️ Guardar en Mi Lista'" style="margin-top:8px;width:100%;padding:8px;border-radius:10px;background:#1e293b;border:1px solid #334155;color:#f8fafc;font-weight:700;font-size:0.78rem;cursor:pointer;">❤️ Guardar en Mi Lista</button>`; sEl.innerHTML = kopEscapeHtml(d.overview || 'Sin sinopsis disponible.') + extra; }
     if (vBox) {
       if (d.trailer_key) {
         vBox.innerHTML = '<iframe src="https://www.youtube.com/embed/' + d.trailer_key + '?autoplay=1&rel=0" allowfullscreen style="width:100%;height:100%;border:none;"></iframe><a href="https://www.youtube.com/watch?v=' + d.trailer_key + '" target="_blank" style="position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,0.85);color:#ff2a4b;font-size:0.72rem;font-weight:700;padding:4px 8px;border-radius:6px;text-decoration:none;border:1px solid rgba(255,42,75,0.4);">▶ YouTube</a>';
@@ -2208,7 +2257,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
-<link rel="stylesheet" href="/kop_series.css?v=1791920166">
+<link rel="stylesheet" href="/kop_series.css?v=1791922363">
 </head><body>
 <div id="toast"></div>
 
@@ -2303,10 +2352,28 @@ document.addEventListener('DOMContentLoaded', () => {
     <div class="hero-orig">Original: {{ meta.title_orig }}</div>
     {% if meta.year %}<div class="hero-year">{{ meta.year }}</div>{% endif %}
     {% if meta.overview %}<div class="hero-desc">{{ meta.overview }}</div>{% endif %}
+    <div class="hc-btns">
+      <button type="button" onclick="kopSmartPlay()" style="background:#f59e0b;color:#000;">⚡ Smart Play</button>
+      <button type="button" id="hero-wl-btn" onclick="kopToggleHeroWatchlist()">❤️ Guardar</button>
+      {% if meta.cast or meta.saga %}
+      <button type="button" onclick="const d=document.getElementById('hc-box');if(d)d.style.display=d.style.display==='block'?'none':'block';" style="border-color:#a855f7;color:#c084fc;">🎭 Actores ({{ meta.cast|length }}) ▾</button>
+      {% endif %}
+    </div>
   </div>
 </div>
+{% if meta.cast or meta.saga %}
+<div id="hc-box" class="sub-vertical-menu" style="margin:-6px 0 14px;max-height:210px;">
+  <div class="hc-grid">
+    {% for c in meta.cast %}
+    <a href="/actor/{{ c.id }}" class="hc-item">{% if c.photo %}<img src="{{ c.photo }}">{% endif %}<span><b>{{ c.name }}</b>{% if c.role == 'Director' %} 🎬{% endif %}</span></a>
+    {% endfor %}
+  </div>
+  {% for sg in meta.saga %}
+  <a href="/?q={{ sg.title | urlencode }}" class="hc-saga">🎞️ {{ sg.title }} ({{ sg.year }})</a>
+  {% endfor %}
+</div>
 {% endif %}
-
+{% endif %}
 <!-- HTML SERIES EXPLORER -->
     <div id="media-trailer-container" style="display: none; margin: 20px 0;">
         <h3 id="trailer-title" style="color: white; font-size: 1.1rem; margin-bottom: 12px; font-family: 'Bebas Neue', sans-serif; letter-spacing: 1px;">Tráiler</h3>
@@ -2826,26 +2893,50 @@ document.addEventListener('DOMContentLoaded', () => {
 <div id="stream-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.9); z-index:10200; align-items:center; justify-content:center; padding:14px;">
   <div style="background:#0c1220; border:1.5px solid #e61a38; border-radius:20px; padding:20px; max-width:400px; width:100%;">
     <h3 style="margin:0 0 12px; color:#fff;">Reproducir torrent</h3>
-    <p id="stream-modal-movie" style="color:#cbd5e1; font-size:0.85rem; margin:0 0 12px;"></p>
+    <p id="stream-modal-movie" style="color:#cbd5e1; font-size:0.85rem; margin:0 0 12px; word-break:break-word; overflow-wrap:anywhere;"></p>
     <p id="stream-modal-status" style="color:#94a3b8; font-size:0.78rem; margin:0 0 16px; min-height:20px;"></p>
     <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
-      <button onclick="startStreamAndOpen('vlc')" style="padding:12px;border-radius:10px;border:1px solid #f97316;background:#111827;color:#fff;cursor:pointer;font-weight:700;">VLC</button>
-      <button onclick="startStreamAndOpen('just')" style="padding:12px;border-radius:10px;border:1px solid #22d3ee;background:#111827;color:#fff;cursor:pointer;font-weight:700;">Just</button>
-      <button onclick="startStreamAndOpen('mx')" style="padding:12px;border-radius:10px;border:1px solid #a855f7;background:#111827;color:#fff;cursor:pointer;font-weight:700;">MX</button>
+      <div style="display:flex;gap:2px;min-width:0;"><button onclick="startStreamAndOpen('vlc')" style="flex:1;min-width:0;padding:11px 4px;border-radius:10px 0 0 10px;border:1px solid #f97316;background:#111827;color:#fff;cursor:pointer;font-weight:700;">VLC</button><button id="fav-p-vlc" onclick="toggleFavPlayer('vlc',event)" title="Favorito" style="padding:0 9px;border-radius:0 10px 10px 0;border:1px solid #f97316;border-left:none;background:#111827;color:#64748b;cursor:pointer;font-size:1.05rem;">☆</button></div>
+      <div style="display:flex;gap:2px;min-width:0;"><button onclick="startStreamAndOpen('just')" style="flex:1;min-width:0;padding:11px 4px;border-radius:10px 0 0 10px;border:1px solid #22d3ee;background:#111827;color:#fff;cursor:pointer;font-weight:700;">Just</button><button id="fav-p-just" onclick="toggleFavPlayer('just',event)" title="Favorito" style="padding:0 9px;border-radius:0 10px 10px 0;border:1px solid #22d3ee;border-left:none;background:#111827;color:#64748b;cursor:pointer;font-size:1.05rem;">☆</button></div>
+      <div style="display:flex;gap:2px;min-width:0;"><button onclick="startStreamAndOpen('mx')" style="flex:1;min-width:0;padding:11px 4px;border-radius:10px 0 0 10px;border:1px solid #a855f7;background:#111827;color:#fff;cursor:pointer;font-weight:700;">MX</button><button id="fav-p-mx" onclick="toggleFavPlayer('mx',event)" title="Favorito" style="padding:0 9px;border-radius:0 10px 10px 0;border:1px solid #a855f7;border-left:none;background:#111827;color:#64748b;cursor:pointer;font-size:1.05rem;">☆</button></div>
     </div>
+    <div style="font-size:0.72rem;color:#94a3b8;text-align:center;margin-top:8px;">Toca <b>★</b> al lado de un reproductor para activar <b>1-Toque</b> y <b>Smart Play</b></div>
     <button onclick="closeStreamModal()" style="margin-top:12px;width:100%;padding:10px;background:none;border:1px solid #475569;color:#cbd5e1;border-radius:10px;cursor:pointer;">Cerrar</button>
   </div>
 </div>
 <script>
 let streamMagnet = '';
 let streamUseRD = false;
-function openStreamMenu(m, t, useRD) {
+function renderFavStars() {
+  const fav = localStorage.getItem('kop_fav_player') || '';
+  ['vlc', 'just', 'mx'].forEach(p => {
+    const el = document.getElementById('fav-p-' + p);
+    if (el) { el.textContent = (fav === p) ? '★' : '☆'; el.style.color = (fav === p) ? '#fbbf24' : '#64748b'; }
+  });
+}
+function toggleFavPlayer(p, ev) {
+  if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+  const cur = localStorage.getItem('kop_fav_player') || '';
+  localStorage.setItem('kop_fav_player', cur === p ? '' : p);
+  renderFavStars();
+}
+function kopSmartPlay() {
+  const btn = document.querySelector('.torrent-card .btn-play-stream');
+  if (btn) btn.click();
+  else alert('No hay torrents disponibles para reproducir.');
+}
+function openStreamMenu(m, t, useRD, forceMenu) {
   if (!m) { alert('Sin enlace'); return; }
   streamMagnet = m;
   streamUseRD = !!useRD;
   document.getElementById('stream-modal-movie').textContent = t || '';
   document.getElementById('stream-modal-status').textContent = '';
   document.getElementById('stream-modal').style.display = 'flex';
+  try { history.pushState({kopModal:'stream'}, ''); } catch(e){}
+  if (window.kopSaveContinue) window.kopSaveContinue(t);
+  renderFavStars();
+  const fav = localStorage.getItem('kop_fav_player') || '';
+  if (fav && !forceMenu) startStreamAndOpen(fav);
 }
 function closeStreamModal() { document.getElementById('stream-modal').style.display = 'none'; }
 function startStreamAndOpen(player) {
@@ -2863,11 +2954,11 @@ function startStreamAndOpen(player) {
     
     let it = '';
     if (player === 'vlc') {
-      it = 'intent://' + urlWithoutScheme + '#Intent;action=android.intent.action.VIEW;scheme=' + scheme + ';type=video/*;S.title=' + safeTitle + ';package=org.videolan.vlc;end';
+      it = 'intent://' + urlWithoutScheme + '#Intent;action=android.intent.action.VIEW;scheme=' + scheme + ';type=video/*;S.title=' + safeTitle + ';package=org.videolan.vlc;' + (window.kopGetSubIntent ? window.kopGetSubIntent() : '') + 'end';
     } else if (player === 'just') {
-      it = 'intent://' + urlWithoutScheme + '#Intent;action=android.intent.action.VIEW;scheme=' + scheme + ';type=video/*;S.title=' + safeTitle + ';package=com.brouken.player;end';
+      it = 'intent://' + urlWithoutScheme + '#Intent;action=android.intent.action.VIEW;scheme=' + scheme + ';type=video/*;S.title=' + safeTitle + ';package=com.brouken.player;' + (window.kopGetSubIntent ? window.kopGetSubIntent() : '') + 'end';
     } else if (player === 'mx') {
-      it = 'intent://' + urlWithoutScheme + '#Intent;action=android.intent.action.VIEW;scheme=' + scheme + ';type=video/*;S.title=' + safeTitle + ';package=com.mxtech.videoplayer.ad;end';
+      it = 'intent://' + urlWithoutScheme + '#Intent;action=android.intent.action.VIEW;scheme=' + scheme + ';type=video/*;S.title=' + safeTitle + ';package=com.mxtech.videoplayer.ad;' + (window.kopGetSubIntent ? window.kopGetSubIntent() : '') + 'end';
     }
     
     setTimeout(function() {
@@ -2877,20 +2968,22 @@ function startStreamAndOpen(player) {
   }
   st.textContent = streamUseRD ? 'Conectando con Real-Debrid...' : 'Conectando con peers... (puede tardar 1 minuto)';
   st.style.color = '#fbbf24';
-  fetch((streamUseRD ? '/rd_stream?magnet=' : '/stream/start?magnet=') + encodeURIComponent(streamMagnet))
+  const epM = (window.location.search + ' ' + (document.getElementById('stream-modal-movie')?.textContent||'')).match(/S\d+E\d+/i);
+  const epParam = epM ? ('&ep=' + encodeURIComponent(epM[0])) : '';
+  fetch((streamUseRD ? '/rd_stream?magnet=' : '/stream/start?magnet=') + encodeURIComponent(streamMagnet) + epParam)
     .then(r => r.json())
     .then(d => {
       if (d.error) { st.textContent = d.error; st.style.color = '#f87171'; return; }
       st.textContent = 'Preparando reproductor...';
       setTimeout(function() {
-        const u = d.url.replace(/^https?:\/\//, '');
+        const u = d.url.replace(/^https?:\/\//, ''); const sb = window.kopGetSubIntent ? window.kopGetSubIntent() : '';
         let it = '';
         if (player === 'vlc') {
-          it = 'intent://' + u + '#Intent;action=android.intent.action.VIEW;scheme=http;type=video/*;package=org.videolan.vlc;end';
+          it = 'intent://' + u + '#Intent;action=android.intent.action.VIEW;scheme=http;type=video/*;' + sb + 'package=org.videolan.vlc;end';
         } else if (player === 'just') {
-          it = 'intent://' + u + '#Intent;action=android.intent.action.VIEW;scheme=http;package=com.brouken.player;end';
+          it = 'intent://' + u + '#Intent;action=android.intent.action.VIEW;scheme=http;type=video/*;' + sb + 'package=com.brouken.player;end';
         } else if (player === 'mx') {
-          it = 'intent://' + u + '#Intent;action=android.intent.action.VIEW;scheme=http;type=video/*;package=com.mxtech.videoplayer.ad;end';
+          it = 'intent://' + u + '#Intent;action=android.intent.action.VIEW;scheme=http;type=video/*;' + sb + 'package=com.mxtech.videoplayer.ad;end';
         }
         st.textContent = (player === 'just' && !streamUseRD) ? 'Llenando búfer para Just Player (espera 18s)...' : 'Abriendo ' + player + '...';
         st.style.color = '#34d399';
@@ -2902,6 +2995,56 @@ function startStreamAndOpen(player) {
     })
     .catch(e => { st.textContent = 'Error: ' + e.message; st.style.color = '#f87171'; });
 }
+window.kopGetSubIntent = function() {
+  const a = document.querySelector('.sub-dl-btn');
+  if (!a) return '';
+  const u = new URL(a.getAttribute('href'), location.origin).href;
+  return 'S.subs=' + encodeURIComponent(u) + ';S.subtitles_location=' + encodeURIComponent(u) + ';';
+};
+window.kopGetList = function(k) {
+  try { return JSON.parse(localStorage.getItem(k) || '[]'); } catch(e) { return []; }
+};
+window.kopToggleWatchlistItem = function(item) {
+  let list = window.kopGetList('kop_watchlist');
+  const idx = list.findIndex(x => String(x.title).toLowerCase() === String(item.title).toLowerCase());
+  if (idx >= 0) list.splice(idx, 1);
+  else list.unshift(item);
+  localStorage.setItem('kop_watchlist', JSON.stringify(list.slice(0, 80)));
+  return idx < 0;
+};
+window.kopToggleHeroWatchlist = function() {
+  const item = { id: Date.now(), title: document.querySelector('.hero-title')?.textContent || '', poster: document.querySelector('.movie-hero img')?.src || '', year: document.querySelector('.hero-year')?.textContent || '', rating: 8.0, type: 'movie' };
+  const added = window.kopToggleWatchlistItem(item);
+  const btn = document.getElementById('hero-wl-btn');
+  if (btn) btn.textContent = added ? '💖 En Mi Lista' : '❤️ Guardar';
+};
+window.kopSaveContinue = function(epLabel) {
+  const title = document.querySelector('.hero-title')?.textContent || kopCurrentPreviewTitle || document.getElementById('search-inp')?.value || '';
+  if (!title) return;
+  const poster = document.querySelector('.movie-hero img')?.src || '';
+  const epM = (epLabel || location.search).match(/S\d+E\d+/i);
+  const tag = epM ? (' [' + epM[0].toUpperCase() + ']') : '';
+  let list = window.kopGetList('kop_continue').filter(x => !String(x.title).toLowerCase().startsWith(title.toLowerCase()));
+  list.unshift({ id: Date.now(), title: title + tag, poster: poster, year: document.querySelector('.hero-year')?.textContent || 'Visto', rating: 0, type: 'movie' });
+  localStorage.setItem('kop_continue', JSON.stringify(list.slice(0, 60)));
+};
+window.addEventListener('popstate', () => {
+  const sm = document.getElementById('stream-modal');
+  if (sm && sm.style.display === 'flex') { closeStreamModal(); return; }
+  const pv = document.getElementById('kop-preview');
+  if (pv && pv.classList.contains('open')) { closeKopPreview(); return; }
+  const sh = document.getElementById('kop-sheet');
+  if (sh && sh.classList.contains('open')) { closeKopSheet(); return; }
+});
+document.addEventListener('DOMContentLoaded', () => {
+  [['kop-sheet', '.kop-sheet-panel', closeKopSheet], ['kop-preview', '.kop-preview-dialog', closeKopPreview]].forEach(([bId, pSel, fn]) => {
+    const el = document.querySelector(pSel);
+    if (!el) return;
+    let sy = 0;
+    el.addEventListener('touchstart', e => { sy = e.touches[0].clientY; }, {passive:true});
+    el.addEventListener('touchend', e => { if (e.changedTouches[0].clientY - sy > 85 && el.scrollTop <= 5) fn(); }, {passive:true});
+  });
+});
 window.initPlayBtns = () => {
   document.querySelectorAll('.torrent-card').forEach(card => {
     let m = '';
@@ -2945,7 +3088,7 @@ document.addEventListener('DOMContentLoaded', window.initPlayBtns);
 
 
 
-<script src="/kop_series.js?v=1791920166"></script>
+<script src="/kop_series.js?v=1791922363"></script>
 </body></html>"""
 
 DIRECT_CARD_TEMPLATE = """
@@ -3391,7 +3534,7 @@ body {
 
 
 
-<link rel="stylesheet" href="/kop_series.css?v=1791920166">
+<link rel="stylesheet" href="/kop_series.css?v=1791922363">
 </head>
 <body>
 
@@ -3553,7 +3696,7 @@ function applyFilterAndSort() {
 
 
 
-<script src="/kop_series.js?v=1791920166"></script>
+<script src="/kop_series.js?v=1791922363"></script>
 </body>
 </html>
 """
@@ -3830,7 +3973,7 @@ def api_kop_details():
     if cached:
         return jsonify(cached)
 
-    url = f"https://api.themoviedb.org/3/{media_type}/{media_id}?api_key={TMDB_API_KEY}&language=es-MX&append_to_response=videos"
+    url = f"https://api.themoviedb.org/3/{media_type}/{media_id}?api_key={TMDB_API_KEY}&language=es-MX&append_to_response=videos,credits"
     data_out = {}
     try:
         r = SESSION.get(url, headers=HEADERS, timeout=5.0)
@@ -3878,7 +4021,9 @@ def api_kop_details():
                 'genres': genres_str,
                 'trailer_key': yt_key,
                 'poster': f"https://image.tmdb.org/t/p/w500{d.get('poster_path')}" if d.get('poster_path') else '',
-                'backdrop': f"https://image.tmdb.org/t/p/w780{d.get('backdrop_path')}" if d.get('backdrop_path') else ''
+                'backdrop': f"https://image.tmdb.org/t/p/w780{d.get('backdrop_path')}" if d.get('backdrop_path') else '',
+                'cast': _extract_tmdb_extra(d)[0],
+                'saga': _extract_tmdb_extra(d)[1]
             }
     except Exception as e:
         print(f"[Kop Details Error] {e}")
@@ -4063,7 +4208,9 @@ def home():
         fut_dmm = GLOBAL_EXECUTOR.submit(search_debrid_media_manager, imdb_id, target_en, media_type)
         if media_type == 'tv':
             fut_subs = GLOBAL_EXECUTOR.submit(lambda: [])
-            fut_tpb = GLOBAL_EXECUTOR.submit(search_thepiratebay, target_en, 'tv')
+            ep_m0 = re.search(r"s(\d+)e(\d+)", q, re.I)
+            ep_q = f"{target_en} S{int(ep_m0.group(1)):02d}E{int(ep_m0.group(2)):02d}" if ep_m0 else target_en
+            fut_tpb = GLOBAL_EXECUTOR.submit(search_thepiratebay, ep_q, 'tv')
             fut_yts = GLOBAL_EXECUTOR.submit(lambda: [])
         else:
             fut_subs = GLOBAL_EXECUTOR.submit(fetch_yts_subtitles, imdb_id, target_en)
@@ -4206,7 +4353,7 @@ def portal_dontorrent():
 
 
 
-<link rel="stylesheet" href="/kop_series.css?v=1791920166">
+<link rel="stylesheet" href="/kop_series.css?v=1791922363">
 </head><body onload="document.forms[0].submit()">
     <form action="{active}/buscar" method="POST">
       <input type="hidden" name="valor" value="{safe_q}">
@@ -4220,7 +4367,7 @@ def portal_dontorrent():
 
 
 
-<script src="/kop_series.js?v=1791920166"></script>
+<script src="/kop_series.js?v=1791922363"></script>
 </body></html>"""
 
 @app.route('/rd_download')
@@ -4275,7 +4422,7 @@ def rd_download():
                     unres_resp = SESSION.post(
                         "https://api.real-debrid.com/rest/1.0/unrestrict/link",
                         headers={"Authorization": f"Bearer {REAL_DEBRID_API_KEY}"},
-                        data={"link": links[0]},
+                        data={"link": _pick_rd_link(info_data, request.args.get("ep","") or target_magnet)},
                         timeout=8
                     )
                     if unres_resp.status_code in (403, 451):
@@ -4449,8 +4596,13 @@ def rd_stream():
     if not m:
         return jsonify({"error": "Magnet invalido"}), 400
     h = m.group(1).lower()
-    if h in RD_STREAMS:
-        return jsonify({"url": "http://127.0.0.1:5000/rd_proxy/" + h + ".mkv"})
+    ep = request.args.get("ep", "").strip().lower()
+    if not ep:
+        em = re.search(r"(s\d+e\d+)", tm, re.I)
+        if em: ep = em.group(1).lower()
+    rk = f"{h}_{ep}" if ep else h
+    if rk in RD_STREAMS:
+        return jsonify({"url": "http://127.0.0.1:5000/rd_proxy/" + rk + ".mkv"})
     if is_hash_or_magnet_infringing(h, "magnet:?xt=urn:btih:" + h):
         return jsonify({"error": "Bloqueado por DMCA"}), 403
     tid = None
@@ -4498,7 +4650,7 @@ def rd_stream():
                 if st == "downloaded" and links:
                     u = SESSION.post("https://api.real-debrid.com/rest/1.0/unrestrict/link",
                                      headers={"Authorization": "Bearer " + REAL_DEBRID_API_KEY},
-                                     data={"link": links[0]}, timeout=10)
+                                     data={"link": _pick_rd_link(info, ep or tm)}, timeout=10)
                     if u.status_code == 200:
                         fu = u.json().get("download", "")
                         break
@@ -4508,8 +4660,9 @@ def rd_stream():
         time.sleep(0.8)
     if not fu:
         return jsonify({"error": "RD tardo demasiado"}), 504
-    RD_STREAMS[h] = {"url": fu, "started": time.time()}
-    return jsonify({"url": "http://127.0.0.1:5000/rd_proxy/" + h + ".mkv"})
+    if len(RD_STREAMS) > 100: RD_STREAMS.pop(next(iter(RD_STREAMS)), None)
+    RD_STREAMS[rk] = {"url": fu, "started": time.time()}
+    return jsonify({"url": "http://127.0.0.1:5000/rd_proxy/" + rk + ".mkv"})
 
 
 @app.route("/rd_proxy/<path:filename>")
@@ -4521,7 +4674,8 @@ def rd_proxy(filename):
     if not m:
         return "Hash invalido", 404
     h = m.group(1)
-    e = RD_STREAMS.get(h)
+    base_k = low[:-4] if low.endswith(".mkv") else h
+    e = RD_STREAMS.get(base_k) or RD_STREAMS.get(h)
     if not e:
         return "No encontrado", 404
     ru = e["url"]
@@ -4734,7 +4888,7 @@ def kop_series_js():
                 const epCode = `S${String(sNum).padStart(2, '0')}E${String(ep.episode).padStart(2, '0')}`;
                 const thumb = ep.thumbnail || `https://via.placeholder.com/230x125/111827/ffffff?text=${epCode}`;
                 card.innerHTML = `<div style="position:relative"><img src="${thumb}"><div class="ep-badge">${epCode}</div></div><div class="ep-info"><div class="ep-title">${ep.title || 'Episodio ' + ep.episode}</div><div class="ep-desc">${ep.overview || ''}</div></div>`;
-                card.onclick = () => window.location.href = `/?q=${encodeURIComponent(seriesName + " " + epCode)}`;
+                card.onclick = () => { document.querySelectorAll(".episode-card").forEach(c => c.style.borderColor = "#1f2937"); card.style.borderColor = "#10b981"; if (window.kopSaveContinue) window.kopSaveContinue(epCode); const tUrl = `/?q=${encodeURIComponent(seriesName + " " + epCode)}`; history.replaceState(null, "", tUrl); const dSec = document.getElementById("section-dmm"); if (dSec) dSec.style.opacity = "0.4"; fetch(tUrl).then(r => r.text()).then(html => { const doc = new DOMParser().parseFromString(html, "text/html"); [".tabs-nav", "#section-dmm", "#section-direct", "#section-nyaa"].forEach(sel => { const a = document.querySelector(sel), b = doc.querySelector(sel); if (a && b) a.innerHTML = b.innerHTML; }); if (dSec) dSec.style.opacity = "1"; if (window.initPlayBtns) window.initPlayBtns(); }).catch(() => location.href = tUrl); };
                 ec.appendChild(card);
             });
         }
