@@ -65,6 +65,7 @@ def kop_cache_get(key, max_age_seconds=600):
 
 def kop_cache_set(key, data):
     try:
+        if len(KOP_CACHE)>150:KOP_CACHE.pop(next(iter(KOP_CACHE)),None)
         KOP_CACHE[key] = {
             'time': time.time(),
             'data': data
@@ -181,7 +182,7 @@ ERROR_BLOCKED_HTML = """<!DOCTYPE html>
 
 
 
-<link rel="stylesheet" href="/kop_series.css?v=1791767625">
+<link rel="stylesheet" href="/kop_series.css?v=1791920166">
 </head>
 <body>
   <div class="card">
@@ -197,11 +198,11 @@ ERROR_BLOCKED_HTML = """<!DOCTYPE html>
 
 
 
-<script src="/kop_series.js?v=1791768354"></script>
+<script src="/kop_series.js?v=1791920166"></script>
 </body>
 </html>"""
 
-def is_hash_or_magnet_infringing(hash_val="", magnet=""):
+def is_hash_or_magnet_infringing(hash_val="", magnet="", save=True):
     global last_rd_call_time
     h = (hash_val or "").lower().strip()
     if not h and magnet and "urn:btih:" in magnet:
@@ -245,7 +246,7 @@ def is_hash_or_magnet_infringing(hash_val="", magnet=""):
                         if h:
                             with cache_lock:
                                 BLOCKED_HASHES.add(h)
-                            save_cache()
+                            if save: save_cache()
                         print(f"[BLOQUEO DMCA DETECTADO] Hash infractor: {h}")
                         return True
                 except Exception:
@@ -261,7 +262,7 @@ def is_hash_or_magnet_infringing(hash_val="", magnet=""):
                 if h:
                     with cache_lock:
                         SAFE_HASHES.add(h)
-                    save_cache()
+                    if save: save_cache()
 
                 if t_id:
                     try:
@@ -300,7 +301,7 @@ def _background_dmca_check(items):
                 continue
             DMCA_BG_HASHES.add(h)
         try:
-            is_blocked = is_hash_or_magnet_infringing(h, mag)
+            is_blocked = is_hash_or_magnet_infringing(h, mag, save=False)
             if is_blocked:
                 print(f"[DMCA BG] Marcado para excluir: {it.get('title', '')}")
             changed = True
@@ -309,6 +310,7 @@ def _background_dmca_check(items):
         finally:
             with DMCA_BG_LOCK:
                 DMCA_BG_HASHES.discard(h)
+    if changed: save_cache()
 
 def filter_clean_results(items, max_to_check=15):
     if not items or not REAL_DEBRID_API_KEY:
@@ -511,7 +513,7 @@ def search_debrid_media_manager(imdb_id, title_orig="", media_type='movie'):
             return results
 
         hashes = [t["hash"].lower() for t in t1080][:100]
-        avail_resp = requests.post(
+        avail_resp = SESSION.post(
             "https://debridmediamanager.com/api/availability/check",
             headers={**HEADERS, "Content-Type": "application/json"},
             json={"dmmProblemKey": token, "solution": chash, "imdbId": imdb_id, "hashes": hashes},
@@ -703,7 +705,6 @@ def search_cinecalidad(query):
 
 def search_nyaa(query_en):
     results = []
-    import re, urllib.parse
     url = f"https://nyaa.media/?page=rss&q={urllib.parse.quote(query_en)}&c=1_0&f=0&s=seeders&o=desc"
     try:
         resp = scraper.get(url, headers=HEADERS, timeout=6)
@@ -735,7 +736,7 @@ def search_nyaa(query_en):
                     
                 quality = '1080p' if '1080' in nl else ('4K' if '2160' in nl or '4k' in nl else 'HD')
                 nyaa_trackers = "&tr=http%3A%2F%2Fnyaa.tracker.wf%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.doko.moe%3A6969%2Fannounce"
-                mag = f"magnet:?xt=urn:btih:{h}&dn={urllib.parse.quote(title)}{TRACKERS}" + "&tr=http%3A%2F%2Fnyaa.tracker.wf%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.doko.moe%3A6969%2Fannounce" + nyaa_trackers
+                mag = f"magnet:?xt=urn:btih:{h}&dn={urllib.parse.quote(title)}{TRACKERS}" + nyaa_trackers
                 
                 results.append({'title': title, 'detail_url': mag, 'hash': h, 'size': sz_str, 'seeds': seeds, 'source': 'Nyaa Anime', 'quality': quality, 'audio': audio, 'is_multi': is_multi, 'is_latino': False, 'priority': priority, 'instant_rd': False})
     except Exception as e: pass
@@ -883,11 +884,11 @@ body { font-family: -apple-system, sans-serif; background: #0b0f19; color: #f3f4
 .kop-logo-text { font-size: 1.85rem; line-height: 1; letter-spacing: 2px; display: flex; align-items: center; gap: 8px; }
 .kop-word-the-kop { font-family: 'Bebas Neue', Impact, sans-serif; color: #f8fafc; letter-spacing: 3px; font-size: 1.95rem; text-shadow: 0 0 12px rgba(255,255,255,0.25); }
 .kop-word-cinema { font-family: 'Permanent Marker', 'Brush Script MT', cursive, sans-serif; color: #ff2a4b; font-style: italic; letter-spacing: 2.5px; font-size: 1.7rem; text-shadow: 0 0 16px rgba(255,42,75,0.75); }
-.kop-modal-backdrop { position: fixed; inset: 0; background: #070a13; z-index: 10000; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; scroll-behavior: smooth; overscroll-behavior-y: contain; transform: translateZ(0); will-change: scroll-position; animation: kopFadeIn 0.2s ease; }
+.kop-modal-backdrop { position: fixed; inset: 0; background: #070a13; z-index: 10000; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; will-change: scroll-position; }
 @keyframes kopFadeIn { from { opacity: 0; } to { opacity: 1; } }
 .kop-modal-card { width: 100%; min-height: 100vh; background: #070a13; border: none; border-radius: 0; box-shadow: none; display: flex; flex-direction: column; position: relative; }
 .kop-modal-top-line { height: 3px; width: 100%; background: linear-gradient(90deg, #c8102e, #e61a38, #f59e0b, #e61a38, #c8102e); }
-.kop-modal-header { position: sticky; top: 0; z-index: 40; padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; flex-direction: column; gap: 8px; background: rgba(7,10,19,0.96); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transform: translateZ(0); }
+.kop-modal-header { position: sticky; top: 0; z-index: 40; padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; flex-direction: column; gap: 8px; background: #070a13; transform: translateZ(0); }
 .kop-modal-header-top { display: flex; align-items: center; justify-content: space-between; width: 100%; }
 .kop-modal-search-row { display: flex; width: 100%; }
 .kop-modal-search-bar { display: flex; gap: 8px; width: 100%; position: relative; }
@@ -897,41 +898,41 @@ body { font-family: -apple-system, sans-serif; background: #0b0f19; color: #f3f4
 .kop-scroll-top-btn.visible { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
 .kop-scroll-top-btn:active { transform: scale(0.92); background: #e11d48; border-color: #f43f5e; }
 .kop-scroll-top-btn svg { width: 22px; height: 22px; stroke: #ffffff; stroke-width: 2.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-.kop-filters-bar { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 10px; padding: 10px 12px; background: rgba(7,10,19,0.96); border-bottom: 1px solid rgba(255,255,255,0.08); position: sticky; top: 106px; z-index: 25; width: 100%; box-sizing: border-box; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); transform: translateZ(0); }
+.kop-filters-bar { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 10px; padding: 10px 12px; background: rgba(7,10,19,0.96); border-bottom: 1px solid rgba(255,255,255,0.08); position: sticky; top: 106px; z-index: 25; width: 100%; box-sizing: border-box; background: #070a13; transform: translateZ(0); }
 @media (min-width: 680px) {
   .kop-filters-bar { grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 12px 18px; top: 110px; }
 }
-.kop-filter-chip { width: 100%; height: 48px; padding: 0 14px; border-radius: 14px; background: #111827; border: 1.5px solid rgba(255,255,255,0.12); color: #f8fafc; font-size: 0.95rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: space-between; gap: 6px; cursor: pointer; transition: all 0.18s ease; user-select: none; box-shadow: 0 3px 10px rgba(0,0,0,0.35); font-family: inherit; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+.kop-filter-chip { width: 100%; height: 48px; padding: 0 14px; border-radius: 14px; background: #111827; border: 1.5px solid rgba(255,255,255,0.12); color: #f8fafc; font-size: 0.95rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: space-between; gap: 6px; cursor: pointer; transition: transform 0.06s ease; user-select: none; touch-action: manipulation; font-family: inherit; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 .kop-filter-chip:active { transform: scale(0.97); background: #182238; }
 .kop-filter-chip.active { background: rgba(225,29,72,0.2); border-color: #f43f5e; color: #fecdd3; box-shadow: 0 0 14px rgba(244,63,94,0.3); }
 .kop-filter-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.94rem; font-weight: 700; letter-spacing: 0.2px; }
 .kop-filter-arrow { width: 18px; height: 18px; flex-shrink: 0; opacity: 0.75; fill: currentColor; }
 .kop-filter-chip.active .kop-filter-arrow { opacity: 1; color: #fecdd3; }
-.kop-catalog-container { padding: 14px 10px 60px; flex: 1; -webkit-overflow-scrolling: touch; scroll-behavior: smooth; }
-.kop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; transform: translateZ(0); will-change: contents; }
+.kop-catalog-container { padding: 14px 10px 60px; flex: 1; }
+.kop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; contain: layout style; }
 @media (min-width: 640px) { .kop-grid { grid-template-columns: repeat(4, 1fr); gap: 14px; } }
 @media (min-width: 1024px) { .kop-grid { grid-template-columns: repeat(6, 1fr); gap: 16px; } }
-.kop-card { position: relative; border-radius: 12px; overflow: hidden; background: #111726; aspect-ratio: 2/3; cursor: pointer; transition: transform 0.18s cubic-bezier(0.2, 0, 0.2, 1), box-shadow 0.18s ease; box-shadow: 0 4px 14px rgba(0,0,0,0.4); user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transform: translateZ(0); backface-visibility: hidden; -webkit-backface-visibility: hidden; content-visibility: auto; contain-intrinsic-size: 0 180px; -webkit-tap-highlight-color: transparent; }
+.kop-card { position: relative; border-radius: 12px; overflow: hidden; background: #111726; aspect-ratio: 2/3; cursor: pointer; transition: transform 0.06s ease; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; contain: layout paint; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .kop-card-btn-info { position: absolute; bottom: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%; background: rgba(15,23,42,0.85); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,0.25); color: #38bdf8; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; z-index: 5; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.5); transition: transform 0.15s ease, background 0.15s ease; }
 .kop-card-btn-info:active { transform: scale(0.9); background: #0284c7; color: #fff; }
 .kop-card:active { transform: scale(0.96) translateZ(0); }
 .kop-card img { width: 100%; height: 100%; object-fit: cover; display: block; background: #182238; image-rendering: auto; pointer-events: none; -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; }
-.kop-card-tag { position: absolute; top: 6px; left: 6px; padding: 3px 6px; border-radius: 6px; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.3px; background: rgba(15,23,42,0.85); color: #f1f5f9; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); border: 1px solid rgba(255,255,255,0.18); z-index: 2; pointer-events: none; }
-.kop-card-badge { position: absolute; top: 6px; right: 6px; padding: 2.5px 6px; border-radius: 6px; font-size: 0.64rem; font-weight: 700; background: rgba(0,0,0,0.8); color: #fbbf24; backdrop-filter: blur(4px); display: flex; align-items: center; gap: 3px; border: 0.5px solid rgba(251,191,36,0.35); z-index: 2; pointer-events: none; }
+.kop-card-tag { position: absolute; top: 6px; left: 6px; padding: 3px 6px; border-radius: 6px; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.3px; background: rgba(15,23,42,0.85); color: #f1f5f9; background: rgba(11,15,25,0.92); border: 1px solid rgba(255,255,255,0.18); z-index: 2; pointer-events: none; }
+.kop-card-badge { position: absolute; top: 6px; right: 6px; padding: 2.5px 6px; border-radius: 6px; font-size: 0.64rem; font-weight: 700; background: rgba(0,0,0,0.8); color: #fbbf24; background: rgba(11,15,25,0.92); display: flex; align-items: center; gap: 3px; border: 0.5px solid rgba(251,191,36,0.35); z-index: 2; pointer-events: none; }
 .kop-card-overlay { position: absolute; inset: auto 0 0 0; background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.85) 60%, rgba(0,0,0,0.96) 100%); padding: 18px 7px 7px; display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
 .kop-card-title { font-size: 0.78rem; font-weight: 700; color: #f8fafc; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-shadow: 0 1px 4px rgba(0,0,0,0.8); }
 .kop-card-meta { font-size: 0.66rem; color: #94a3b8; margin-top: 2px; }
 .kop-infinite-loading { text-align: center; padding: 20px 10px 40px; color: #94a3b8; font-size: 0.88rem; font-weight: 500; }
-.kop-sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); z-index: 10050; display: flex; align-items: flex-end; opacity: 0; pointer-events: none; transition: opacity 0.22s ease; }
+.kop-sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 10050; display: flex; align-items: flex-end; opacity: 0; pointer-events: none; transition: opacity 0.08s ease; }
 .kop-sheet-backdrop.open { opacity: 1; pointer-events: auto; }
-.kop-sheet-panel { width: 100%; max-height: 80vh; background: #0e1424; border-top: 1.5px solid rgba(255,255,255,0.12); border-radius: 24px 24px 0 0; box-shadow: 0 -10px 40px rgba(0,0,0,0.85); display: flex; flex-direction: column; transform: translateY(100%); transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1); }
+.kop-sheet-panel { width: 100%; max-height: 80vh; background: #0e1424; border-top: 1.5px solid rgba(255,255,255,0.12); border-radius: 24px 24px 0 0; display: flex; flex-direction: column; transform: translateY(100%); will-change: transform; contain: content; transition: transform 0.11s cubic-bezier(0.2, 0, 0, 1); }
 .kop-sheet-backdrop.open .kop-sheet-panel { transform: translateY(0); }
 .kop-sheet-handle-bar { width: 44px; height: 5px; border-radius: 3px; background: rgba(255,255,255,0.3); margin: 12px auto 4px; }
 .kop-sheet-header { padding: 14px 20px 16px; border-bottom: 1px solid rgba(255,255,255,0.08); font-family: 'Outfit', sans-serif; font-size: 1.15rem; font-weight: 700; color: #f8fafc; display: flex; align-items: center; justify-content: space-between; }
 .kop-sheet-list { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; max-height: 65vh; padding: 6px 0 34px; scrollbar-width: thin; scrollbar-color: rgba(230,26,56,0.5) transparent; }
 .kop-sheet-list::-webkit-scrollbar { width: 5px; }
 .kop-sheet-list::-webkit-scrollbar-thumb { background: rgba(230,26,56,0.4); border-radius: 4px; }
-.kop-sheet-item { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; font-size: 1.05rem; font-weight: 600; color: #cbd5e1; cursor: pointer; transition: background 0.15s, color 0.15s; border-bottom: 1px solid rgba(255,255,255,0.04); user-select: none; min-height: 52px; }
+.kop-sheet-item { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; font-size: 1.05rem; font-weight: 600; color: #cbd5e1; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.04); user-select: none; min-height: 52px; touch-action: manipulation; }
 .kop-sheet-item:active { background: rgba(255,255,255,0.08); }
 .kop-sheet-item.selected { color: #f43f5e; font-weight: 800; background: rgba(244,63,94,0.12); }
 .kop-sheet-check { color: #f43f5e; font-weight: bold; font-size: 1.25rem; }
@@ -1623,7 +1624,7 @@ function initKopScrollListeners() {
       }
     }
 
-    if (kopIsLoading || !kopHasMore) return;
+    if (true) return;
     const scrollBottom = isWindow
       ? (window.innerHeight + window.scrollY)
       : (targetEl.scrollTop + targetEl.clientHeight);
@@ -1861,7 +1862,7 @@ function renderKopGrid(items, append = false) {
     const safeAttr = kopEscapeHtml(rawTitle);
     const safeId = kopEscapeHtml(it.id);
     const safeType = kopEscapeHtml(it.type);
-    const posterImg = kopEscapeHtml(it.poster) || "https://via.placeholder.com/300x450/111827/475569?text=Sin+Poster";
+    const posterImg = kopEscapeHtml((it.poster||"").replace("/w500/","/w342/")) || "https://via.placeholder.com/300x450/111827/475569?text=Sin+Poster";
     const ratingHtml = it.rating > 0 ? `<div class="kop-card-badge">★ ${kopEscapeHtml(it.rating)}</div>` : "";
     const isNowPlaying = (kopState.catalog === "now_playing" || it.year === "2024" || it.year === "2025" || it.year === "2026");
     const badgeTagHtml = isNowPlaying ? `<div class="kop-card-tag">EN CINES</div>` : "";
@@ -1871,7 +1872,7 @@ function renderKopGrid(items, append = false) {
            data-id="${safeId}"
            data-type="${safeType}"
            data-title="${safeAttr}">
-        <img src="${posterImg}" alt="${safeAttr}" loading="lazy" draggable="false" style="pointer-events:none;-webkit-user-drag:none;user-select:none;" />
+        <img src="${posterImg}" alt="${safeAttr}" loading="lazy" decoding="async" draggable="false" style="pointer-events:none;-webkit-user-drag:none;user-select:none;" />
         ${badgeTagHtml}
         ${ratingHtml}
         <div class="kop-card-overlay">
@@ -2207,7 +2208,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
-<link rel="stylesheet" href="/kop_series.css?v=1791767625">
+<link rel="stylesheet" href="/kop_series.css?v=1791920166">
 </head><body>
 <div id="toast"></div>
 
@@ -2305,10 +2306,6 @@ document.addEventListener('DOMContentLoaded', () => {
   </div>
 </div>
 {% endif %}
-
-
-    
-    </div>
 
 <!-- HTML SERIES EXPLORER -->
     <div id="media-trailer-container" style="display: none; margin: 20px 0;">
@@ -2618,7 +2615,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const noMsg = document.getElementById('no-direct-msg');
           if (noMsg) noMsg.remove();
           if (list) {
-            list.insertAdjacentHTML('beforeend', data.html);
+            list.insertAdjacentHTML('beforeend', data.html);if(window.initPlayBtns)window.initPlayBtns();
           }
           const tabBadge = document.getElementById('direct-tab-count');
           const titleBadge = document.getElementById('direct-section-title');
@@ -2905,7 +2902,7 @@ function startStreamAndOpen(player) {
     })
     .catch(e => { st.textContent = 'Error: ' + e.message; st.style.color = '#f87171'; });
 }
-document.addEventListener('DOMContentLoaded', () => {
+window.initPlayBtns = () => {
   document.querySelectorAll('.torrent-card').forEach(card => {
     let m = '';
     const a = card.querySelector('a[href^="magnet:"]');
@@ -2937,7 +2934,8 @@ document.addEventListener('DOMContentLoaded', () => {
     b.onclick = e => { e.preventDefault(); e.stopPropagation(); openStreamMenu(m, t, isDMM); };
     row.insertBefore(b, row.firstChild);
   });
-});
+};
+document.addEventListener('DOMContentLoaded', window.initPlayBtns);
 </script>
 
 
@@ -2947,7 +2945,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 
 
-<script src="/kop_series.js?v=1791768354"></script>
+<script src="/kop_series.js?v=1791920166"></script>
 </body></html>"""
 
 DIRECT_CARD_TEMPLATE = """
@@ -3393,7 +3391,7 @@ body {
 
 
 
-<link rel="stylesheet" href="/kop_series.css?v=1791767625">
+<link rel="stylesheet" href="/kop_series.css?v=1791920166">
 </head>
 <body>
 
@@ -3555,7 +3553,7 @@ function applyFilterAndSort() {
 
 
 
-<script src="/kop_series.js?v=1791768354"></script>
+<script src="/kop_series.js?v=1791920166"></script>
 </body>
 </html>
 """
@@ -4198,7 +4196,7 @@ def portal_dontorrent():
     active = get_active_dontorrent()
     if not q:
         return redirect(active)
-    safe_q = urllib.parse.quote(q)
+    safe_q = q.replace('"', "&quot;")
     return f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>DonTorrent</title>
 
 
@@ -4208,7 +4206,7 @@ def portal_dontorrent():
 
 
 
-<link rel="stylesheet" href="/kop_series.css?v=1791767625">
+<link rel="stylesheet" href="/kop_series.css?v=1791920166">
 </head><body onload="document.forms[0].submit()">
     <form action="{active}/buscar" method="POST">
       <input type="hidden" name="valor" value="{safe_q}">
@@ -4222,7 +4220,7 @@ def portal_dontorrent():
 
 
 
-<script src="/kop_series.js?v=1791768354"></script>
+<script src="/kop_series.js?v=1791920166"></script>
 </body></html>"""
 
 @app.route('/rd_download')
@@ -4399,9 +4397,12 @@ def stream_start():
     if not os.path.exists(script_path):
         return jsonify({"error": "Falta server.js"}), 500
     with STREAM_LOCK:
-        for sid, sess in STREAM_SESSIONS.items():
+        for sid, sess in list(STREAM_SESSIONS.items()):
             if sess.get("magnet") == magnet and sess["process"].poll() is None:
                 return jsonify({"session_id": sid, "url": sess["file_url"], "reused": True})
+            try: sess["process"].terminate()
+            except Exception: pass
+            STREAM_SESSIONS.pop(sid, None)
     port = _find_free_port()
     sid = "st_%d" % int(time.time() * 1000)
     try:
@@ -4535,7 +4536,10 @@ def rd_proxy(filename):
         try:
             for chunk in r.iter_content(chunk_size=524288):
                 if chunk: yield chunk
-        except: pass
+        except Exception: pass
+        finally:
+            try: r.close()
+            except Exception: pass
     hdrs = {"Content-Type": r.headers.get("Content-Type", "video/x-matroska"), "Accept-Ranges": "bytes"}
     if "Content-Length" in r.headers: hdrs["Content-Length"] = r.headers["Content-Length"]
     if "Content-Range" in r.headers: hdrs["Content-Range"] = r.headers["Content-Range"]
@@ -4586,7 +4590,7 @@ def kop_series_js():
         const cleanQuery = normalize(baseQuery);
 
         // EXTRAER EL AÑO DE LA INTERFAZ PARA PRECISIÓN ABSOLUTA
-        const yearMatch = document.body.innerText.match(/\b(19\d{2}|20\d{2})\b/);
+        const hy = document.querySelector(".hero-year"); const yearMatch = (hy ? hy.innerText : document.body.innerText).match(/\b(19\d{2}|20\d{2})\b/);
         const domYear = yearMatch ? yearMatch[1] : null;
 
         Promise.all([
