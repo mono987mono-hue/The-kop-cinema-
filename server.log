@@ -1,6 +1,41 @@
-/data/data/com.termux/files/home/kopstream/app.py:2066: SyntaxWarning: "\[" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\["? A raw string is also an option.
+/data/data/com.termux/files/home/kopstream/app.py:2067: SyntaxWarning: "\[" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\["? A raw string is also an option.
   title = title.replace(/\[([sS]\d+[eE]\d+)\]/g, "$1").trim();
-Traceback (most recent call last):
-  File "/data/data/com.termux/files/home/kopstream/app.py", line 3, in <module>
-    from flask import Flask, request, render_template_string, jsonify, redirect, Response
-ModuleNotFoundError: No module named 'flask'
+
+Servidor activo en http://localhost:5000
+ * Serving Flask app 'app'
+ * Debug mode: off
+[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on all addresses (0.0.0.0)
+ * Running on http://127.0.0.1:5000
+ * Running on http://192.168.0.101:5000
+[33mPress CTRL+C to quit[0m
+127.0.0.1 - - [14/Oct/2026 13:36:07] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:07] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:07] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:07] "GET /manifest.json HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:07] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=1 HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:07] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=1 HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:07] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=2 HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:08] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=3 HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:08] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=4 HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:12] "GET /api/kop/discover?type=movie&catalog=torrent_releases&genre=all&provider=all&page=1 HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:13] "GET /api/kop/discover?type=movie&catalog=torrent_releases&genre=all&provider=all&page=2 HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:14] "GET /api/kop/discover?type=movie&catalog=torrent_releases&genre=all&provider=all&page=3 HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:15] "GET /api/kop/discover?type=movie&catalog=torrent_releases&genre=all&provider=all&page=4 HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:19] "GET /?q=Soulm8te2026Un%20hombre%20adquiere%20un%20androide%20con%20Inteligencia%20Artificial%20para%20hacer%20frente%20a%20la%20pérdida%20de%20su%20esposa%20recientemente%20fallecida.%20En%20un%20intento%20por%20crear%20una%20pareja%20verdaderamente%20sensible,%20sin%20darse%20c HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:19] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:19] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:19] "GET /manifest.json HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:20] "GET /api/delayed_results?id=s_1792002975446 HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:25] "GET /api/kop/discover?type=movie&catalog=torrent_releases&genre=all&provider=all&page=5 HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:26] "GET /api/kop/discover?type=movie&catalog=torrent_releases&genre=all&provider=all&page=6 HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:27] "GET /api/kop/discover?type=movie&catalog=torrent_releases&genre=all&provider=all&page=7 HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:30] "GET /api/kop/discover?type=movie&catalog=torrent_releases&genre=all&provider=all&page=8 HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:31] "GET /api/kop/discover?type=movie&catalog=torrent_releases&genre=all&provider=all&page=9 HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:33] "GET /api/kop/discover?type=movie&catalog=torrent_releases&genre=all&provider=all&page=10 HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:34] "GET /api/kop/discover?type=movie&catalog=torrent_releases&genre=all&provider=all&page=11 HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:41] "GET /?q=La%20noche%20del%20demonio:%20Están%20entre%20nosotros HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:41] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:41] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:41] "GET /manifest.json HTTP/1.1" 200 -
+127.0.0.1 - - [14/Oct/2026 13:36:47] "GET /manifest.json HTTP/1.1" 200 -

@@ -1065,9 +1065,9 @@ button.s { padding: 12px 20px; border-radius: 10px; border: none; background: #1
 .hero-desc { font-size: 0.75rem; color: #d1d5db; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 
 .section-title { font-size: 1rem; font-weight: bold; margin: 16px 0 10px 0; color: #60a5fa; }
-.grid-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+.grid-cards { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; margin-bottom: 16px; width: 100%; }
 .ext-form { margin: 0; padding: 0; flex: 1; min-width: 0; }
-.ext-btn-card { width: 100%; min-height: 82px; background: #151e33; border: 1px solid #263554; border-radius: 9px; padding: 9px; text-align: left; color: inherit; display: flex; flex-direction: column; justify-content: space-between; text-decoration: none; }
+.ext-btn-card { width: 100%; min-width: 0; overflow: hidden; min-height: 82px; background: #151e33; border: 1px solid #263554; border-radius: 9px; padding: 9px; text-align: left; color: inherit; display: flex; flex-direction: column; justify-content: space-between; text-decoration: none; }
 .ext-site { font-weight: bold; font-size: 0.88rem; color: #38bdf8; margin-bottom: 2px; }
 .ext-query { font-size: 0.72rem; color: #9ca3af; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
@@ -1079,7 +1079,7 @@ button.s { padding: 12px 20px; border-radius: 10px; border: none; background: #1
 .ext-badge-multi { flex: 1; min-width: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #f59e0b; color: #000; font-size: 0.68rem; padding: 6px 2px; border-radius: 5px; font-weight: bold; border: none; cursor: pointer; text-decoration: none; display: block; }
 .ext-badge-multi:active { background: #d97706; }
 
-.filter-container { display: flex; gap: 8px; margin: 10px 0 14px 0; }
+.filter-container { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px 0; }
 .filter-btn { background: #1e293b; border: 1px solid #334155; color: #cbd5e1; padding: 7px 14px; border-radius: 18px; font-size: 0.8rem; font-weight: bold; cursor: pointer; }
 .filter-btn.active { background: #10b981; color: #000; border-color: #10b981; }
 .filter-btn.multi { border-color: #f59e0b; color: #fbbf24; }
@@ -1590,6 +1590,7 @@ const KOP_OPTIONS = {
     title: 'Catálogo / Criterio',
     items: [
       { id: 'popular', label: '🔥 Popular' },
+      { id: 'torrent_releases', label: '⚡ Estrenos en Torrent (Nuevos)' },
       { id: 'watchlist', label: '❤️ Mi Lista (Guardados)' },
       { id: 'continue', label: '🕒 Continuar Viendo' },
       { id: 'now_playing', label: '🎟️ En Cines / En Emisión' },
@@ -1915,7 +1916,7 @@ function renderKopGrid(items, append = false) {
     const posterImg = kopEscapeHtml((it.poster||"").replace("/w500/","/w342/")) || "https://via.placeholder.com/300x450/111827/475569?text=Sin+Poster";
     const isList = (kopState.catalog === "watchlist" || kopState.catalog === "continue"); const ratingHtml = isList ? `<div class="kop-card-badge" onclick="event.stopPropagation();window.kopRemoveFromList('${kopState.catalog}','${safeAttr.replace(/'/g,"")}')" style="background:#ef4444;color:#fff;pointer-events:auto;padding:3px 7px;">✕</div>` : (it.rating > 0 ? `<div class="kop-card-badge">★ ${kopEscapeHtml(it.rating)}</div>` : "");
     const isNowPlaying = (kopState.catalog === "now_playing" || it.year === "2024" || it.year === "2025" || it.year === "2026");
-    const badgeTagHtml = isNowPlaying ? `<div class="kop-card-tag">EN CINES</div>` : "";
+    const badgeTagHtml = (kopState.catalog === "torrent_releases") ? `<div class="kop-card-tag" style="background:#10b981;color:#000;border-color:#059669;">⚡ TORRENT</div>` : (isNowPlaying ? `<div class="kop-card-tag">EN CINES</div>` : "");
 
     html += `
       <div class="kop-card"
@@ -2208,6 +2209,7 @@ function closeKopSheet() {
 
 function selectKopFilter(filterKey, id, label) {
   kopState[filterKey] = id;
+  try { sessionStorage.setItem("kop_state", JSON.stringify(kopState)); sessionStorage.setItem("kop_lbl_" + filterKey, label); } catch(e){}
   const lblEl = document.getElementById('kop-label-' + filterKey);
   if (lblEl) {
     if (filterKey === 'genre' && id === 'all') {
@@ -2237,9 +2239,33 @@ function selectKopFilter(filterKey, id, label) {
   loadKopCatalog(false);
 }
 
-function handleKopBackNav() { window.location.href = "/"; }
+function kopResetLoadingUI() {
+  const sk = document.getElementById('search-skeleton-container');
+  if (sk) sk.style.display = 'none';
+  const pb = document.getElementById('search-progress-bar');
+  if (pb) pb.style.display = 'none';
+  const mc = document.getElementById('main-search-content');
+  if (mc) { mc.style.opacity = '1'; mc.style.pointerEvents = 'auto'; }
+}
+function handleKopBackNav() {
+  kopResetLoadingUI();
+  const sv = document.getElementById('kop-search-results-view');
+  if (sv) sv.style.display = 'none';
+  try { history.replaceState(null, '', '/'); } catch(e){}
+  openKopModal();
+}
+window.addEventListener('pageshow', () => {
+  kopResetLoadingUI();
+  const q = new URLSearchParams(window.location.search).get('q');
+  if (!q || !q.trim()) {
+    const sv = document.getElementById('kop-search-results-view');
+    if (sv) sv.style.display = 'none';
+    openKopModal();
+  }
+});
 
 document.addEventListener('DOMContentLoaded', () => {
+  try { const st = JSON.parse(sessionStorage.getItem('kop_state')||'null'); if (st) { kopState = Object.assign(kopState, st); ['type','catalog','genre','provider'].forEach(k => { const lb = sessionStorage.getItem('kop_lbl_' + k); const el = document.getElementById('kop-label-' + k); if (lb && el && kopState[k] !== 'all') el.textContent = lb.replace(/^[^\w\s\u00C0-\u017F\+]+/, '').trim() || lb; }); } } catch(e){}
   setupSuggest();
   initKopScrollListeners();
   initKopGridInteractions();
@@ -3804,6 +3830,50 @@ def actor_page(person_id):
         series_count=series_count
     )
 
+def _fetch_torrent_estrenos_page(pg=1):
+    items, seen = [], set()
+    cur = _active_cinecalidad.get("domain", CINECALIDAD_MIRRORS[0])
+    for b in [cur] + [m for m in CINECALIDAD_MIRRORS if m != cur]:
+        try:
+            u = f"{b}/" if pg <= 1 else f"{b}/page/{pg}/"
+            r = None
+            try: r = scraper.get(u, headers=HEADERS, timeout=4.0)
+            except Exception: pass
+            if not r or r.status_code != 200:
+                try: r = SESSION.get(u, headers=HEADERS, timeout=3.5, verify=False)
+                except Exception: pass
+            if r and r.status_code == 200 and "<html" in r.text[:400].lower():
+                soup = BeautifulSoup(r.text, "html.parser")
+                for card in soup.select("div.home-post, article, div.item, .item-pelicula"):
+                    a = card.select_one("a")
+                    if not a: continue
+                    raw = (a.get("title") or a.get_text(strip=True) or "").strip()
+                    ym = re.search(r"\((19\d{2}ert{}20\d{2})\)", raw)
+                    yr = ym.group(1) if ym else ""
+                    t = re.sub(r"\s*\((?:19ert{}20)\d{2}\).*$", "", raw)
+                    t = re.sub(r"(?i)^(ver|descargar)\s+|\s+(online|gratis|latino|español|full hd|1080p).*$", "", t).strip()
+                    if len(t) > 2 and t.lower() not in seen:
+                        seen.add(t.lower())
+                        img = card.select_one("img")
+                        ps = (img.get("data-src") or img.get("src") or "") if img else ""
+                        items.append((t, yr, ps))
+                if items: _active_cinecalidad["domain"] = b; break
+        except Exception: continue
+    if not items:
+        try:
+            r = SESSION.get(f"https://www13.yts-official.to/api/v2/list_movies.json?limit=18&page={pg}&sort_by=date_added", headers=HEADERS, timeout=4.5)
+            if r.status_code == 200:
+                for m in (r.json().get("data", {}).get("movies") or []):
+                    t = m.get("title") or ""
+                    if t and t.lower() not in seen:
+                        seen.add(t.lower()); items.append((t, str(m.get("year") or ""), m.get("medium_cover_image") or ""))
+        except Exception: pass
+    def _enr(tup):
+        t, yr, ps = tup
+        md = get_movie_metadata(t)
+        return {"id": abs(hash(t))%9000000, "title": (md.get("title_latino") if md.get("found") else t) or t, "original_title": md.get("title_orig") or t, "poster": md.get("poster_url") or ps, "year": md.get("year") or yr or "2026", "rating": 8.0, "overview": md.get("overview") or "", "type": "movie"}
+    return list(GLOBAL_EXECUTOR.map(_enr, items[:18])) if items else []
+
 @app.route('/api/kop/discover')
 def api_kop_discover():
     content_type = request.args.get('type', 'movie').strip()
@@ -3912,6 +3982,13 @@ def api_kop_discover():
     cached = kop_cache_get(cache_key)
     if cached and cached.get('results'):
         return jsonify(cached)
+    if catalog == "torrent_releases":
+        est = _fetch_torrent_estrenos_page(page_num)
+        if est:
+            pl = {"results": est, "page": page_num, "has_more": len(est) >= 8, "total_pages": 50}
+            kop_cache_set(cache_key, pl)
+            return jsonify(pl)
+        extra_params.append("with_release_type=4|5&sort_by=primary_release_date.desc&vote_count.gte=10")
 
     url = f"https://api.themoviedb.org/3/discover/{tmdb_type}?api_key={TMDB_API_KEY}&language=es-MX&page={page_num}&include_adult=false"
     if extra_params:
