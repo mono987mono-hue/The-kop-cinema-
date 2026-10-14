@@ -1,0 +1,6 @@
+/data/data/com.termux/files/home/kopstream/app.py:2066: SyntaxWarning: "\[" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\["? A raw string is also an option.
+  title = title.replace(/\[([sS]\d+[eE]\d+)\]/g, "$1").trim();
+Traceback (most recent call last):
+  File "/data/data/com.termux/files/home/kopstream/app.py", line 3, in <module>
+    from flask import Flask, request, render_template_string, jsonify, redirect, Response
+ModuleNotFoundError: No module named 'flask'
