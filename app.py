@@ -908,7 +908,7 @@ HTML = """<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name=
 <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Permanent+Marker&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 * { box-sizing: border-box; }
-html,body{max-width:100%;overflow-x:hidden;}.hc-btns{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap;}.hc-btns button{background:#1e293b;color:#fff;border:1px solid #334155;border-radius:7px;padding:5px 9px;font-size:0.73rem;font-weight:700;cursor:pointer;}.hc-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}.hc-item{display:flex;align-items:center;gap:6px;background:#131b2e;border:1px solid #1e293b;border-radius:8px;padding:5px 7px;text-decoration:none;color:#e2e8f0;font-size:0.73rem;min-width:0;overflow:hidden;}.hc-item img{width:26px;height:26px;border-radius:50%;object-fit:cover;flex-shrink:0;}.hc-item span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.hc-saga{display:block;margin-top:5px;background:rgba(230,26,56,0.14);border:1px solid rgba(230,26,56,0.35);color:#fecdd3;border-radius:7px;padding:6px 9px;font-size:0.72rem;font-weight:700;text-decoration:none;} #rd-files-btn{display:none;margin-top:8px;width:100%;padding:7px;background:#162035;border:1px solid #3b82f6;color:#93c5fd;border-radius:8px;font-size:0.75rem;font-weight:700;cursor:pointer;}#rd-files-box{display:none;max-height:150px;overflow-y:auto;margin-top:6px;background:#090d16;border:1px solid #1e293b;border-radius:8px;padding:6px;}.rdf-it{padding:6px 8px;margin-bottom:4px;background:#131b2e;border-radius:6px;color:#e2e8f0;font-size:0.72rem;cursor:pointer;display:flex;justify-content:space-between;gap:6px;} body { font-family: -apple-system, sans-serif; background: #0b0f19; color: #f3f4f6; margin: 0; padding: 12px; }
+html,body{max-width:100%;overflow-x:hidden;}.hc-btns{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap;}.hc-btns button{background:#1e293b;color:#fff;border:1px solid #334155;border-radius:7px;padding:5px 9px;font-size:0.73rem;font-weight:700;cursor:pointer;}.hc-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}.hc-item{display:flex;align-items:center;gap:6px;background:#131b2e;border:1px solid #1e293b;border-radius:8px;padding:5px 7px;text-decoration:none;color:#e2e8f0;font-size:0.73rem;min-width:0;overflow:hidden;}.hc-item img{width:26px;height:26px;border-radius:50%;object-fit:cover;flex-shrink:0;}.hc-item span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.hc-saga{display:block;margin-top:5px;background:rgba(230,26,56,0.14);border:1px solid rgba(230,26,56,0.35);color:#fecdd3;border-radius:7px;padding:6px 9px;font-size:0.72rem;font-weight:700;text-decoration:none;} #rd-files-btn{display:none;margin-top:8px;width:100%;padding:7px;background:#162035;border:1px solid #3b82f6;color:#93c5fd;border-radius:8px;font-size:0.75rem;font-weight:700;cursor:pointer;}#rd-files-box{display:none;max-height:150px;overflow-y:auto;margin-top:6px;background:#090d16;border:1px solid #1e293b;border-radius:8px;padding:6px;}.rdf-it{padding:6px 8px;margin-bottom:4px;background:#131b2e;border-radius:6px;color:#e2e8f0;font-size:0.72rem;cursor:pointer;display:flex;justify-content:space-between;gap:6px;} .tv-bar{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#070a13;border-bottom:1px solid #1e293b;gap:8px;flex-wrap:wrap;}.tv-btn{padding:8px 11px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#fff;font-weight:700;font-size:0.8rem;cursor:pointer;} body { font-family: -apple-system, sans-serif; background: #0b0f19; color: #f3f4f6; margin: 0; padding: 12px; }
 .kop-header-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; padding: 4px 4px 2px 4px; position: relative; width: 100%; }
 .kop-back-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); color: #f1f5f9; border-radius: 12px; padding: 8px 14px; font-size: 0.86rem; font-weight: 700; cursor: pointer; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); outline: none; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); -webkit-tap-highlight-color: transparent; flex-shrink: 0; }
 .kop-back-btn:hover, .kop-back-btn:active { background: rgba(230, 26, 56, 0.22); border-color: #e61a38; color: #ffffff; transform: translateY(-1px); box-shadow: 0 0 14px rgba(230, 26, 56, 0.45); }
@@ -2928,8 +2928,24 @@ document.addEventListener('DOMContentLoaded', () => {
       <div style="display:flex;gap:2px;min-width:0;"><button onclick="startStreamAndOpen('mx')" style="flex:1;min-width:0;padding:11px 4px;border-radius:10px 0 0 10px;border:1px solid #a855f7;background:#111827;color:#fff;cursor:pointer;font-weight:700;">MX</button><button id="fav-p-mx" onclick="toggleFavPlayer('mx',event)" title="Favorito" style="padding:0 9px;border-radius:0 10px 10px 0;border:1px solid #a855f7;border-left:none;background:#111827;color:#64748b;cursor:pointer;font-size:1.05rem;">☆</button></div>
     </div>
     <button id="rd-files-btn" onclick="kopLoadRdFiles()">📂 Elegir capítulo / archivo del torrent ▾</button><div id="rd-files-box"></div><div style="font-size:0.72rem;color:#94a3b8;text-align:center;margin-top:8px;">Toca <b>★</b> para <b>1-Toque</b> · Mantén presionado <b>Ver</b> para elegir</div>
-    <button onclick="closeStreamModal()" style="margin-top:12px;width:100%;padding:10px;background:none;border:1px solid #475569;color:#cbd5e1;border-radius:10px;cursor:pointer;">Cerrar</button>
+    <button onclick="startStreamAndOpen('tv')" style="margin-top:8px;width:100%;padding:11px;background:linear-gradient(135deg,#0284c7,#1d4ed8);border:1px solid #38bdf8;color:#fff;border-radius:10px;cursor:pointer;font-weight:800;font-size:0.84rem;">📺 Reproducir en Navegador TV (HTML5)</button>
+    <button onclick="closeStreamModal()" style="margin-top:8px;width:100%;padding:10px;background:none;border:1px solid #475569;color:#cbd5e1;border-radius:10px;cursor:pointer;">Cerrar</button>
   </div>
+</div>
+<div id="kop-tv-modal" style="display:none;position:fixed;inset:0;background:#000;z-index:10500;flex-direction:column;justify-content:space-between;">
+  <div class="tv-bar">
+    <div id="kop-tv-title" style="color:#f8fafc;font-weight:800;font-size:0.95rem;flex:1;min-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">TV</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button type="button" id="kop-tv-mode-btn" class="tv-btn" style="border-color:#38bdf8;color:#38bdf8;" onclick="kopTvToggleMode()">🔧 FFmpeg</button>
+      <button type="button" id="kop-tv-aud-btn" class="tv-btn" style="border-color:#a855f7;color:#d8b4fe;" onclick="kopTvCycleAudio()">🔊 Pista 1</button>
+      <button type="button" class="tv-btn" onclick="kopTvSeek(-120)">⏪ -2m</button>
+      <button type="button" class="tv-btn" onclick="kopTvSeek(-30)">-30s</button>
+      <button type="button" class="tv-btn" onclick="kopTvSeek(30)">+30s</button>
+      <button type="button" class="tv-btn" onclick="kopTvSeek(120)">⏩ +2m</button>
+      <button type="button" class="tv-btn" style="border-color:#ef4444;background:#991b1b;" onclick="kopTvClose()">✕ Salir</button>
+    </div>
+  </div>
+  <video id="kop-tv-video" controls autoplay playsinline style="width:100%;height:calc(100vh - 60px);background:#000;outline:none;"></video>
 </div>
 <script>
 let streamMagnet = '';
@@ -2937,6 +2953,7 @@ let streamUseRD = false;
 let streamFileIdx = -1;
 function kopLoadRdFiles() { const b = document.getElementById('rd-files-box'); if (!b) return; if (b.style.display === 'block') { b.style.display = 'none'; return; } b.style.display = 'block'; b.innerHTML = '<div style="color:#94a3b8;font-size:0.74rem;padding:6px;">Cargando archivos...</div>'; fetch('/rd_stream?list=1&magnet=' + encodeURIComponent(streamMagnet)).then(r=>r.json()).then(d=>{ if (!d.files || !d.files.length) { b.innerHTML = '<div style="color:#94a3b8;font-size:0.74rem;padding:6px;">1 solo archivo.</div>'; return; } b.innerHTML = d.files.map(f => `<div onclick="streamFileIdx=${f.idx};document.querySelectorAll('.rdf-it').forEach(x=>x.style.background='#131b2e');this.style.background='#1e3a8a';" class="rdf-it"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">🎬 ${f.name}</span><span style="color:#38bdf8;flex-shrink:0;">${f.size}</span></div>`).join(''); }).catch(()=>{ b.innerHTML = 'Error.'; }); }
 function renderFavStars() {
+  if (kopIsTvBrowser && !forceMenu) { startStreamAndOpen('tv'); return; }
   const fav = localStorage.getItem('kop_fav_player') || '';
   ['vlc', 'just', 'mx'].forEach(p => {
     const el = document.getElementById('fav-p-' + p);
@@ -2971,9 +2988,42 @@ function openStreamMenu(m, t, useRD, forceMenu) {
   const fav = localStorage.getItem('kop_fav_player') || '';
   if (fav && !forceMenu) startStreamAndOpen(fav);
 }
+var kopIsTvBrowser = /Tizen|SMART-TV|SmartTV|Maple|NetCast|Web0S/i.test(navigator.userAgent || '');
+var kopTvRawUrl = '', kopTvRemux = true, kopTvAudio = 0, kopTvOffset = 0;
+function kopOpenTvPlayer(rawUrl, title) {
+  closeStreamModal();
+  kopTvRawUrl = rawUrl; kopTvAudio = 0; kopTvOffset = 0;
+  kopTvRemux = !(/\.mp4($|\?)/i.test(rawUrl));
+  var m = document.getElementById('kop-tv-modal'), t = document.getElementById('kop-tv-title');
+  if (t) t.textContent = title || 'The Kop Cinema TV';
+  if (m) m.style.display = 'flex';
+  kopTvReloadVideo();
+}
+function kopTvReloadVideo() {
+  var v = document.getElementById('kop-tv-video'), mb = document.getElementById('kop-tv-mode-btn'), ab = document.getElementById('kop-tv-aud-btn');
+  if (!v) return;
+  if (mb) mb.textContent = kopTvRemux ? '🔧 FFmpeg (Audio AAC)' : '⚡ Directo';
+  if (ab) ab.textContent = '🔊 Pista ' + (kopTvAudio + 1);
+  var src = kopTvRemux ? ('/tv_remux?u=' + encodeURIComponent(kopTvRawUrl) + '&a=' + kopTvAudio + '&ss=' + Math.floor(kopTvOffset)) : kopTvRawUrl;
+  v.innerHTML = '';
+  var subEl = document.querySelector('.sub-dl-btn');
+  if (subEl) {
+    var tr = document.createElement('track');
+    tr.kind = 'subtitles'; tr.label = 'Español'; tr.srclang = 'es'; tr.default = true;
+    tr.src = (subEl.getAttribute('href') || '').replace('/sub_dl?', '/sub_vtt?');
+    v.appendChild(tr);
+  }
+  v.src = src; v.load();
+  var p = v.play(); if (p && p.catch) p.catch(function(){});
+}
+function kopTvToggleMode() { kopTvRemux = !kopTvRemux; kopTvReloadVideo(); }
+function kopTvCycleAudio() { kopTvRemux = true; kopTvAudio = (kopTvAudio + 1) % 3; var v = document.getElementById('kop-tv-video'); if (v && v.currentTime > 2) kopTvOffset += Math.floor(v.currentTime); kopTvReloadVideo(); }
+function kopTvSeek(sec) { var v = document.getElementById('kop-tv-video'); if (!v) return; if (!kopTvRemux) { v.currentTime = Math.max(0, (v.currentTime || 0) + sec); } else { kopTvOffset = Math.max(0, kopTvOffset + Math.floor(v.currentTime || 0) + sec); kopTvReloadVideo(); } }
+function kopTvClose() { var v = document.getElementById('kop-tv-video'); if (v) { v.pause(); v.removeAttribute('src'); v.load(); } var m = document.getElementById('kop-tv-modal'); if (m) m.style.display = 'none'; }
 function closeStreamModal() { document.getElementById('stream-modal').style.display = 'none'; }
 function startStreamAndOpen(player) {
   const st = document.getElementById('stream-modal-status');
+  if (player === 'tv' && (streamMagnet.startsWith('http://') || streamMagnet.startsWith('https://'))) { kopOpenTvPlayer(streamMagnet, document.getElementById('stream-modal-movie')?.textContent); return; }
   if (streamMagnet.startsWith('http://') || streamMagnet.startsWith('https://')) {
     st.textContent = 'Abriendo reproductor...';
     st.style.color = '#34d399';
@@ -3007,6 +3057,7 @@ function startStreamAndOpen(player) {
     .then(r => r.json())
     .then(d => {
       if (d.error) { st.textContent = d.error; st.style.color = '#f87171'; return; }
+      if (player === 'tv') { kopOpenTvPlayer(d.url, document.getElementById('stream-modal-movie')?.textContent); return; }
       st.textContent = 'Preparando reproductor...';
       setTimeout(function() {
         const u = d.url.replace(/^https?:\/\//, ''); const sb = window.kopGetSubIntent ? window.kopGetSubIntent() : '';
@@ -4611,7 +4662,7 @@ def stream_start():
     with STREAM_LOCK:
         for sid, sess in list(STREAM_SESSIONS.items()):
             if sess.get("magnet") == magnet and sess["process"].poll() is None:
-                return jsonify({"session_id": sid, "url": sess["file_url"], "reused": True})
+                return jsonify({"session_id": sid, "url": sess["file_url"].replace("127.0.0.1", request.host.split(":")[0]), "reused": True})
             try: sess["process"].terminate()
             except Exception: pass
             STREAM_SESSIONS.pop(sid, None)
@@ -4645,7 +4696,7 @@ def stream_start():
     # Test estricto omitido. VLC manejará la espera de peers.
     with STREAM_LOCK:
         STREAM_SESSIONS[sid] = {"process": proc, "magnet": magnet, "started": time.time(), "file_url": file_url}
-    return jsonify({"session_id": sid, "url": file_url})
+    return jsonify({"session_id": sid, "url": file_url.replace("127.0.0.1", request.host.split(":")[0])})
 
 
 
@@ -4669,7 +4720,7 @@ def rd_stream():
         if em: ep = em.group(1).lower()
     rk = f"{h}_f{f_idx}" if f_idx >= 0 else (f"{h}_{ep}" if ep else h)
     if not list_only and rk in RD_STREAMS:
-        return jsonify({"url": "http://127.0.0.1:5000/rd_proxy/" + rk + ".mkv"})
+        return jsonify({"url": "http://" + request.host.split(":")[0] + ":5000/rd_proxy/" + rk + ".mkv"})
     if is_hash_or_magnet_infringing(h, "magnet:?xt=urn:btih:" + h):
         return jsonify({"error": "Bloqueado por DMCA"}), 403
     tid = None
@@ -4732,7 +4783,7 @@ def rd_stream():
         return jsonify({"error": "RD tardo demasiado"}), 504
     if len(RD_STREAMS) > 100: RD_STREAMS.pop(next(iter(RD_STREAMS)), None)
     RD_STREAMS[rk] = {"url": fu, "started": time.time()}
-    return jsonify({"url": "http://127.0.0.1:5000/rd_proxy/" + rk + ".mkv"})
+    return jsonify({"url": "http://" + request.host.split(":")[0] + ":5000/rd_proxy/" + rk + ".mkv"})
 
 
 @app.route("/rd_proxy/<path:filename>")
@@ -4768,6 +4819,58 @@ def rd_proxy(filename):
     if "Content-Length" in r.headers: hdrs["Content-Length"] = r.headers["Content-Length"]
     if "Content-Range" in r.headers: hdrs["Content-Range"] = r.headers["Content-Range"]
     return Response(gen(), status=r.status_code, headers=hdrs, direct_passthrough=True)
+
+TV_FF_PROC = [None]
+
+@app.route("/sub_vtt")
+def sub_vtt():
+    sp = request.args.get("url", "")
+    if not sp: return "", 404
+    try:
+        r = SESSION.get(urllib.parse.urljoin("https://yts-subs.com/", sp), headers={"User-Agent": HEADERS["User-Agent"]}, timeout=6)
+        m = re.search(r'data-link=[\'"]([^\'"]+)[\'"]', r.text) if r.status_code == 200 else None
+        if m:
+            zr = SESSION.get(base64.b64decode(m.group(1)).decode("utf-8"), headers={"User-Agent": HEADERS["User-Agent"]}, timeout=10)
+            zf = zipfile.ZipFile(io.BytesIO(zr.content))
+            sn = [n for n in zf.namelist() if n.lower().endswith(".srt")]
+            if sn:
+                ch = next((n for n in sn if any(w in n.lower() for w in ("spa", "esp", "spanish", "castellano"))), sn[0])
+                raw = zf.read(ch).decode("utf-8", errors="replace")
+                vtt = "WEBVTT\n\n" + re.sub(r"(\d{2}:\d{2}:\d{2}),(\d{3})", r"\1.\2", raw)
+                return Response(vtt, mimetype="text/vtt", headers={"Access-Control-Allow-Origin": "*"})
+    except Exception: pass
+    return "WEBVTT\n\n", 200, {"Content-Type": "text/vtt"}
+
+@app.route("/tv_remux")
+def tv_remux():
+    u, a_idx, ss = request.args.get("u", "").strip(), int(request.args.get("a", 0)), int(request.args.get("ss", 0))
+    if not u: return "Falta URL", 400
+    m = re.search(r"/rd_proxy/([a-z0-9_]+)\.mkv", u, re.I)
+    if m:
+        rk = m.group(1).lower()
+        e = RD_STREAMS.get(rk) or RD_STREAMS.get(rk.split("_")[0])
+        if e and e.get("url"): u = e["url"]
+    elif u.startswith("http://") and ":5000/" not in u:
+        u = re.sub(r"^http://[^:/]+:", "http://127.0.0.1:", u)
+    if TV_FF_PROC[0] and TV_FF_PROC[0].poll() is None:
+        try: TV_FF_PROC[0].terminate()
+        except Exception: pass
+    cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error"] + (["-ss", str(ss)] if ss > 0 else [])
+    cmd += ["-i", u, "-map", "0:v:0", "-map", f"0:a:{a_idx}?", "-c:v", "copy", "-c:a", "aac", "-ac", "2", "-b:a", "192k", "-f", "mp4", "-movflags", "frag_keyframe+empty_moov+default_base_moof", "pipe:1"]
+    try:
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=262144)
+        TV_FF_PROC[0] = proc
+    except Exception as ex: return "FFmpeg err: " + str(ex), 500
+    def gen():
+        try:
+            while True:
+                c = proc.stdout.read(262144)
+                if not c: break
+                yield c
+        finally:
+            try: proc.terminate()
+            except Exception: pass
+    return Response(gen(), mimetype="video/mp4", direct_passthrough=True)
 
 @app.route("/raw/app.py")
 def raw_app_py():
