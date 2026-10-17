@@ -2509,6 +2509,39 @@ document.addEventListener('DOMContentLoaded', () => {
   </div>
 </div>
 
+<form class="search-bar" onsubmit="return openPortalMagnetBar(event)" style="margin: 14px 0 18px 0;">
+  <div class="search-wrapper">
+    <input type="text" id="portal-magnet-inp" class="search-inp" placeholder="Pegar enlace magnet:? aquí..." autocomplete="off" oninput="const b=document.getElementById('portal-magnet-clear');if(b)b.style.display=this.value?'block':'none';">
+    <button type="button" id="portal-magnet-clear" class="search-clear-btn" onclick="const i=document.getElementById('portal-magnet-inp');if(i){i.value='';i.focus();}this.style.display='none';" title="Borrar texto">✕</button>
+  </div>
+  <button type="submit" class="s">Ver</button>
+</form>
+<script>
+function openPortalMagnetBar(e) {
+  if (e && e.preventDefault) { e.preventDefault(); e.stopPropagation(); }
+  const inp = document.getElementById('portal-magnet-inp');
+  const val = (inp ? inp.value : '').trim();
+  if (!/^magnet:\?/i.test(val)) {
+    const t = document.getElementById('toast');
+    if (t) {
+      t.innerText = '⚠️ Pega un enlace magnet:? válido';
+      t.style.display = 'block';
+      setTimeout(() => { t.style.display = 'none'; }, 3000);
+    }
+    return false;
+  }
+  let mag = val.indexOf('&tr=') < 0
+    ? val + '&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A6969%2Fannounce'
+    : val;
+  let title = 'Enlace Magnet Directo';
+  try {
+    const dn = new URLSearchParams(mag.split('?')[1] || '').get('dn');
+    if (dn) title = decodeURIComponent(dn.replace(/\+/g, ' '));
+  } catch(err) {}
+  openStreamMenu(mag, title, true, true);
+  return false;
+}
+</script>
 <div class="tabs-nav">
   <button type="button" id="tab-btn-dmm" class="tab-nav-btn {% if dmm_results|length > 0 %}active-dmm{% endif %}" onclick="switchSectionTab('dmm')">
     ⚡ Debrid Media Manager <span class="tab-count">{{ dmm_results|length }}</span>

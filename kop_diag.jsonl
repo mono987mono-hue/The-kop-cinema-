@@ -10,3 +10,5 @@
 {"ts": 1792228016.6011233, "time": "2026-10-17 04:06:56", "type": "video_loadedmetadata", "data": {"type": "video_loadedmetadata", "page": "/", "ua_time": "4:06:56 a. m.", "mode": "ffmpeg", "v_dur": 9.403667, "offset": 702}}
 {"ts": 1792228020.2328398, "time": "2026-10-17 04:07:00", "type": "click", "data": {"type": "click", "page": "/", "ua_time": "4:07:00 a. m.", "id": "wp-btn", "text": "⛶ Pantalla"}}
 {"ts": 1792228035.8873668, "time": "2026-10-17 04:07:15", "type": "player_close", "data": {"type": "player_close", "page": "/", "ua_time": "4:07:15 a. m.", "from_back_btn": false}}
+{"ts": 1792230260.815152, "time": "2026-10-17 04:44:20", "type": "click", "data": {"type": "click", "page": "/?q=Ghost+in+the+Shell", "ua_time": "4:44:20 a. m.", "id": "s", "text": "Ver"}}
+{"ts": 1792230262.7471757, "time": "2026-10-17 04:44:22", "type": "click", "data": {"type": "click", "page": "/?q=Ghost+in+the+Shell", "ua_time": "4:44:22 a. m.", "id": "BUTTON", "text": "VLC"}}
