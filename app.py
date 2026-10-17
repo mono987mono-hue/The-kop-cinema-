@@ -747,44 +747,185 @@ def search_cinecalidad(query):
             continue
     return results
 
-def search_nyaa(query_en):
+NYAA_MIRRORS = [
+    "https://nyaa.si",
+    "https://nyaa.iss.ink",
+    "https://nyaa.land",
+    "https://nyaa.media"
+]
+
+def _nyaa_fetch_rss(q_str):
+    q_enc = urllib.parse.quote(q_str)
+    for domain in NYAA_MIRRORS:
+        url = f"{domain}/?page=rss&q={q_enc}&c=1_0&f=0&s=seeders&o=desc"
+        try:
+            getter = scraper.get if "nyaa.media" in domain else SESSION.get
+            resp = getter(url, headers=HEADERS, timeout=3.2)
+            if resp.status_code == 200 and "<item>" in resp.text:
+                return re.findall(r'<item>(.*?)</item>', resp.text, re.DOTALL)
+        except Exception:
+            pass
+        try:
+            resp = scraper.get(url, headers=HEADERS, timeout=3.5)
+            if resp.status_code == 200 and "<item>" in resp.text:
+                return re.findall(r'<item>(.*?)</item>', resp.text, re.DOTALL)
+        except Exception:
+            continue
+    return []
+
+def search_nyaa(query_en, *args):
+    import html as _html
     results = []
-    url = f"https://nyaa.media/?page=rss&q={urllib.parse.quote(query_en)}&c=1_0&f=0&s=seeders&o=desc"
+    raw_q = (query_en or "").strip()
+    if not raw_q:
+        return results
+
+    ep_m = re.search(r'\bs0*(\d+)e0*(\d+)\b', raw_q, re.I)
+    req_s = int(ep_m.group(1)) if ep_m else None
+    req_e = int(ep_m.group(2)) if ep_m else None
+
+    base_q = re.sub(r'\bs\d+e\d+\b', '', raw_q, flags=re.I).strip()
+
+    search_title = base_q
     try:
-        resp = scraper.get(url, headers=HEADERS, timeout=6)
-        if resp.status_code == 200:
-            items = re.findall(r'<item>(.*?)</item>', resp.text, re.DOTALL)
-            for item in items[:25]:
-                title_m = re.search(r'<title><!\[CDATA\[(.*?)\]\]></title>', item)
-                if not title_m: title_m = re.search(r'<title>(.*?)</title>', item)
-                title = title_m.group(1) if title_m else ''
-                
-                h_m = re.search(r'<nyaa:infoHash>(.*?)</nyaa:infoHash>', item)
-                if not h_m: continue
-                h = h_m.group(1).strip().lower()
-                
-                sz_m = re.search(r'<nyaa:size>(.*?)</nyaa:size>', item)
-                sz_str = sz_m.group(1) if sz_m else 'N/D'
-                
-                sd_m = re.search(r'<nyaa:seeders>(.*?)</nyaa:seeders>', item)
-                seeds = sd_m.group(1) if sd_m else '0'
-                
-                nl = title.lower()
-                is_multi = False
-                priority = 4
-                multi_kws = ["multi", "dual audio", "multisub", "multiple subs", "multi-subs", "multi-audio"]
-                if any(k in nl for k in multi_kws):
-                    is_multi = True; priority = 1; audio = 'Multi (Audio/Subs)'
+        m_info = get_movie_metadata(base_q)
+        for cand in (m_info.get('title_orig', ''), m_info.get('title_latino', '')):
+            if cand and re.search(r'[a-zA-Z]', cand):
+                search_title = cand
+                break
+    except Exception:
+        pass
+
+    q_words = [w for w in re.findall(r'[a-z0-9]{2,}', search_title.lower()) if w not in ('the', 'season', 'part')]
+    compact_title = re.sub(r'[^a-z0-9]+', '', search_title.lower())
+
+    raw_items = []
+    if req_s is not None and req_e is not None:
+        ep_query = f"{search_title} {req_e:02d}" if req_s == 1 else f"{search_title} {req_s} {req_e:02d}"
+        raw_items.extend(_nyaa_fetch_rss(ep_query))
+        if len(raw_items) < 20:
+            raw_items.extend(_nyaa_fetch_rss(search_title))
+    else:
+        raw_items.extend(_nyaa_fetch_rss(search_title))
+
+    seen_hashes = set()
+    nyaa_trackers = "&tr=http%3A%2F%2Fnyaa.tracker.wf%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.doko.moe%3A6969%2Fannounce"
+
+    for item in raw_items:
+        try:
+            h_m = re.search(r'<nyaa:infoHash>(.*?)</nyaa:infoHash>', item)
+            if not h_m:
+                continue
+            h = h_m.group(1).strip().lower()
+            if not h or h in seen_hashes:
+                continue
+
+            title_m = re.search(r'<title><!\[CDATA\[(.*?)\]\]></title>', item)
+            if not title_m:
+                title_m = re.search(r'<title>(.*?)</title>', item)
+            title = _html.unescape(title_m.group(1).strip()) if title_m else ''
+            if not title:
+                continue
+
+            nl = title.lower()
+            nl_compact = re.sub(r'[^a-z0-9]+', '', nl)
+
+            if q_words:
+                if not all(w in nl for w in q_words) and (len(compact_title) < 4 or compact_title not in nl_compact):
+                    continue
+
+            seen_hashes.add(h)
+
+            is_batch = any(k in nl for k in ('batch', 'complete', 'completa', 'collection', '01-12', '01-13', '01-24', '01-25', '001-'))
+
+            match_tier = 1
+            if req_s is not None and req_e is not None:
+                if req_s == 1:
+                    other_season = bool(re.search(r'\b(s0*[2-9]|season\s*[2-9]|[2-9](?:nd|rd|th)\s+season)\b', nl))
                 else:
-                    audio = 'Japonés / Subs'; priority = 4
-                    
-                quality = '1080p' if '1080' in nl else ('4K' if '2160' in nl or '4k' in nl else 'HD')
-                nyaa_trackers = "&tr=http%3A%2F%2Fnyaa.tracker.wf%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.doko.moe%3A6969%2Fannounce"
-                mag = f"magnet:?xt=urn:btih:{h}&dn={urllib.parse.quote(title)}{TRACKERS}" + nyaa_trackers
-                
-                results.append({'title': title, 'detail_url': mag, 'hash': h, 'size': sz_str, 'seeds': seeds, 'source': 'Nyaa Anime', 'quality': quality, 'audio': audio, 'is_multi': is_multi, 'is_latino': False, 'priority': priority, 'instant_rd': False})
-    except Exception as e: pass
-    return results
+                    other_season = not bool(re.search(rf'\b(s0*{req_s}|season\s*0*{req_s}|{req_s}(?:nd|rd|th)\s+season)\b', nl))
+
+                has_ep = bool(re.search(rf'(?:s0*{req_s}[.\s_-]*e0*{req_e}\b|-\s*0*{req_e}\b|\bep(?:isode)?\s*0*{req_e}\b|\[\s*0*{req_e}\s*\]|\b0*{req_e}\s*\[)', nl))
+
+                if not other_season and has_ep and not is_batch:
+                    match_tier = 0
+                elif not other_season and is_batch:
+                    match_tier = 1
+                elif not other_season:
+                    match_tier = 2
+                else:
+                    match_tier = 3
+            else:
+                match_tier = 0 if is_batch else 1
+
+            sz_m = re.search(r'<nyaa:size>(.*?)</nyaa:size>', item)
+            sz_str = sz_m.group(1) if sz_m else 'N/D'
+            sd_m = re.search(r'<nyaa:seeders>(.*?)</nyaa:seeders>', item)
+            seeds = sd_m.group(1).strip() if sd_m else '0'
+            try:
+                seeds_int = int(seeds)
+            except Exception:
+                seeds_int = 0
+
+            multi_kws = ["multi", "dual", "multisub", "multiple sub", "multi-sub", "multi-audio", "dublado", "latino", "castellano", "spanish", "español", "spa", "esp"]
+            multi_groups = ["erai-raws", "toonshub", "varyg", "dkb"]
+            cjk_only = bool(re.search(r'(\[cht\]|\[chs\]|\[baha\]|\[big5\]|\[gb\]|\braw\b)', nl))
+
+            if any(k in nl for k in multi_kws) or any(g in nl for g in multi_groups):
+                is_multi = True
+                priority = 1
+                if "dual" in nl or "multi-audio" in nl:
+                    audio = "Dual Audio / Multi"
+                elif any(w in nl for w in ("latino", "castellano", "spanish", "español", "spa", "esp")):
+                    audio = "Español / Multi-Subs"
+                else:
+                    audio = "Multi (Audio/Subs)"
+            elif not cjk_only:
+                is_multi = False
+                priority = 2
+                audio = "Japonés / Subs EN"
+            else:
+                is_multi = False
+                priority = 3
+                audio = "Japonés / Otros Subs"
+
+            if is_batch:
+                audio = f"📦 Pack · {audio}"
+
+            quality = '1080p' if '1080' in nl else ('4K' if '2160' in nl or '4k' in nl else ('720p' if '720' in nl else 'HD'))
+            mag = f"magnet:?xt=urn:btih:{h}&dn={urllib.parse.quote(title)}{TRACKERS}" + nyaa_trackers
+
+            results.append({
+                'title': title,
+                'detail_url': mag,
+                'hash': h,
+                'size': sz_str,
+                'seeds': seeds,
+                'seeds_int': seeds_int,
+                'source': 'Nyaa Anime',
+                'quality': quality,
+                'audio': audio,
+                'is_multi': is_multi,
+                'is_batch': is_batch,
+                'match_tier': match_tier,
+                'is_latino': False,
+                'priority': priority,
+                'instant_rd': False
+            })
+        except Exception:
+            continue
+
+    results.sort(key=lambda x: (
+        0 if x.get('seeds_int', 0) > 0 else 1,
+        x.get('match_tier', 1),
+        x.get('priority', 3),
+        -x.get('seeds_int', 0)
+    ))
+    try:
+        _kop_log_event("nyaa_ok", {"q": raw_q, "title_used": search_title, "count": len(results)})
+    except Exception:
+        pass
+    return results[:60]
 
 def search_thepiratebay(query, media_type='movie'):
     results = []
@@ -2721,9 +2862,11 @@ function openPortalMagnetBar(e) {
 
 <div id="section-nyaa" class="tab-content" style="display: {% if dmm_results|length == 0 and direct_results|length == 0 %}block{% else %}none{% endif %};">
   <div class="section-title">🌸 Nyaa Anime ({{ nyaa_results|length }})</div>
-  <div class="filter-container">
+  <div class="filter-container" style="flex-wrap:wrap;">
     <button class="filter-btn filter-btn-1080" onclick="toggleFilter('1080', 'section-nyaa')">1080p</button>
     <button class="filter-btn multi filter-btn-multi" style="border-color:#ec4899; color:#fbcfe8;" onclick="toggleFilter('multi', 'section-nyaa')">⭐ Multi / Dual</button>
+    <button class="filter-btn" onclick="kopSortCards('section-nyaa','seeds')">↕️ Más Seeds</button>
+    <button class="filter-btn" onclick="kopSortCards('section-nyaa','gb')">↕️ Menor GB</button>
   </div>
   <div id="nyaa-cards-list">
   {% if nyaa_results %}
@@ -3516,6 +3659,57 @@ window.initPlayBtns = () => {
     const isDMM = Array.from(card.querySelectorAll('.badge')).some(function(b){return b.textContent.indexOf('Debrid Media Manager') >= 0;});
     let lp = null, lpt = false; b.addEventListener("touchstart", () => { lpt = false; lp = setTimeout(() => { lpt = true; openStreamMenu(m, t, isDMM, true); }, 420); }, {passive:true}); b.addEventListener("touchend", () => clearTimeout(lp)); b.oncontextmenu = e => { e.preventDefault(); openStreamMenu(m, t, isDMM, true); }; b.onclick = e => { e.preventDefault(); e.stopPropagation(); if (lpt) { lpt = false; return; } openStreamMenu(m, t, isDMM); };
     row.insertBefore(b, row.firstChild);
+    if (!row.querySelector('.btn-copy-magnet')) {
+      const cb = document.createElement('button');
+      cb.type = 'button';
+      cb.className = 'btn-copy-magnet';
+      cb.textContent = '📋 Copiar Magnet';
+      cb.style.cssText = 'background:#1e293b;color:#38bdf8;padding:8px 12px;border-radius:7px;font-weight:bold;font-size:0.82rem;cursor:pointer;border:1px solid #38bdf8;';
+      cb.onclick = async (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        let targetMag = m;
+        if (!targetMag.startsWith('magnet:')) {
+          cb.textContent = '⏳ Extrayendo...';
+          try {
+            const r = await fetch('/api/extract_magnet?url=' + encodeURIComponent(targetMag));
+            const d = await r.json();
+            if (d && d.magnet) targetMag = d.magnet;
+          } catch(err) {}
+        }
+        if (!targetMag || !targetMag.startsWith('magnet:')) {
+          cb.textContent = '📋 Copiar Magnet';
+          const t = document.getElementById('toast');
+          if (t) { t.innerText = '⚠️ No se encontró enlace magnet'; t.style.display = 'block'; setTimeout(() => { t.style.display = 'none'; }, 2500); }
+          return;
+        }
+        let copiedOk = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try { await navigator.clipboard.writeText(targetMag); copiedOk = true; } catch(err) {}
+        }
+        if (!copiedOk) {
+          const ta = document.createElement('textarea');
+          ta.value = targetMag;
+          ta.style.cssText = 'position:fixed;left:-9999px;top:0;';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          try { document.execCommand('copy'); copiedOk = true; } catch(err) {}
+          document.body.removeChild(ta);
+        }
+        cb.textContent = '✅ Copiado';
+        setTimeout(() => { cb.textContent = '📋 Copiar Magnet'; }, 1600);
+        const t = document.getElementById('toast');
+        if (t) {
+          t.innerText = '📋 Magnet copiado al portapapeles';
+          t.style.display = 'block';
+          setTimeout(() => { t.style.display = 'none'; }, 2800);
+        }
+      };
+      const openBtns = row.querySelectorAll('.btn-open');
+      const afterEl = openBtns.length ? openBtns[openBtns.length - 1] : b;
+      afterEl.insertAdjacentElement('afterend', cb);
+    }
   });
 };
 document.addEventListener('DOMContentLoaded', window.initPlayBtns);
@@ -4641,7 +4835,7 @@ def home():
         e_num = int(ep_match.group(2)) if ep_match else None
         fut_latam = GLOBAL_EXECUTOR.submit(search_addon_latam, imdb_id, target_es, media_type, s_num, e_num)
         fut_cine = GLOBAL_EXECUTOR.submit(search_cinecalidad, target_es)
-        fut_nyaa = GLOBAL_EXECUTOR.submit(search_nyaa, q)
+        fut_nyaa = GLOBAL_EXECUTOR.submit(search_nyaa, q, target_es if not re.search(r'[a-zA-Z]', target_en or '') else target_en)
 
         direct_map = {'tpb': fut_tpb, 'yts': fut_yts, 'cine': fut_cine, 'latam': fut_latam}
         all_futures = [fut_dmm, fut_subs, fut_nyaa] + list(direct_map.values())
@@ -4670,14 +4864,15 @@ def home():
             if fut_nyaa in done:
                 nyaa_results = fut_nyaa.result() or []
             else:
-                nyaa_results = fut_nyaa.result(timeout=1.0) or []
+                nyaa_results = fut_nyaa.result(timeout=3.5) or []
         except Exception:
             nyaa_results = []
         def _sort_nyaa(item):
             try:
-                return (item.get('priority', 4), -int(str(item.get('seeds', 0)).replace(',', '').strip()))
+                sd = int(str(item.get('seeds', 0)).replace(',', '').strip())
             except:
-                return (item.get('priority', 4), 0)
+                sd = 0
+            return (0 if sd > 0 else 1, item.get('match_tier', 1), item.get('priority', 3), -sd)
         nyaa_results.sort(key=_sort_nyaa)
         nyaa_results = filter_clean_results(nyaa_results)
 
@@ -4855,6 +5050,12 @@ def rd_download():
         print(f"[RD Download Error] {e}")
 
     return redirect(target_magnet)
+
+@app.route('/api/extract_magnet')
+def api_extract_magnet():
+    u = request.args.get('url', '')
+    m = extract_magnet_from_detail(u, '') if u else ''
+    return jsonify({'magnet': m or ''})
 
 @app.route('/play')
 def play():
