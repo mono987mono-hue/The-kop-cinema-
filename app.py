@@ -27,6 +27,7 @@ except Exception:
     pass
 
 GLOBAL_EXECUTOR = concurrent.futures.ThreadPoolExecutor(max_workers=10)
+DMCA_EXECUTOR = concurrent.futures.ThreadPoolExecutor(max_workers=2)
 
 @app.after_request
 def compress_response(response):
@@ -335,7 +336,7 @@ def filter_clean_results(items, max_to_check=15):
         if known_blocked:
             print(f"[OMITIDO] Ocultado torrent bloqueado (caché): {it.get('title', '')}")
             continue
-        if known_safe:
+        if known_safe or it.get("instant_rd"):
             clean_items.append(it)
             continue
 
@@ -346,7 +347,7 @@ def filter_clean_results(items, max_to_check=15):
     clean_items.extend(items[max_to_check:])
 
     if uncached:
-        GLOBAL_EXECUTOR.submit(_background_dmca_check, list(uncached))
+        DMCA_EXECUTOR.submit(_background_dmca_check, list(uncached))
 
     return clean_items
 def _pick_rd_link(info, ep_hint="", idx=-1):
@@ -650,22 +651,24 @@ DONTORRENT_MIRRORS = [
 ]
 _active_dontorrent = {"domain": "https://dontorrent.supply", "checked": 0}
 
-def get_active_dontorrent():
+def _refresh_dontorrent_bg():
     now = time.time()
-    if now - _active_dontorrent["checked"] < 300:
-        return _active_dontorrent["domain"]
     current = _active_dontorrent["domain"]
-    candidates = [current] + [m for m in DONTORRENT_MIRRORS if m != current]
-    for d in candidates:
+    for d in [current] + [m for m in DONTORRENT_MIRRORS if m != current]:
         try:
             r = SESSION.get(d, headers=HEADERS, timeout=2.2, verify=False)
             if r.status_code in (200, 301, 302):
                 _active_dontorrent["domain"] = d
-                _active_dontorrent["checked"] = now
-                return d
+                break
         except Exception:
             continue
     _active_dontorrent["checked"] = now
+
+def get_active_dontorrent():
+    now = time.time()
+    if now - _active_dontorrent["checked"] >= 300:
+        _active_dontorrent["checked"] = now
+        DMCA_EXECUTOR.submit(_refresh_dontorrent_bg)
     return _active_dontorrent["domain"]
 
 
@@ -1230,7 +1233,7 @@ function setupSuggest() {
   inp.addEventListener('input', function() {
     updateClearBtn();
     const val = inp.value.trim();
-    if (val.length < 2 || /^magnet:\?/i.test(val)) {
+    if (val.length < 2 || /^magnet:[?]/i.test(val)) {
       sBox.style.display = 'none';
       currentSuggestions = [];
       selectedSuggestIndex = -1;
@@ -1359,7 +1362,7 @@ function highlightSuggestion() {
 function handleKopMagnetOrSearch(e) {
   const inp = document.getElementById('search-inp');
   const val = (inp ? inp.value : '').trim();
-  if (/^magnet:\?/i.test(val)) {
+  if (/^magnet:[?]/i.test(val)) {
     if (e && e.preventDefault) e.preventDefault();
     if (e && e.stopPropagation) e.stopPropagation();
     const sBox = document.getElementById('suggest-box');
@@ -1372,7 +1375,7 @@ function handleKopMagnetOrSearch(e) {
     try {
       const qStr = mag.split('?')[1] || '';
       const dn = new URLSearchParams(qStr).get('dn');
-      if (dn) title = decodeURIComponent(dn.replace(/\+/g, ' '));
+      if (dn) title = decodeURIComponent(dn.replace(/[+]/g, ' '));
     } catch(err) {}
     openStreamMenu(mag, title, true, true);
     return false;
@@ -1383,7 +1386,7 @@ function handleKopMagnetOrSearch(e) {
 
 function triggerSearchLoading(targetText) {
   const _mCheck = (targetText || document.getElementById('search-inp')?.value || '').trim();
-  if (/^magnet:\?/i.test(_mCheck)) return false;
+  if (/^magnet:[?]/i.test(_mCheck)) return false;
   const bar = document.getElementById('search-progress-bar');
   if (bar) {
     bar.style.display = 'block';
@@ -2514,14 +2517,31 @@ document.addEventListener('DOMContentLoaded', () => {
     <input type="text" id="portal-magnet-inp" class="search-inp" placeholder="Pegar enlace magnet:? aquí..." autocomplete="off" oninput="const b=document.getElementById('portal-magnet-clear');if(b)b.style.display=this.value?'block':'none';">
     <button type="button" id="portal-magnet-clear" class="search-clear-btn" onclick="const i=document.getElementById('portal-magnet-inp');if(i){i.value='';i.focus();}this.style.display='none';" title="Borrar texto">✕</button>
   </div>
+  <button type="button" onclick="pasteAndOpenPortalMagnet()" style="padding:10px 14px;border-radius:10px;border:1px solid #38bdf8;background:#162035;color:#38bdf8;font-weight:bold;font-size:0.86rem;cursor:pointer;flex-shrink:0;">📋 Pegar</button>
   <button type="submit" class="s">Ver</button>
 </form>
 <script>
+async function pasteAndOpenPortalMagnet() {
+  const inp = document.getElementById('portal-magnet-inp');
+  const clr = document.getElementById('portal-magnet-clear');
+  try {
+    const txt = (await navigator.clipboard.readText() || '').trim();
+    if (txt && inp) {
+      inp.value = txt;
+      if (clr) clr.style.display = 'block';
+      openPortalMagnetBar();
+      return;
+    }
+  } catch(e) {}
+  if (inp) inp.focus();
+  const t = document.getElementById('toast');
+  if (t) { t.innerText = '📋 Mantén presionado el campo para pegar tu magnet'; t.style.display = 'block'; setTimeout(() => { t.style.display = 'none'; }, 3000); }
+}
 function openPortalMagnetBar(e) {
   if (e && e.preventDefault) { e.preventDefault(); e.stopPropagation(); }
   const inp = document.getElementById('portal-magnet-inp');
   const val = (inp ? inp.value : '').trim();
-  if (!/^magnet:\?/i.test(val)) {
+  if (!/^magnet:[?]/i.test(val)) {
     const t = document.getElementById('toast');
     if (t) {
       t.innerText = '⚠️ Pega un enlace magnet:? válido';
@@ -2536,7 +2556,7 @@ function openPortalMagnetBar(e) {
   let title = 'Enlace Magnet Directo';
   try {
     const dn = new URLSearchParams(mag.split('?')[1] || '').get('dn');
-    if (dn) title = decodeURIComponent(dn.replace(/\+/g, ' '));
+    if (dn) title = decodeURIComponent(dn.replace(/[+]/g, ' '));
   } catch(err) {}
   openStreamMenu(mag, title, true, true);
   return false;
@@ -3112,10 +3132,28 @@ function kopUpdateAudBtn() {
   }
   ab.textContent = '🔊 ' + lbl;
 }
+var kopResumeKey = '';
+function kopGetResumeMap() { try { return JSON.parse(localStorage.getItem('kop_resume_times') || '{}'); } catch(e) { return {}; } }
+function kopSaveResumePos(sec) {
+  if (!kopResumeKey || sec < 15) return;
+  try {
+    var m = kopGetResumeMap();
+    m[kopResumeKey] = { sec: Math.floor(sec), ts: Date.now() };
+    var keys = Object.keys(m);
+    if (keys.length > 80) delete m[keys[0]];
+    localStorage.setItem('kop_resume_times', JSON.stringify(m));
+  } catch(e) {}
+}
 function kopOpenTvPlayer(rawUrl, title) {
   closeStreamModal();
   kopStopAuxAudio();
-  kopTvRawUrl = rawUrl; kopTvAudio = 0; kopTvOffset = 0; kopTvTotalDur = 0; kopTvTracks = []; kopTvAudioCount = 2;
+  kopResumeKey = String(title || rawUrl || '').trim().toLowerCase().slice(0, 120);
+  var savedResume = (kopGetResumeMap()[kopResumeKey] || {}).sec || 0;
+  kopTvRawUrl = rawUrl; kopTvAudio = 0; kopTvOffset = savedResume > 15 ? savedResume : 0; kopTvTotalDur = 0; kopTvTracks = []; kopTvAudioCount = 2;
+  if (kopTvOffset > 0) {
+    var t = document.getElementById('toast');
+    if (t) { t.innerText = '⏪ Reanudando en ' + kopFmtTime(kopTvOffset); t.style.display = 'block'; setTimeout(function(){ t.style.display = 'none'; }, 3000); }
+  }
   kopTvRemux = !(/\.mp4($|\?)/i.test(rawUrl));
   kopLog('player_open', {title: title, url: rawUrl, initial_mode: kopTvRemux ? 'ffmpeg' : 'direct'});
   var m = document.getElementById('kop-tv-modal'), t = document.getElementById('kop-tv-title');
@@ -3198,6 +3236,7 @@ function kopTvBindVideoEvents() {
   v.addEventListener('timeupdate', function() {
     if (kopTvDragging) return;
     var realPos = kopTvRemux ? (kopTvOffset + (v.currentTime || 0)) : (v.currentTime || 0);
+    if (!v.paused && Math.floor(realPos) % 4 === 0) kopSaveResumePos(realPos);
     var cl = document.getElementById('kop-tv-cur-lbl'), sl = document.getElementById('kop-tv-slider');
     if (cl) cl.textContent = kopFmtTime(realPos);
     if (sl && kopTvTotalDur > 0) sl.value = Math.min(kopTvTotalDur, Math.floor(realPos));
@@ -4522,7 +4561,8 @@ def delayed_results():
                 'sub_query': entry.get('sub_query', ''),
                 'subtitles': entry.get('subtitles', []),
                 'dmm_results': entry.get('dmm_results', []),
-                'direct_results': entry.get('direct_results', [])
+                'direct_results': entry.get('direct_results', []),
+                'nyaa_results': entry.get('nyaa_results', [])
             }
         with pending_searches_lock:
             PENDING_SEARCHES.pop(s_id, None)
@@ -4874,6 +4914,36 @@ def web_manifest():
         ]
     }
     return Response(json.dumps(manifest_data), mimetype='application/manifest+json')
+
+@app.route('/sub_vtt')
+def sub_vtt():
+    sub_path = request.args.get('url', '')
+    if not sub_path:
+        return Response("WEBVTT\n\n", mimetype='text/vtt')
+    try:
+        full_url = urllib.parse.urljoin('https://yts-subs.com/', sub_path)
+        resp = SESSION.get(full_url, headers={'User-Agent': HEADERS['User-Agent']}, timeout=6)
+        if resp.status_code == 200:
+            m = re.search(r'data-link=[\'"]([^\'"]+)[\'"]', resp.text)
+            if m:
+                dl_url = base64.b64decode(m.group(1)).decode('utf-8')
+                zip_resp = SESSION.get(dl_url, headers={'User-Agent': HEADERS['User-Agent']}, timeout=10)
+                if zip_resp.status_code == 200:
+                    zf = zipfile.ZipFile(io.BytesIO(zip_resp.content))
+                    srt_names = [n for n in zf.namelist() if n.lower().endswith('.srt')]
+                    if srt_names:
+                        chosen = next((n for n in srt_names if any(w in n.lower() for w in ('spa', 'esp', 'spanish', 'castellano'))), srt_names[0])
+                        raw = zf.read(chosen)
+                        try:
+                            txt = raw.decode('utf-8-sig')
+                        except UnicodeDecodeError:
+                            txt = raw.decode('latin-1', errors='replace')
+                        txt = txt.replace('\r\n', '\n').replace('\r', '\n')
+                        vtt = "WEBVTT\n\n" + re.sub(r'(\d{2}:\d{2}:\d{2}),(\d{3})', r'\1.\2', txt)
+                        return Response(vtt, mimetype='text/vtt; charset=utf-8', headers={'Access-Control-Allow-Origin': '*'})
+    except Exception as e:
+        print(f"[Sub VTT error] {e}")
+    return Response("WEBVTT\n\n", mimetype='text/vtt')
 
 @app.route('/sub_dl')
 def sub_dl():

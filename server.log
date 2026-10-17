@@ -1,5 +1,5 @@
-/data/data/com.termux/files/home/kopstream/app.py:1233: SyntaxWarning: "\?" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\?"? A raw string is also an option.
-  if (val.length < 2 || /^magnet:\?/i.test(val)) {
+/data/data/com.termux/files/home/kopstream/app.py:2107: SyntaxWarning: "\[" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\["? A raw string is also an option.
+  title = title.replace(/\[([sS]\d+[eE]\d+)\]/g, "$1").trim();
 
 Servidor activo en http://localhost:5000
  * Serving Flask app 'app'
@@ -9,16 +9,79 @@ Servidor activo en http://localhost:5000
  * Running on http://127.0.0.1:5000
  * Running on http://192.168.0.101:5000
 [33mPress CTRL+C to quit[0m
-127.0.0.1 - - [17/Oct/2026 04:44:03] "GET /manifest.json HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 04:44:11] "GET /?q=Ghost+in+the+Shell HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 04:44:12] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 04:44:12] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 04:44:12] "GET /manifest.json HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 04:44:20] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 04:44:22] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 04:44:23] "GET /rd_stream?magnet=magnet:?xt%3Durn:btih:7ABCD0706DA2CF15A52E11C3CF773949319B5D42%26dn%3DGhost%20in%20the%20Shell%20(2017)%201080p%20HDR%20DS4K%20BluRay%20AV1%20Opus%20Multi4%20[dAV1nci]%26tr%3Dudp://tracker.opentrackr.org:1337/announce%26tr%3Dhttps://tracker1.520.jp:443/announce%26tr%3Dudp://opentracker.i2p.rocks:6969/announce%26tr%3Dudp://open.demonii.com:1337/announce%26tr%3Dudp://tracker.openbittorrent.com:6969/announce%26tr%3Dhttp://tracker.openbittorrent.com:80/announce%26tr%3Dudp://open.stealth.si:80/announce%26tr%3Dudp://exodus.desync.com:6969/announce%26tr%3Dudp://tracker.torrent.eu.org:451/announce%26tr%3Dudp://explodie.org:6969/announce%26tr%3Dudp://tracker1.bt.moack.co.kr:80/announce%26tr%3Dudp://tracker.tiny-vps.com:6969/announce%26tr%3Dudp://tracker.opentrackr.org:1337/announce%26tr%3Dhttp://tracker.openbittorrent.com:80/announce%26tr%3Dudp://opentracker.i2p.rocks:6969/announce%26tr%3Dudp://tracker.internetwarriors.net:1337/announce%26tr%3Dudp://tracker.leechers-paradise.org:6969/announce%26tr%3Dudp://coppersurfer.tk:6969/announce%26tr%3Dudp://tracker.zer0day.to:1337/announce HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 04:44:26] "[35m[1mGET /rd_proxy/7abcd0706da2cf15a52e11c3cf773949319b5d42.mkv HTTP/1.1[0m" 206 -
-127.0.0.1 - - [17/Oct/2026 04:44:27] "[35m[1mGET /rd_proxy/7abcd0706da2cf15a52e11c3cf773949319b5d42.mkv HTTP/1.1[0m" 206 -
-127.0.0.1 - - [17/Oct/2026 04:44:28] "[35m[1mGET /rd_proxy/7abcd0706da2cf15a52e11c3cf773949319b5d42.mkv HTTP/1.1[0m" 206 -
-127.0.0.1 - - [17/Oct/2026 04:44:30] "[35m[1mGET /rd_proxy/7abcd0706da2cf15a52e11c3cf773949319b5d42.mkv HTTP/1.1[0m" 206 -
-127.0.0.1 - - [17/Oct/2026 04:44:31] "[35m[1mGET /rd_proxy/7abcd0706da2cf15a52e11c3cf773949319b5d42.mkv HTTP/1.1[0m" 206 -
+127.0.0.1 - - [17/Oct/2026 05:06:28] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:06:34] "GET /?q=Ghost+in+the+Shell HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:06:34] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:06:34] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:06:34] "GET /manifest.json HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:06:42] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:06:44] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:06:55] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:06:57] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:06] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:06] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:06] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:06] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:06] "GET /manifest.json HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:06] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=1 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:06] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=2 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:08] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:11] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:17] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:19] "GET /?q=La%20vigilante%20del%20futuro:%20Ghost%20in%20the%20Shell HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:19] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:19] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:19] "GET /manifest.json HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:29] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:29] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:29] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:29] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:29] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=1 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:29] "GET /manifest.json HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:29] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=2 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:31] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=3 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:32] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=4 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:34] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=5 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:34] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=6 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:36] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:40] "GET /?q=Deadpool%20%26%20Wolverine HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:40] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:40] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:40] "GET /manifest.json HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:42] "GET /api/delayed_results?id=s_1792231656797 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:44] "GET /api/delayed_results?id=s_1792231656797 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:45] "GET /api/delayed_results?id=s_1792231656797 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:47] "GET /api/delayed_results?id=s_1792231656797 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:50] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:55] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:57] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:07:59] "POST /api/gemini HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:03] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:06] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:08] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:17] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:17] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:17] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:17] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:17] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=1 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:17] "GET /manifest.json HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:17] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=2 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:18] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=3 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:19] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=4 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:21] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=5 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:22] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=6 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:23] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=7 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:32] "GET /api/kop/details?id=1423191&type=movie HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:36] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:38] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:40] "GET /?q=La%20Odisea HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:40] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:40] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:40] "GET /manifest.json HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:48] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:48] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:48] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:48] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:49] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=1 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:49] "GET /manifest.json HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 05:08:49] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=2 HTTP/1.1" 200 -
