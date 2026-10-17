@@ -1230,7 +1230,7 @@ function setupSuggest() {
   inp.addEventListener('input', function() {
     updateClearBtn();
     const val = inp.value.trim();
-    if (val.length < 2) {
+    if (val.length < 2 || /^magnet:\?/i.test(val)) {
       sBox.style.display = 'none';
       currentSuggestions = [];
       selectedSuggestIndex = -1;
@@ -1279,9 +1279,8 @@ function setupSuggest() {
 
   const sForm = document.getElementById('search-form');
   if (sForm) {
-    sForm.addEventListener('submit', function() {
-      const val = (document.getElementById('search-inp')?.value || '').trim();
-      triggerSearchLoading(val);
+    sForm.addEventListener('submit', function(e) {
+      return handleKopMagnetOrSearch(e);
     });
   }
 }
@@ -1357,7 +1356,34 @@ function highlightSuggestion() {
   });
 }
 
+function handleKopMagnetOrSearch(e) {
+  const inp = document.getElementById('search-inp');
+  const val = (inp ? inp.value : '').trim();
+  if (/^magnet:\?/i.test(val)) {
+    if (e && e.preventDefault) e.preventDefault();
+    if (e && e.stopPropagation) e.stopPropagation();
+    const sBox = document.getElementById('suggest-box');
+    if (sBox) sBox.style.display = 'none';
+    let mag = val;
+    if (mag.indexOf('&tr=') < 0) {
+      mag += '&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A6969%2Fannounce&tr=udp%3A%2F%2Fopen.demonii.com%3A1337%2Fannounce';
+    }
+    let title = 'Enlace Magnet Directo';
+    try {
+      const qStr = mag.split('?')[1] || '';
+      const dn = new URLSearchParams(qStr).get('dn');
+      if (dn) title = decodeURIComponent(dn.replace(/\+/g, ' '));
+    } catch(err) {}
+    openStreamMenu(mag, title, true, true);
+    return false;
+  }
+  triggerSearchLoading(val);
+  return true;
+}
+
 function triggerSearchLoading(targetText) {
+  const _mCheck = (targetText || document.getElementById('search-inp')?.value || '').trim();
+  if (/^magnet:\?/i.test(_mCheck)) return false;
   const bar = document.getElementById('search-progress-bar');
   if (bar) {
     bar.style.display = 'block';
@@ -2816,7 +2842,7 @@ document.addEventListener('DOMContentLoaded', () => {
       </div>
 
       <div class="kop-modal-search-row">
-        <form id="search-form" action="/" method="get" class="kop-modal-search-bar" onsubmit="triggerSearchLoading()">
+        <form id="search-form" action="/" method="get" class="kop-modal-search-bar" onsubmit="return handleKopMagnetOrSearch(event)">
           <div class="search-wrapper" style="flex:1;">
             <input type="text" id="search-inp" name="q" value="{{ query }}" class="search-inp" placeholder="Buscar película (ej: oppenheimer, arrival)..." autocomplete="off">
             <button type="button" id="clear-btn" class="search-clear-btn" onclick="clearSearch()" title="Borrar texto">✕</button>
@@ -3302,7 +3328,16 @@ function startStreamAndOpen(player) {
   const epParam = (epM ? ('&ep=' + encodeURIComponent(epM[0])) : '') + (streamFileIdx >= 0 ? ('&f_idx=' + streamFileIdx) : '');
   fetch((streamUseRD ? '/rd_stream?magnet=' : '/stream/start?magnet=') + encodeURIComponent(streamMagnet) + epParam)
     .then(r => r.json())
-    .then(d => {
+    .then(async d => {
+      if (d.error && streamUseRD && !/DMCA/i.test(d.error)) {
+        st.textContent = 'No en caché RD. Conectando por P2P local... (puede tardar 1 min)';
+        st.style.color = '#fbbf24';
+        try {
+          const r2 = await fetch('/stream/start?magnet=' + encodeURIComponent(streamMagnet) + epParam);
+          d = await r2.json();
+          streamUseRD = false;
+        } catch(e2) {}
+      }
       if (d.error) { st.textContent = d.error; st.style.color = '#f87171'; return; }
       if (player === 'web') { kopOpenTvPlayer(d.url, (document.getElementById('stream-modal-movie') ? document.getElementById('stream-modal-movie').textContent : '')); return; }
       st.textContent = 'Preparando reproductor...';

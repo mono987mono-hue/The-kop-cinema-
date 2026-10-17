@@ -1,5 +1,5 @@
-/data/data/com.termux/files/home/kopstream/app.py:2078: SyntaxWarning: "\[" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\["? A raw string is also an option.
-  title = title.replace(/\[([sS]\d+[eE]\d+)\]/g, "$1").trim();
+/data/data/com.termux/files/home/kopstream/app.py:1233: SyntaxWarning: "\?" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\?"? A raw string is also an option.
+  if (val.length < 2 || /^magnet:\?/i.test(val)) {
 
 Servidor activo en http://localhost:5000
  * Serving Flask app 'app'
@@ -9,68 +9,48 @@ Servidor activo en http://localhost:5000
  * Running on http://127.0.0.1:5000
  * Running on http://192.168.0.101:5000
 [33mPress CTRL+C to quit[0m
-127.0.0.1 - - [17/Oct/2026 01:55:35] "GET /manifest.json HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:55:35] "[33mGET /favicon.ico HTTP/1.1[0m" 404 -
-127.0.0.1 - - [17/Oct/2026 01:55:40] "GET /?q=Avengers:%20Infinity%20War HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:55:40] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:55:40] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:55:40] "GET /manifest.json HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:55:42] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:55:43] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:55:47] "GET /stream/start?magnet=magnet:?xt%3Durn:btih:bf85a9936dc72b04535e2ad1abf07a4b838707a7%26dn%3DAvengers.Infinity.War.2018.Multi.UHD.Blu-ray.2160p.x265.Atmos.Tr%26tr%3Dudp%253A%252F%252Ftracker.opentrackr.org%253A1337%252Fannounce%26tr%3Dudp%253A%252F%252Fopen.stealth.si%253A80%252Fannounce%26tr%3Dudp%253A%252F%252Ftracker.torrent.eu.org%253A451%252Fannounce%26tr%3Dudp%253A%252F%252Ftracker.openbittorrent.com%253A6969%252Fannounce%26tr%3Dudp%253A%252F%252Fopen.demonii.com%253A1337%252Fannounce%26tr%3Dudp%253A%252F%252Fexodus.desync.com%253A6969%252Fannounce%26tr%3Dudp%253A%252F%252Fexplodie.org%253A6969%252Fannounce HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:55:47] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:55:47] "[33mGET /sub_vtt?url=/subtitles/avengers-infinity-war-2018-spanish-yify-4917 HTTP/1.1[0m" 404 -
-127.0.0.1 - - [17/Oct/2026 01:55:55] "GET /tv_probe?u=http://127.0.0.1:37735/Avengers.Infinity.War.2018.Multi.UHD.Blu-ray.2160p.x265.Atmos.TrueHD7.1.mkv HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:08] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:08] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:12] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:15] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:15] "GET / HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:15] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:15] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:15] "GET /manifest.json HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:15] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=1 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:15] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=2 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:17] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=3 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:19] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:21] "GET /?q=Zootopia%202 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:21] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:21] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:21] "GET /manifest.json HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:23] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:30] "GET / HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:30] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:30] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:31] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=1 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:31] "GET /manifest.json HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:31] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=2 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:32] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=3 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:32] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=4 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:38] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:38] "GET /?q=Zootopia%202 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:38] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:38] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:38] "GET /manifest.json HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:41] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:43] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:44] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:44] "GET /tv_remux?u=http://127.0.0.1:37735/Avengers.Infinity.War.2018.Multi.UHD.Blu-ray.2160p.x265.Atmos.TrueHD7.1.mkv&a=0&ss=0&t=1792220147448 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:52] "GET /stream/start?magnet=magnet:?xt%3Durn:btih:d745d479e6cd56d5f7ddb2f35970ef7fe1311788%26dn%3DZootopia%25202%25202025%25201080p%2520Multi%2520READNFO%2520HEVC%2520x265-RMTeam%26tr%3Dudp%253A%252F%252Ftracker.opentrackr.org%253A1337%252Fannounce%26tr%3Dudp%253A%252F%252Fopen.stealth.si%253A80%252Fannounce%26tr%3Dudp%253A%252F%252Ftracker.torrent.eu.org%253A451%252Fannounce%26tr%3Dudp%253A%252F%252Ftracker.openbittorrent.com%253A6969%252Fannounce%26tr%3Dudp%253A%252F%252Fopen.demonii.com%253A1337%252Fannounce%26tr%3Dudp%253A%252F%252Fexodus.desync.com%253A6969%252Fannounce%26tr%3Dudp%253A%252F%252Fexplodie.org%253A6969%252Fannounce HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:52] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:52] "GET /tv_probe?u=http://127.0.0.1:50147/Z00topia.2.2025.1080p.hevc.x265.RMTeam.mkv HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:52] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:53] "GET /tv_remux?u=http://127.0.0.1:50147/Z00topia.2.2025.1080p.hevc.x265.RMTeam.mkv&a=0&ss=0&t=1792220212474 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:53] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:57] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:58] "GET /tv_remux?u=http://127.0.0.1:50147/Z00topia.2.2025.1080p.hevc.x265.RMTeam.mkv&a=0&ss=575&t=1792220217850 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:56:58] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:57:01] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:57:01] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:57:01] "GET /tv_remux?u=http://127.0.0.1:50147/Z00topia.2.2025.1080p.hevc.x265.RMTeam.mkv&a=1&ss=577&t=1792220221511 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:57:02] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:57:02] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:57:02] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:57:02] "GET /tv_remux?u=http://127.0.0.1:50147/Z00topia.2.2025.1080p.hevc.x265.RMTeam.mkv&a=2&ss=577&t=1792220222274 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:57:02] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:57:09] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 01:57:09] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:05:00] "GET /api/suggest?q=Ghost HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:05:12] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:05:13] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:05:13] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:05:13] "GET /manifest.json HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:05:13] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=1 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:05:13] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=2 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:05:15] "GET /api/suggest?q=Gho HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:05:16] "GET /api/suggest?q=Ghost HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:05:17] "GET /api/suggest?q=Ghost HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:05:17] "GET /api/suggest?q=Ghost%20i HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:05:17] "GET /api/suggest?q=Ghost%20in HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:05:26] "GET /?q=Ghost+in+the+Shell HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:05:26] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:05:26] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:05:26] "GET /manifest.json HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:05:32] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:06:02] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:06:02] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:06:02] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:06:02] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:06:02] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=1 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:06:02] "GET /manifest.json HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:06:03] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=2 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:06:05] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:06:12] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:06:14] "GET /rd_stream?magnet=magnet:?xt%3Durn:btih:7ABCD0706DA2CF15A52E11C3CF773949319B5D42%26dn%3DGhost%20in%20the%20Shell%20(2017)%201080p%20HDR%20DS4K%20BluRay%20AV1%20Opus%20Multi4%20[dAV1nci]%26tr%3Dudp://tracker.opentrackr.org:1337/announce%26tr%3Dhttps://tracker1.520.jp:443/announce%26tr%3Dudp://opentracker.i2p.rocks:6969/announce%26tr%3Dudp://open.demonii.com:1337/announce%26tr%3Dudp://tracker.openbittorrent.com:6969/announce%26tr%3Dhttp://tracker.openbittorrent.com:80/announce%26tr%3Dudp://open.stealth.si:80/announce%26tr%3Dudp://exodus.desync.com:6969/announce%26tr%3Dudp://tracker.torrent.eu.org:451/announce%26tr%3Dudp://explodie.org:6969/announce%26tr%3Dudp://tracker1.bt.moack.co.kr:80/announce%26tr%3Dudp://tracker.tiny-vps.com:6969/announce%26tr%3Dudp://tracker.opentrackr.org:1337/announce%26tr%3Dhttp://tracker.openbittorrent.com:80/announce%26tr%3Dudp://opentracker.i2p.rocks:6969/announce%26tr%3Dudp://tracker.internetwarriors.net:1337/announce%26tr%3Dudp://tracker.leechers-paradise.org:6969/announce%26tr%3Dudp://coppersurfer.tk:6969/announce%26tr%3Dudp://tracker.zer0day.to:1337/announce HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:06:14] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:06:20] "GET /tv_probe?u=http://127.0.0.1:5000/rd_proxy/7abcd0706da2cf15a52e11c3cf773949319b5d42.mkv HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:06:20] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:06:20] "GET /tv_remux?u=http://127.0.0.1:5000/rd_proxy/7abcd0706da2cf15a52e11c3cf773949319b5d42.mkv&a=0&ss=0&t=1792227974668 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:06:20] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:06:33] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:06:41] "GET /tv_remux?u=http://127.0.0.1:5000/rd_proxy/7abcd0706da2cf15a52e11c3cf773949319b5d42.mkv&a=0&ss=700&t=1792227993402 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:06:41] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:06:44] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:06:44] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:06:46] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:06:46] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:06:55] "GET /tv_remux?u=http://127.0.0.1:5000/rd_proxy/7abcd0706da2cf15a52e11c3cf773949319b5d42.mkv&a=1&ss=702&t=1792228004956 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:06:56] "GET /tv_remux?u=http://127.0.0.1:5000/rd_proxy/7abcd0706da2cf15a52e11c3cf773949319b5d42.mkv&a=2&ss=702&t=1792228006089 HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:06:56] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:07:00] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:07:15] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [17/Oct/2026 04:07:15] "POST /api/kop/log HTTP/1.1" 200 -
