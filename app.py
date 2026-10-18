@@ -174,16 +174,435 @@ ERROR_BLOCKED_HTML = """<!DOCTYPE html>
     h2 { color: #f87171; margin-top: 0; font-size: 1.25rem; }
     p { color: #cbd5e1; font-size: 0.88rem; line-height: 1.5; margin-bottom: 20px; }
     .btn { display: inline-block; background: #10b981; color: #000; font-weight: bold; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-size: 0.9rem; }
-  </style>
+  
 
 
-    
-    
+/* === KOP GLASSMORPHISM THEME: AURORA IMPERIAL GOLD === */
+html, body {
+  background: #080705 !important;
+  color: #fafaf9 !important;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(180, 138, 62, 0.30), transparent 44%),
+    radial-gradient(circle at 84% 26%, rgba(120, 53, 15, 0.38), transparent 50%),
+    radial-gradient(circle at 50% 88%, rgba(202, 138, 4, 0.16), transparent 52%);
+}
+
+/* 1. Las 6 tarjetas superiores de portales iguales a las de torrents */
+.grid-cards > div, .card, .portal-card {
+  background: linear-gradient(180deg, rgba(34, 28, 19, 0.94), rgba(20, 16, 10, 0.96)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.22), 0 10px 26px -8px rgba(0, 0, 0, 0.8) !important;
+  contain: layout paint;
+}
+
+/* Título azul claro y subtítulo de las 6 tarjetas superiores igual que las de torrents */
+.grid-cards > div h3, .grid-cards > div h4, .grid-cards > div .card-title, .grid-cards > div > div:first-child {
+  color: #93c5fd !important;
+  font-weight: 700 !important;
+}
+.grid-cards > div p, .grid-cards > div small {
+  color: #9ca3af !important;
+}
+
+/* Los 2 botones dentro de cada tarjeta de portal iguales al botón Copiar Magnet */
+.grid-cards a, .grid-cards button, .card a, .card button {
+  background: rgba(69, 26, 3, 0.65) !important;
+  color: #fde68a !important;
+  border: 1px solid rgba(252, 211, 77, 0.42) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.16) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* 2. Tarjetas de Torrents optimizadas para Scroll a 60/120 FPS (0 Lag) */
+.torrent-card {
+  background: linear-gradient(180deg, rgba(34, 28, 19, 0.94), rgba(20, 16, 10, 0.96)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.22), 0 10px 26px -8px rgba(0, 0, 0, 0.8) !important;
+  contain: layout paint;
+}
+.actions-row > button:first-child, .btn-play {
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.78), rgba(161, 98, 7, 0.78)) !important;
+  color: #fffbeb !important;
+  border: 1px solid rgba(252, 211, 77, 0.55) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.28), 0 4px 14px rgba(180, 83, 9, 0.3) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.actions-row .btn-open, .btn-open {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #f5f5f4 !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 11px !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.actions-row .btn-copy-magnet, .btn-copy-magnet {
+  background: rgba(69, 26, 3, 0.65) !important;
+  color: #fde68a !important;
+  border: 1px solid rgba(252, 211, 77, 0.42) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.16) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.modal-box, #stream-modal > div {
+  background: rgba(20, 16, 10, 0.92) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1px solid rgba(253, 230, 138, 0.26) !important;
+  border-radius: 24px !important;
+}
+/* === END KOP GLASSMORPHISM THEME === */
 
 
 
 
-<link rel="stylesheet" href="/kop_series.css?v=1791929064">
+
+/* === KOP LOGO & JARVIS THEME === */
+/* 1. Quitar cualquier marco/recuadro dorado exterior que rodee toda la página */
+html, body, .container, main, #app {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+.container, main {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* 2. Logo THE KOP CINEMA siempre en 1 sola línea horizontal y en paleta Imperial Gold */
+.kop-logo-inline {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: baseline !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  white-space: nowrap !important;
+  flex-wrap: nowrap !important;
+  max-width: 100% !important;
+}
+.kop-t1 {
+  font-family: 'Cinzel Decorative', serif !important;
+  font-weight: 900 !important;
+  font-size: clamp(1.08rem, 4.2vw, 1.65rem) !important;
+  letter-spacing: 0.08em !important;
+  white-space: nowrap !important;
+  display: inline-block !important;
+  background: linear-gradient(180deg, #fef3c7 0%, #fbbf24 55%, #b45309 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  text-shadow: none !important;
+  filter: drop-shadow(0 2px 8px rgba(251, 191, 36, 0.28)) !important;
+}
+.kop-t2 {
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-weight: 800 !important;
+  font-style: normal !important;
+  font-size: clamp(0.72rem, 2.7vw, 0.98rem) !important;
+  letter-spacing: 0.22em !important;
+  white-space: nowrap !important;
+  display: inline-block !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  background: none !important;
+  text-shadow: none !important;
+  margin-left: 0 !important;
+}
+
+/* 3. Tarjetas unificadas con Cristal Esmerilado Real (Blur profundo) y Cero Azules */
+.kop-gold-card {
+  background: linear-gradient(180deg, rgba(32, 25, 16, 0.68), rgba(18, 14, 9, 0.78)) !important;
+  backdrop-filter: blur(26px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(165%) !important;
+  border: 1px solid rgba(253, 230, 138, 0.24) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.22), 0 12px 28px -8px rgba(0, 0, 0, 0.82) !important;
+}
+
+/* 4. Botones estilo DonTorrent / Copiar Magnet */
+.kop-amber-btn {
+  background: rgba(69, 26, 3, 0.74) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  border: 1px solid rgba(252, 211, 77, 0.45) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.18) !important;
+  font-weight: 700 !important;
+}
+
+/* 5. Botones principales dorados (Ver / Smart Play) */
+.kop-gold-btn {
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.88), rgba(161, 98, 7, 0.88)) !important;
+  color: #fffbeb !important;
+  -webkit-text-fill-color: #fffbeb !important;
+  border: 1px solid rgba(252, 211, 77, 0.58) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.28), 0 4px 14px rgba(180, 83, 9, 0.32) !important;
+  font-weight: 700 !important;
+}
+
+/* 6. Barra de pegar magnet, pestañas y filtros unificados con Blur */
+#portal-magnet-inp, input[placeholder*="magnet"], .search-box input, #search-inp {
+  background: rgba(24, 19, 12, 0.72) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1px solid rgba(253, 230, 138, 0.25) !important;
+  color: #fffbeb !important;
+  border-radius: 12px !important;
+}
+.tabs-nav {
+  background: rgba(24, 19, 12, 0.72) !important;
+  backdrop-filter: blur(24px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 16px !important;
+}
+.tab-btn {
+  color: #d6d3d1 !important;
+  border-radius: 12px !important;
+}
+.tab-btn.active {
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.45), rgba(120, 53, 15, 0.55)) !important;
+  border: 1px solid rgba(252, 211, 77, 0.48) !important;
+  color: #fde68a !important;
+}
+.filter-btn {
+  background: rgba(26, 21, 14, 0.72) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(253, 230, 138, 0.20) !important;
+  color: #e7e5e4 !important;
+  border-radius: 12px !important;
+}
+.filter-btn.active {
+  background: rgba(69, 26, 3, 0.85) !important;
+  border-color: rgba(252, 211, 77, 0.55) !important;
+  color: #fde68a !important;
+}
+
+/* 7. Fondo detrás de la ventana abierta de J.A.R.V.I.S. con desenfoque (Blur) real y sin borde dorado */
+.kop-jarvis-backdrop {
+  background: rgba(6, 5, 3, 0.56) !important;
+  backdrop-filter: blur(22px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(150%) !important;
+  border: none !important;
+  outline: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* 8. Ventana principal abierta de J.A.R.V.I.S. y sus tarjetas internas */
+.kop-jarvis-dialog {
+  background: linear-gradient(180deg, rgba(32, 25, 16, 0.84), rgba(16, 12, 8, 0.90)) !important;
+  backdrop-filter: blur(28px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(165%) !important;
+  border: 1px solid rgba(253, 230, 138, 0.28) !important;
+  border-radius: 22px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.25), 0 25px 65px rgba(0, 0, 0, 0.92) !important;
+}
+.kop-jarvis-inner-card {
+  background: linear-gradient(180deg, rgba(38, 30, 20, 0.76), rgba(22, 17, 11, 0.84)) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  border: 1px solid rgba(253, 230, 138, 0.20) !important;
+  border-radius: 14px !important;
+}
+.kop-jarvis-reason-box {
+  background: rgba(14, 11, 7, 0.78) !important;
+  border: 1px solid rgba(253, 230, 138, 0.14) !important;
+  border-radius: 10px !important;
+  color: #e7e5e4 !important;
+}
+
+/* Títulos unificados en oro champagne (cero azules antiguos) */
+.portal-title, .torrent-title, .card-title, h1, h2, h3 {
+  color: #fde68a !important;
+}
+/* === END KOP LOGO & JARVIS THEME === */
+
+</style>
+<link id="kop-google-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
+<script id="kop-logo-enhancer">
+(function(){
+  var oldBlueBgRegex = /#131b2e|#0f172a|#1e293b|#162032|#1a2333|#111827|#1e1b4b|#312e81|rgb\(\s*(19,\s*27,\s*46|15,\s*23,\s*42|30,\s*41,\s*59|17,\s*24,\s*39|22,\s*32,\s*50|30,\s*27,\s*75)/i;
+  var oldPurpleBtnRegex = /#6d28d9|#7c3aed|#8b5cf6|#9333ea|#4f46e5|#6366f1|#3b82f6|#2563eb|rgb\(\s*(109,\s*40,\s*217|124,\s*58,\s*237|139,\s*92,\s*246|99,\s*102,\s*241|59,\s*130,\s*246|37,\s*99,\s*235)/i;
+
+  function unifyKopTheme(){
+    // 0. Asegurar que .container nunca tenga borde dorado ni fondo sólido
+    document.querySelectorAll('.container, main, #app').forEach(function(c){
+      c.classList.remove('kop-gold-card', 'kop-jarvis-card', 'kop-jarvis-banner', 'kop-jarvis-dialog');
+      c.style.setProperty('border', 'none', 'important');
+      c.style.setProperty('box-shadow', 'none', 'important');
+      c.style.setProperty('background', 'transparent', 'important');
+    });
+
+    // 1. Logo THE KOP CINEMA siempre en 1 sola línea horizontal
+    document.querySelectorAll('span, h1, h2, a, div').forEach(function(el){
+      if (el.children.length === 0) {
+        var t = (el.textContent || '').trim().toUpperCase();
+        if (t === 'CINEMA') {
+          el.classList.add('kop-t2');
+          var parent = el.parentElement;
+          if (parent) {
+            parent.classList.add('kop-logo-inline');
+            if (!parent.querySelector('.kop-t1')) {
+              Array.from(parent.childNodes).forEach(function(node){
+                if (node.nodeType === 3 && node.nodeValue && node.nodeValue.toUpperCase().indexOf('THE KOP') !== -1) {
+                  var s = document.createElement('span');
+                  s.className = 'kop-t1';
+                  s.textContent = 'THE KOP';
+                  parent.replaceChild(s, node);
+                }
+              });
+            }
+          }
+        } else if (t === 'THE KOP') {
+          el.classList.add('kop-t1');
+          if (el.parentElement) el.parentElement.classList.add('kop-logo-inline');
+        }
+      }
+    });
+
+    // 2. Barra cerrada de J.A.R.V.I.S AI
+    document.querySelectorAll('button, a, div').forEach(function(el){
+      var txt = (el.textContent || '').trim();
+      if (txt.indexOf('J.A.R.V.I.S') !== -1 && txt.indexOf('Recomendaciones') !== -1 && txt.length < 95 && el.children.length <= 3 && !el.classList.contains('container')) {
+        el.classList.add('kop-gold-card');
+        el.style.setProperty('color', '#fde68a', 'important');
+      }
+    });
+
+    // 3. Ficha de la película (póster, año, Smart Play, Guardar, Actores) + Barra Magnet
+    document.querySelectorAll('button, a').forEach(function(btn){
+      var btxt = (btn.textContent || '').trim();
+      if (btxt.indexOf('Guardar') !== -1 || btxt.indexOf('Actores') !== -1 || btxt.indexOf('Pegar') !== -1 || btxt.indexOf('Atrás') !== -1 || btxt.indexOf('Catálogo') !== -1) {
+        btn.classList.add('kop-amber-btn');
+      }
+      if (btxt.indexOf('Smart Play') !== -1 || (btxt === 'Ver' && !btn.closest('.actions-row'))) {
+        btn.classList.add('kop-gold-btn');
+      }
+      if (btxt.indexOf('Smart Play') !== -1) {
+        var p = btn.parentElement;
+        while (p && p !== document.body && !p.classList.contains('container')) {
+          if (p.tagName === 'DIV' && p.querySelector('img')) {
+            p.classList.add('kop-gold-card');
+            break;
+          }
+          p = p.parentElement;
+        }
+      }
+    });
+
+    // 4. Convertir cualquier contenedor con fondo azul/morado antiguo (Ficha, barra magnet, cajón de actores) a cristal Imperial Gold con Blur
+    document.querySelectorAll('div, section, article').forEach(function(el){
+      if (el.classList.contains('container') || el === document.body) return;
+      var st = el.getAttribute('style') || '';
+      var compBg = window.getComputedStyle(el).backgroundColor || '';
+      if (oldBlueBgRegex.test(st) || oldBlueBgRegex.test(compBg)) {
+        if (window.getComputedStyle(el).position !== 'fixed') {
+          el.classList.add('kop-gold-card');
+        }
+      }
+    });
+
+    // 5. Ventana abierta de J.A.R.V.I.S. (Fondo con Blur real + Tarjetas internas + Botones Buscar)
+    document.querySelectorAll('div').forEach(function(el){
+      var st = el.getAttribute('style') || '';
+      var txt = (el.textContent || '');
+      if ((st.indexOf('fixed') !== -1 || window.getComputedStyle(el).position === 'fixed') && txt.indexOf('J.A.R.V.I.S') !== -1) {
+        el.classList.remove('kop-gold-card', 'kop-jarvis-card', 'kop-jarvis-banner', 'kop-jarvis-dialog');
+        el.classList.add('kop-jarvis-backdrop');
+        var dialog = el.firstElementChild;
+        if (dialog) {
+          dialog.classList.remove('kop-gold-card', 'kop-jarvis-backdrop');
+          dialog.classList.add('kop-jarvis-dialog');
+          dialog.querySelectorAll('div').forEach(function(d){
+            d.classList.remove('kop-jarvis-banner', 'kop-jarvis-card', 'kop-gold-card');
+            var dst = (d.getAttribute('style') || '');
+            var dcomp = window.getComputedStyle(d).backgroundColor || '';
+            var dtxt = (d.textContent || '').trim();
+            // Franja superior neón -> dorada suave
+            if (d.offsetHeight > 0 && d.offsetHeight <= 6) {
+              d.style.setProperty('background', 'linear-gradient(90deg, transparent, #fbbf24, transparent)', 'important');
+            }
+            // Cuadro del icono ✦
+            if (dtxt === '✦' || dtxt === '✨') {
+              d.classList.add('kop-amber-btn');
+            }
+            // Recuadro interior de la bombilla 💡
+            if (dtxt.indexOf('💡') === 0 && d.children.length <= 2) {
+              d.classList.add('kop-jarvis-reason-box');
+            } else if ((d.querySelector('button, a') && dtxt.indexOf('Match') !== -1 && d.children.length >= 2 && d.children.length <= 5) || oldBlueBgRegex.test(dst) || oldBlueBgRegex.test(dcomp)) {
+              // Tarjetas internas de películas recomendadas o cajas de ficha/chat
+              if (d !== dialog && d.offsetHeight > 36) {
+                d.classList.add('kop-jarvis-inner-card');
+              }
+            }
+          });
+          dialog.querySelectorAll('button, a').forEach(function(b){
+            b.classList.add('kop-amber-btn');
+          });
+          dialog.querySelectorAll('input, textarea').forEach(function(inp){
+            inp.style.setProperty('background', 'rgba(18, 14, 9, 0.85)', 'important');
+            inp.style.setProperty('border', '1px solid rgba(253, 230, 138, 0.28)', 'important');
+            inp.style.setProperty('color', '#fffbeb', 'important');
+          });
+        }
+      }
+    });
+
+    // 6. Limpiar textos o botones morados/azules sueltos (como el año 2026 o botones secundarios)
+    document.querySelectorAll('span, b, strong, p, h1, h2, h3, h4, button, a').forEach(function(el){
+      var st = el.getAttribute('style') || '';
+      if (oldPurpleBtnRegex.test(st)) {
+        if (el.tagName === 'BUTTON' || el.tagName === 'A') {
+          el.classList.add('kop-amber-btn');
+        } else {
+          el.style.setProperty('color', '#fde68a', 'important');
+        }
+      }
+    });
+  }
+
+  unifyKopTheme();
+  document.addEventListener('DOMContentLoaded', unifyKopTheme);
+  window.addEventListener('load', unifyKopTheme);
+  document.addEventListener('click', function(){
+    setTimeout(unifyKopTheme, 50);
+    setTimeout(unifyKopTheme, 350);
+    setTimeout(unifyKopTheme, 1100);
+  });
+  var obs = new MutationObserver(function(){ unifyKopTheme(); });
+  if (document.body) {
+    obs.observe(document.body, { childList: true, subtree: true });
+  } else {
+    document.addEventListener('DOMContentLoaded', function(){
+      obs.observe(document.body, { childList: true, subtree: true });
+    });
+  }
+})();
+</script><link rel="stylesheet" href="/kop_series.css?v=1791929064">
 </head>
 <body>
   <div class="card">
@@ -1276,8 +1695,434 @@ button.s { padding: 12px 20px; border-radius: 10px; border: none; background: #1
 .tab-nav-btn.active-nyaa .tab-count { background: rgba(236,72,153,0.25); color: #fbcfe8; }
 
 #toast { display:none; position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#10b981; color:#000; font-weight:bold; padding:8px 15px; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.5); z-index:999; font-size:0.8rem; }
+
+
+/* === KOP GLASSMORPHISM THEME: AURORA IMPERIAL GOLD === */
+html, body {
+  background: #080705 !important;
+  color: #fafaf9 !important;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(180, 138, 62, 0.30), transparent 44%),
+    radial-gradient(circle at 84% 26%, rgba(120, 53, 15, 0.38), transparent 50%),
+    radial-gradient(circle at 50% 88%, rgba(202, 138, 4, 0.16), transparent 52%);
+}
+
+/* 1. Las 6 tarjetas superiores de portales iguales a las de torrents */
+.grid-cards > div, .card, .portal-card {
+  background: linear-gradient(180deg, rgba(34, 28, 19, 0.94), rgba(20, 16, 10, 0.96)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.22), 0 10px 26px -8px rgba(0, 0, 0, 0.8) !important;
+  contain: layout paint;
+}
+
+/* Título azul claro y subtítulo de las 6 tarjetas superiores igual que las de torrents */
+.grid-cards > div h3, .grid-cards > div h4, .grid-cards > div .card-title, .grid-cards > div > div:first-child {
+  color: #93c5fd !important;
+  font-weight: 700 !important;
+}
+.grid-cards > div p, .grid-cards > div small {
+  color: #9ca3af !important;
+}
+
+/* Los 2 botones dentro de cada tarjeta de portal iguales al botón Copiar Magnet */
+.grid-cards a, .grid-cards button, .card a, .card button {
+  background: rgba(69, 26, 3, 0.65) !important;
+  color: #fde68a !important;
+  border: 1px solid rgba(252, 211, 77, 0.42) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.16) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* 2. Tarjetas de Torrents optimizadas para Scroll a 60/120 FPS (0 Lag) */
+.torrent-card {
+  background: linear-gradient(180deg, rgba(34, 28, 19, 0.94), rgba(20, 16, 10, 0.96)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.22), 0 10px 26px -8px rgba(0, 0, 0, 0.8) !important;
+  contain: layout paint;
+}
+.actions-row > button:first-child, .btn-play {
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.78), rgba(161, 98, 7, 0.78)) !important;
+  color: #fffbeb !important;
+  border: 1px solid rgba(252, 211, 77, 0.55) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.28), 0 4px 14px rgba(180, 83, 9, 0.3) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.actions-row .btn-open, .btn-open {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #f5f5f4 !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 11px !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.actions-row .btn-copy-magnet, .btn-copy-magnet {
+  background: rgba(69, 26, 3, 0.65) !important;
+  color: #fde68a !important;
+  border: 1px solid rgba(252, 211, 77, 0.42) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.16) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.modal-box, #stream-modal > div {
+  background: rgba(20, 16, 10, 0.92) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1px solid rgba(253, 230, 138, 0.26) !important;
+  border-radius: 24px !important;
+}
+/* === END KOP GLASSMORPHISM THEME === */
+
+
+
+
+
+/* === KOP LOGO & JARVIS THEME === */
+/* 1. Quitar cualquier marco/recuadro dorado exterior que rodee toda la página */
+html, body, .container, main, #app {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+.container, main {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* 2. Logo THE KOP CINEMA siempre en 1 sola línea horizontal y en paleta Imperial Gold */
+.kop-logo-inline {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: baseline !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  white-space: nowrap !important;
+  flex-wrap: nowrap !important;
+  max-width: 100% !important;
+}
+.kop-t1 {
+  font-family: 'Cinzel Decorative', serif !important;
+  font-weight: 900 !important;
+  font-size: clamp(1.08rem, 4.2vw, 1.65rem) !important;
+  letter-spacing: 0.08em !important;
+  white-space: nowrap !important;
+  display: inline-block !important;
+  background: linear-gradient(180deg, #fef3c7 0%, #fbbf24 55%, #b45309 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  text-shadow: none !important;
+  filter: drop-shadow(0 2px 8px rgba(251, 191, 36, 0.28)) !important;
+}
+.kop-t2 {
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-weight: 800 !important;
+  font-style: normal !important;
+  font-size: clamp(0.72rem, 2.7vw, 0.98rem) !important;
+  letter-spacing: 0.22em !important;
+  white-space: nowrap !important;
+  display: inline-block !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  background: none !important;
+  text-shadow: none !important;
+  margin-left: 0 !important;
+}
+
+/* 3. Tarjetas unificadas con Cristal Esmerilado Real (Blur profundo) y Cero Azules */
+.kop-gold-card {
+  background: linear-gradient(180deg, rgba(32, 25, 16, 0.68), rgba(18, 14, 9, 0.78)) !important;
+  backdrop-filter: blur(26px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(165%) !important;
+  border: 1px solid rgba(253, 230, 138, 0.24) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.22), 0 12px 28px -8px rgba(0, 0, 0, 0.82) !important;
+}
+
+/* 4. Botones estilo DonTorrent / Copiar Magnet */
+.kop-amber-btn {
+  background: rgba(69, 26, 3, 0.74) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  border: 1px solid rgba(252, 211, 77, 0.45) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.18) !important;
+  font-weight: 700 !important;
+}
+
+/* 5. Botones principales dorados (Ver / Smart Play) */
+.kop-gold-btn {
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.88), rgba(161, 98, 7, 0.88)) !important;
+  color: #fffbeb !important;
+  -webkit-text-fill-color: #fffbeb !important;
+  border: 1px solid rgba(252, 211, 77, 0.58) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.28), 0 4px 14px rgba(180, 83, 9, 0.32) !important;
+  font-weight: 700 !important;
+}
+
+/* 6. Barra de pegar magnet, pestañas y filtros unificados con Blur */
+#portal-magnet-inp, input[placeholder*="magnet"], .search-box input, #search-inp {
+  background: rgba(24, 19, 12, 0.72) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1px solid rgba(253, 230, 138, 0.25) !important;
+  color: #fffbeb !important;
+  border-radius: 12px !important;
+}
+.tabs-nav {
+  background: rgba(24, 19, 12, 0.72) !important;
+  backdrop-filter: blur(24px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 16px !important;
+}
+.tab-btn {
+  color: #d6d3d1 !important;
+  border-radius: 12px !important;
+}
+.tab-btn.active {
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.45), rgba(120, 53, 15, 0.55)) !important;
+  border: 1px solid rgba(252, 211, 77, 0.48) !important;
+  color: #fde68a !important;
+}
+.filter-btn {
+  background: rgba(26, 21, 14, 0.72) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(253, 230, 138, 0.20) !important;
+  color: #e7e5e4 !important;
+  border-radius: 12px !important;
+}
+.filter-btn.active {
+  background: rgba(69, 26, 3, 0.85) !important;
+  border-color: rgba(252, 211, 77, 0.55) !important;
+  color: #fde68a !important;
+}
+
+/* 7. Fondo detrás de la ventana abierta de J.A.R.V.I.S. con desenfoque (Blur) real y sin borde dorado */
+.kop-jarvis-backdrop {
+  background: rgba(6, 5, 3, 0.56) !important;
+  backdrop-filter: blur(22px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(150%) !important;
+  border: none !important;
+  outline: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* 8. Ventana principal abierta de J.A.R.V.I.S. y sus tarjetas internas */
+.kop-jarvis-dialog {
+  background: linear-gradient(180deg, rgba(32, 25, 16, 0.84), rgba(16, 12, 8, 0.90)) !important;
+  backdrop-filter: blur(28px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(165%) !important;
+  border: 1px solid rgba(253, 230, 138, 0.28) !important;
+  border-radius: 22px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.25), 0 25px 65px rgba(0, 0, 0, 0.92) !important;
+}
+.kop-jarvis-inner-card {
+  background: linear-gradient(180deg, rgba(38, 30, 20, 0.76), rgba(22, 17, 11, 0.84)) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  border: 1px solid rgba(253, 230, 138, 0.20) !important;
+  border-radius: 14px !important;
+}
+.kop-jarvis-reason-box {
+  background: rgba(14, 11, 7, 0.78) !important;
+  border: 1px solid rgba(253, 230, 138, 0.14) !important;
+  border-radius: 10px !important;
+  color: #e7e5e4 !important;
+}
+
+/* Títulos unificados en oro champagne (cero azules antiguos) */
+.portal-title, .torrent-title, .card-title, h1, h2, h3 {
+  color: #fde68a !important;
+}
+/* === END KOP LOGO & JARVIS THEME === */
+
 </style>
-<script>
+<link id="kop-google-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
+<script id="kop-logo-enhancer">
+(function(){
+  var oldBlueBgRegex = /#131b2e|#0f172a|#1e293b|#162032|#1a2333|#111827|#1e1b4b|#312e81|rgb\(\s*(19,\s*27,\s*46|15,\s*23,\s*42|30,\s*41,\s*59|17,\s*24,\s*39|22,\s*32,\s*50|30,\s*27,\s*75)/i;
+  var oldPurpleBtnRegex = /#6d28d9|#7c3aed|#8b5cf6|#9333ea|#4f46e5|#6366f1|#3b82f6|#2563eb|rgb\(\s*(109,\s*40,\s*217|124,\s*58,\s*237|139,\s*92,\s*246|99,\s*102,\s*241|59,\s*130,\s*246|37,\s*99,\s*235)/i;
+
+  function unifyKopTheme(){
+    // 0. Asegurar que .container nunca tenga borde dorado ni fondo sólido
+    document.querySelectorAll('.container, main, #app').forEach(function(c){
+      c.classList.remove('kop-gold-card', 'kop-jarvis-card', 'kop-jarvis-banner', 'kop-jarvis-dialog');
+      c.style.setProperty('border', 'none', 'important');
+      c.style.setProperty('box-shadow', 'none', 'important');
+      c.style.setProperty('background', 'transparent', 'important');
+    });
+
+    // 1. Logo THE KOP CINEMA siempre en 1 sola línea horizontal
+    document.querySelectorAll('span, h1, h2, a, div').forEach(function(el){
+      if (el.children.length === 0) {
+        var t = (el.textContent || '').trim().toUpperCase();
+        if (t === 'CINEMA') {
+          el.classList.add('kop-t2');
+          var parent = el.parentElement;
+          if (parent) {
+            parent.classList.add('kop-logo-inline');
+            if (!parent.querySelector('.kop-t1')) {
+              Array.from(parent.childNodes).forEach(function(node){
+                if (node.nodeType === 3 && node.nodeValue && node.nodeValue.toUpperCase().indexOf('THE KOP') !== -1) {
+                  var s = document.createElement('span');
+                  s.className = 'kop-t1';
+                  s.textContent = 'THE KOP';
+                  parent.replaceChild(s, node);
+                }
+              });
+            }
+          }
+        } else if (t === 'THE KOP') {
+          el.classList.add('kop-t1');
+          if (el.parentElement) el.parentElement.classList.add('kop-logo-inline');
+        }
+      }
+    });
+
+    // 2. Barra cerrada de J.A.R.V.I.S AI
+    document.querySelectorAll('button, a, div').forEach(function(el){
+      var txt = (el.textContent || '').trim();
+      if (txt.indexOf('J.A.R.V.I.S') !== -1 && txt.indexOf('Recomendaciones') !== -1 && txt.length < 95 && el.children.length <= 3 && !el.classList.contains('container')) {
+        el.classList.add('kop-gold-card');
+        el.style.setProperty('color', '#fde68a', 'important');
+      }
+    });
+
+    // 3. Ficha de la película (póster, año, Smart Play, Guardar, Actores) + Barra Magnet
+    document.querySelectorAll('button, a').forEach(function(btn){
+      var btxt = (btn.textContent || '').trim();
+      if (btxt.indexOf('Guardar') !== -1 || btxt.indexOf('Actores') !== -1 || btxt.indexOf('Pegar') !== -1 || btxt.indexOf('Atrás') !== -1 || btxt.indexOf('Catálogo') !== -1) {
+        btn.classList.add('kop-amber-btn');
+      }
+      if (btxt.indexOf('Smart Play') !== -1 || (btxt === 'Ver' && !btn.closest('.actions-row'))) {
+        btn.classList.add('kop-gold-btn');
+      }
+      if (btxt.indexOf('Smart Play') !== -1) {
+        var p = btn.parentElement;
+        while (p && p !== document.body && !p.classList.contains('container')) {
+          if (p.tagName === 'DIV' && p.querySelector('img')) {
+            p.classList.add('kop-gold-card');
+            break;
+          }
+          p = p.parentElement;
+        }
+      }
+    });
+
+    // 4. Convertir cualquier contenedor con fondo azul/morado antiguo (Ficha, barra magnet, cajón de actores) a cristal Imperial Gold con Blur
+    document.querySelectorAll('div, section, article').forEach(function(el){
+      if (el.classList.contains('container') || el === document.body) return;
+      var st = el.getAttribute('style') || '';
+      var compBg = window.getComputedStyle(el).backgroundColor || '';
+      if (oldBlueBgRegex.test(st) || oldBlueBgRegex.test(compBg)) {
+        if (window.getComputedStyle(el).position !== 'fixed') {
+          el.classList.add('kop-gold-card');
+        }
+      }
+    });
+
+    // 5. Ventana abierta de J.A.R.V.I.S. (Fondo con Blur real + Tarjetas internas + Botones Buscar)
+    document.querySelectorAll('div').forEach(function(el){
+      var st = el.getAttribute('style') || '';
+      var txt = (el.textContent || '');
+      if ((st.indexOf('fixed') !== -1 || window.getComputedStyle(el).position === 'fixed') && txt.indexOf('J.A.R.V.I.S') !== -1) {
+        el.classList.remove('kop-gold-card', 'kop-jarvis-card', 'kop-jarvis-banner', 'kop-jarvis-dialog');
+        el.classList.add('kop-jarvis-backdrop');
+        var dialog = el.firstElementChild;
+        if (dialog) {
+          dialog.classList.remove('kop-gold-card', 'kop-jarvis-backdrop');
+          dialog.classList.add('kop-jarvis-dialog');
+          dialog.querySelectorAll('div').forEach(function(d){
+            d.classList.remove('kop-jarvis-banner', 'kop-jarvis-card', 'kop-gold-card');
+            var dst = (d.getAttribute('style') || '');
+            var dcomp = window.getComputedStyle(d).backgroundColor || '';
+            var dtxt = (d.textContent || '').trim();
+            // Franja superior neón -> dorada suave
+            if (d.offsetHeight > 0 && d.offsetHeight <= 6) {
+              d.style.setProperty('background', 'linear-gradient(90deg, transparent, #fbbf24, transparent)', 'important');
+            }
+            // Cuadro del icono ✦
+            if (dtxt === '✦' || dtxt === '✨') {
+              d.classList.add('kop-amber-btn');
+            }
+            // Recuadro interior de la bombilla 💡
+            if (dtxt.indexOf('💡') === 0 && d.children.length <= 2) {
+              d.classList.add('kop-jarvis-reason-box');
+            } else if ((d.querySelector('button, a') && dtxt.indexOf('Match') !== -1 && d.children.length >= 2 && d.children.length <= 5) || oldBlueBgRegex.test(dst) || oldBlueBgRegex.test(dcomp)) {
+              // Tarjetas internas de películas recomendadas o cajas de ficha/chat
+              if (d !== dialog && d.offsetHeight > 36) {
+                d.classList.add('kop-jarvis-inner-card');
+              }
+            }
+          });
+          dialog.querySelectorAll('button, a').forEach(function(b){
+            b.classList.add('kop-amber-btn');
+          });
+          dialog.querySelectorAll('input, textarea').forEach(function(inp){
+            inp.style.setProperty('background', 'rgba(18, 14, 9, 0.85)', 'important');
+            inp.style.setProperty('border', '1px solid rgba(253, 230, 138, 0.28)', 'important');
+            inp.style.setProperty('color', '#fffbeb', 'important');
+          });
+        }
+      }
+    });
+
+    // 6. Limpiar textos o botones morados/azules sueltos (como el año 2026 o botones secundarios)
+    document.querySelectorAll('span, b, strong, p, h1, h2, h3, h4, button, a').forEach(function(el){
+      var st = el.getAttribute('style') || '';
+      if (oldPurpleBtnRegex.test(st)) {
+        if (el.tagName === 'BUTTON' || el.tagName === 'A') {
+          el.classList.add('kop-amber-btn');
+        } else {
+          el.style.setProperty('color', '#fde68a', 'important');
+        }
+      }
+    });
+  }
+
+  unifyKopTheme();
+  document.addEventListener('DOMContentLoaded', unifyKopTheme);
+  window.addEventListener('load', unifyKopTheme);
+  document.addEventListener('click', function(){
+    setTimeout(unifyKopTheme, 50);
+    setTimeout(unifyKopTheme, 350);
+    setTimeout(unifyKopTheme, 1100);
+  });
+  var obs = new MutationObserver(function(){ unifyKopTheme(); });
+  if (document.body) {
+    obs.observe(document.body, { childList: true, subtree: true });
+  } else {
+    document.addEventListener('DOMContentLoaded', function(){
+      obs.observe(document.body, { childList: true, subtree: true });
+    });
+  }
+})();
+</script><script>
 function switchSectionTab(tab) {
   const tabs = ['dmm', 'direct', 'nyaa'];
   tabs.forEach(t => {
@@ -2245,7 +3090,7 @@ function initKopGridInteractions() {
 
 function executeKopSearch(title) {
   if (!title || !title.trim()) return;
-  title = title.replace(/\[([sS]\d+[eE]\d+)\]/g, "$1").trim();
+  title = title.replace(/\\[([sS]\\d+[eE]\\d+)\\]/g, "$1").trim();
 
   try { closeKopPreview(); } catch(e) {}
   try { closeKopSheet(); } catch(e) {}
@@ -3228,7 +4073,7 @@ window.addEventListener('error', function(e) {
 document.addEventListener('click', function(e) {
   var el = e.target.closest('button, a, .kop-card, .filter-pill, .tab-btn');
   if (!el) return;
-  var txt = (el.textContent || el.getAttribute('title') || '').trim().replace(/\s+/g, ' ').slice(0, 60);
+  var txt = (el.textContent || el.getAttribute('title') || '').trim().replace(/\\s+/g, ' ').slice(0, 60);
   var id = el.id || el.className || el.tagName;
   kopLog('click', {id: String(id).slice(0, 50), text: txt});
 }, true);
@@ -3722,8 +4567,7 @@ document.addEventListener('DOMContentLoaded', window.initPlayBtns);
 
 
 
-<script src="/kop_series.js?v=1791929064"></script>
-</body></html>"""
+<script src="/kop_series.js?v=1791929064"></script></body></html>"""
 
 DIRECT_CARD_TEMPLATE = """
 {% for r in items %}
@@ -4159,16 +5003,434 @@ body {
     font-size: 0.78rem;
     color: #94a3b8;
 }
+
+
+/* === KOP GLASSMORPHISM THEME: AURORA IMPERIAL GOLD === */
+html, body {
+  background: #080705 !important;
+  color: #fafaf9 !important;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(180, 138, 62, 0.30), transparent 44%),
+    radial-gradient(circle at 84% 26%, rgba(120, 53, 15, 0.38), transparent 50%),
+    radial-gradient(circle at 50% 88%, rgba(202, 138, 4, 0.16), transparent 52%);
+}
+
+/* 1. Las 6 tarjetas superiores de portales iguales a las de torrents */
+.grid-cards > div, .card, .portal-card {
+  background: linear-gradient(180deg, rgba(34, 28, 19, 0.94), rgba(20, 16, 10, 0.96)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.22), 0 10px 26px -8px rgba(0, 0, 0, 0.8) !important;
+  contain: layout paint;
+}
+
+/* Título azul claro y subtítulo de las 6 tarjetas superiores igual que las de torrents */
+.grid-cards > div h3, .grid-cards > div h4, .grid-cards > div .card-title, .grid-cards > div > div:first-child {
+  color: #93c5fd !important;
+  font-weight: 700 !important;
+}
+.grid-cards > div p, .grid-cards > div small {
+  color: #9ca3af !important;
+}
+
+/* Los 2 botones dentro de cada tarjeta de portal iguales al botón Copiar Magnet */
+.grid-cards a, .grid-cards button, .card a, .card button {
+  background: rgba(69, 26, 3, 0.65) !important;
+  color: #fde68a !important;
+  border: 1px solid rgba(252, 211, 77, 0.42) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.16) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* 2. Tarjetas de Torrents optimizadas para Scroll a 60/120 FPS (0 Lag) */
+.torrent-card {
+  background: linear-gradient(180deg, rgba(34, 28, 19, 0.94), rgba(20, 16, 10, 0.96)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.22), 0 10px 26px -8px rgba(0, 0, 0, 0.8) !important;
+  contain: layout paint;
+}
+.actions-row > button:first-child, .btn-play {
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.78), rgba(161, 98, 7, 0.78)) !important;
+  color: #fffbeb !important;
+  border: 1px solid rgba(252, 211, 77, 0.55) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.28), 0 4px 14px rgba(180, 83, 9, 0.3) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.actions-row .btn-open, .btn-open {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #f5f5f4 !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 11px !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.actions-row .btn-copy-magnet, .btn-copy-magnet {
+  background: rgba(69, 26, 3, 0.65) !important;
+  color: #fde68a !important;
+  border: 1px solid rgba(252, 211, 77, 0.42) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.16) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.modal-box, #stream-modal > div {
+  background: rgba(20, 16, 10, 0.92) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1px solid rgba(253, 230, 138, 0.26) !important;
+  border-radius: 24px !important;
+}
+/* === END KOP GLASSMORPHISM THEME === */
+
+
+
+
+
+/* === KOP LOGO & JARVIS THEME === */
+/* 1. Quitar cualquier marco/recuadro dorado exterior que rodee toda la página */
+html, body, .container, main, #app {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+.container, main {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* 2. Logo THE KOP CINEMA siempre en 1 sola línea horizontal y en paleta Imperial Gold */
+.kop-logo-inline {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: baseline !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  white-space: nowrap !important;
+  flex-wrap: nowrap !important;
+  max-width: 100% !important;
+}
+.kop-t1 {
+  font-family: 'Cinzel Decorative', serif !important;
+  font-weight: 900 !important;
+  font-size: clamp(1.08rem, 4.2vw, 1.65rem) !important;
+  letter-spacing: 0.08em !important;
+  white-space: nowrap !important;
+  display: inline-block !important;
+  background: linear-gradient(180deg, #fef3c7 0%, #fbbf24 55%, #b45309 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  text-shadow: none !important;
+  filter: drop-shadow(0 2px 8px rgba(251, 191, 36, 0.28)) !important;
+}
+.kop-t2 {
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-weight: 800 !important;
+  font-style: normal !important;
+  font-size: clamp(0.72rem, 2.7vw, 0.98rem) !important;
+  letter-spacing: 0.22em !important;
+  white-space: nowrap !important;
+  display: inline-block !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  background: none !important;
+  text-shadow: none !important;
+  margin-left: 0 !important;
+}
+
+/* 3. Tarjetas unificadas con Cristal Esmerilado Real (Blur profundo) y Cero Azules */
+.kop-gold-card {
+  background: linear-gradient(180deg, rgba(32, 25, 16, 0.68), rgba(18, 14, 9, 0.78)) !important;
+  backdrop-filter: blur(26px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(165%) !important;
+  border: 1px solid rgba(253, 230, 138, 0.24) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.22), 0 12px 28px -8px rgba(0, 0, 0, 0.82) !important;
+}
+
+/* 4. Botones estilo DonTorrent / Copiar Magnet */
+.kop-amber-btn {
+  background: rgba(69, 26, 3, 0.74) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  border: 1px solid rgba(252, 211, 77, 0.45) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.18) !important;
+  font-weight: 700 !important;
+}
+
+/* 5. Botones principales dorados (Ver / Smart Play) */
+.kop-gold-btn {
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.88), rgba(161, 98, 7, 0.88)) !important;
+  color: #fffbeb !important;
+  -webkit-text-fill-color: #fffbeb !important;
+  border: 1px solid rgba(252, 211, 77, 0.58) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.28), 0 4px 14px rgba(180, 83, 9, 0.32) !important;
+  font-weight: 700 !important;
+}
+
+/* 6. Barra de pegar magnet, pestañas y filtros unificados con Blur */
+#portal-magnet-inp, input[placeholder*="magnet"], .search-box input, #search-inp {
+  background: rgba(24, 19, 12, 0.72) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1px solid rgba(253, 230, 138, 0.25) !important;
+  color: #fffbeb !important;
+  border-radius: 12px !important;
+}
+.tabs-nav {
+  background: rgba(24, 19, 12, 0.72) !important;
+  backdrop-filter: blur(24px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 16px !important;
+}
+.tab-btn {
+  color: #d6d3d1 !important;
+  border-radius: 12px !important;
+}
+.tab-btn.active {
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.45), rgba(120, 53, 15, 0.55)) !important;
+  border: 1px solid rgba(252, 211, 77, 0.48) !important;
+  color: #fde68a !important;
+}
+.filter-btn {
+  background: rgba(26, 21, 14, 0.72) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(253, 230, 138, 0.20) !important;
+  color: #e7e5e4 !important;
+  border-radius: 12px !important;
+}
+.filter-btn.active {
+  background: rgba(69, 26, 3, 0.85) !important;
+  border-color: rgba(252, 211, 77, 0.55) !important;
+  color: #fde68a !important;
+}
+
+/* 7. Fondo detrás de la ventana abierta de J.A.R.V.I.S. con desenfoque (Blur) real y sin borde dorado */
+.kop-jarvis-backdrop {
+  background: rgba(6, 5, 3, 0.56) !important;
+  backdrop-filter: blur(22px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(150%) !important;
+  border: none !important;
+  outline: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* 8. Ventana principal abierta de J.A.R.V.I.S. y sus tarjetas internas */
+.kop-jarvis-dialog {
+  background: linear-gradient(180deg, rgba(32, 25, 16, 0.84), rgba(16, 12, 8, 0.90)) !important;
+  backdrop-filter: blur(28px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(165%) !important;
+  border: 1px solid rgba(253, 230, 138, 0.28) !important;
+  border-radius: 22px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.25), 0 25px 65px rgba(0, 0, 0, 0.92) !important;
+}
+.kop-jarvis-inner-card {
+  background: linear-gradient(180deg, rgba(38, 30, 20, 0.76), rgba(22, 17, 11, 0.84)) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  border: 1px solid rgba(253, 230, 138, 0.20) !important;
+  border-radius: 14px !important;
+}
+.kop-jarvis-reason-box {
+  background: rgba(14, 11, 7, 0.78) !important;
+  border: 1px solid rgba(253, 230, 138, 0.14) !important;
+  border-radius: 10px !important;
+  color: #e7e5e4 !important;
+}
+
+/* Títulos unificados en oro champagne (cero azules antiguos) */
+.portal-title, .torrent-title, .card-title, h1, h2, h3 {
+  color: #fde68a !important;
+}
+/* === END KOP LOGO & JARVIS THEME === */
+
 </style>
+<link id="kop-google-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
+<script id="kop-logo-enhancer">
+(function(){
+  var oldBlueBgRegex = /#131b2e|#0f172a|#1e293b|#162032|#1a2333|#111827|#1e1b4b|#312e81|rgb\(\s*(19,\s*27,\s*46|15,\s*23,\s*42|30,\s*41,\s*59|17,\s*24,\s*39|22,\s*32,\s*50|30,\s*27,\s*75)/i;
+  var oldPurpleBtnRegex = /#6d28d9|#7c3aed|#8b5cf6|#9333ea|#4f46e5|#6366f1|#3b82f6|#2563eb|rgb\(\s*(109,\s*40,\s*217|124,\s*58,\s*237|139,\s*92,\s*246|99,\s*102,\s*241|59,\s*130,\s*246|37,\s*99,\s*235)/i;
 
+  function unifyKopTheme(){
+    // 0. Asegurar que .container nunca tenga borde dorado ni fondo sólido
+    document.querySelectorAll('.container, main, #app').forEach(function(c){
+      c.classList.remove('kop-gold-card', 'kop-jarvis-card', 'kop-jarvis-banner', 'kop-jarvis-dialog');
+      c.style.setProperty('border', 'none', 'important');
+      c.style.setProperty('box-shadow', 'none', 'important');
+      c.style.setProperty('background', 'transparent', 'important');
+    });
 
-    
-    
+    // 1. Logo THE KOP CINEMA siempre en 1 sola línea horizontal
+    document.querySelectorAll('span, h1, h2, a, div').forEach(function(el){
+      if (el.children.length === 0) {
+        var t = (el.textContent || '').trim().toUpperCase();
+        if (t === 'CINEMA') {
+          el.classList.add('kop-t2');
+          var parent = el.parentElement;
+          if (parent) {
+            parent.classList.add('kop-logo-inline');
+            if (!parent.querySelector('.kop-t1')) {
+              Array.from(parent.childNodes).forEach(function(node){
+                if (node.nodeType === 3 && node.nodeValue && node.nodeValue.toUpperCase().indexOf('THE KOP') !== -1) {
+                  var s = document.createElement('span');
+                  s.className = 'kop-t1';
+                  s.textContent = 'THE KOP';
+                  parent.replaceChild(s, node);
+                }
+              });
+            }
+          }
+        } else if (t === 'THE KOP') {
+          el.classList.add('kop-t1');
+          if (el.parentElement) el.parentElement.classList.add('kop-logo-inline');
+        }
+      }
+    });
 
+    // 2. Barra cerrada de J.A.R.V.I.S AI
+    document.querySelectorAll('button, a, div').forEach(function(el){
+      var txt = (el.textContent || '').trim();
+      if (txt.indexOf('J.A.R.V.I.S') !== -1 && txt.indexOf('Recomendaciones') !== -1 && txt.length < 95 && el.children.length <= 3 && !el.classList.contains('container')) {
+        el.classList.add('kop-gold-card');
+        el.style.setProperty('color', '#fde68a', 'important');
+      }
+    });
 
+    // 3. Ficha de la película (póster, año, Smart Play, Guardar, Actores) + Barra Magnet
+    document.querySelectorAll('button, a').forEach(function(btn){
+      var btxt = (btn.textContent || '').trim();
+      if (btxt.indexOf('Guardar') !== -1 || btxt.indexOf('Actores') !== -1 || btxt.indexOf('Pegar') !== -1 || btxt.indexOf('Atrás') !== -1 || btxt.indexOf('Catálogo') !== -1) {
+        btn.classList.add('kop-amber-btn');
+      }
+      if (btxt.indexOf('Smart Play') !== -1 || (btxt === 'Ver' && !btn.closest('.actions-row'))) {
+        btn.classList.add('kop-gold-btn');
+      }
+      if (btxt.indexOf('Smart Play') !== -1) {
+        var p = btn.parentElement;
+        while (p && p !== document.body && !p.classList.contains('container')) {
+          if (p.tagName === 'DIV' && p.querySelector('img')) {
+            p.classList.add('kop-gold-card');
+            break;
+          }
+          p = p.parentElement;
+        }
+      }
+    });
 
+    // 4. Convertir cualquier contenedor con fondo azul/morado antiguo (Ficha, barra magnet, cajón de actores) a cristal Imperial Gold con Blur
+    document.querySelectorAll('div, section, article').forEach(function(el){
+      if (el.classList.contains('container') || el === document.body) return;
+      var st = el.getAttribute('style') || '';
+      var compBg = window.getComputedStyle(el).backgroundColor || '';
+      if (oldBlueBgRegex.test(st) || oldBlueBgRegex.test(compBg)) {
+        if (window.getComputedStyle(el).position !== 'fixed') {
+          el.classList.add('kop-gold-card');
+        }
+      }
+    });
 
-<link rel="stylesheet" href="/kop_series.css?v=1791929064">
+    // 5. Ventana abierta de J.A.R.V.I.S. (Fondo con Blur real + Tarjetas internas + Botones Buscar)
+    document.querySelectorAll('div').forEach(function(el){
+      var st = el.getAttribute('style') || '';
+      var txt = (el.textContent || '');
+      if ((st.indexOf('fixed') !== -1 || window.getComputedStyle(el).position === 'fixed') && txt.indexOf('J.A.R.V.I.S') !== -1) {
+        el.classList.remove('kop-gold-card', 'kop-jarvis-card', 'kop-jarvis-banner', 'kop-jarvis-dialog');
+        el.classList.add('kop-jarvis-backdrop');
+        var dialog = el.firstElementChild;
+        if (dialog) {
+          dialog.classList.remove('kop-gold-card', 'kop-jarvis-backdrop');
+          dialog.classList.add('kop-jarvis-dialog');
+          dialog.querySelectorAll('div').forEach(function(d){
+            d.classList.remove('kop-jarvis-banner', 'kop-jarvis-card', 'kop-gold-card');
+            var dst = (d.getAttribute('style') || '');
+            var dcomp = window.getComputedStyle(d).backgroundColor || '';
+            var dtxt = (d.textContent || '').trim();
+            // Franja superior neón -> dorada suave
+            if (d.offsetHeight > 0 && d.offsetHeight <= 6) {
+              d.style.setProperty('background', 'linear-gradient(90deg, transparent, #fbbf24, transparent)', 'important');
+            }
+            // Cuadro del icono ✦
+            if (dtxt === '✦' || dtxt === '✨') {
+              d.classList.add('kop-amber-btn');
+            }
+            // Recuadro interior de la bombilla 💡
+            if (dtxt.indexOf('💡') === 0 && d.children.length <= 2) {
+              d.classList.add('kop-jarvis-reason-box');
+            } else if ((d.querySelector('button, a') && dtxt.indexOf('Match') !== -1 && d.children.length >= 2 && d.children.length <= 5) || oldBlueBgRegex.test(dst) || oldBlueBgRegex.test(dcomp)) {
+              // Tarjetas internas de películas recomendadas o cajas de ficha/chat
+              if (d !== dialog && d.offsetHeight > 36) {
+                d.classList.add('kop-jarvis-inner-card');
+              }
+            }
+          });
+          dialog.querySelectorAll('button, a').forEach(function(b){
+            b.classList.add('kop-amber-btn');
+          });
+          dialog.querySelectorAll('input, textarea').forEach(function(inp){
+            inp.style.setProperty('background', 'rgba(18, 14, 9, 0.85)', 'important');
+            inp.style.setProperty('border', '1px solid rgba(253, 230, 138, 0.28)', 'important');
+            inp.style.setProperty('color', '#fffbeb', 'important');
+          });
+        }
+      }
+    });
+
+    // 6. Limpiar textos o botones morados/azules sueltos (como el año 2026 o botones secundarios)
+    document.querySelectorAll('span, b, strong, p, h1, h2, h3, h4, button, a').forEach(function(el){
+      var st = el.getAttribute('style') || '';
+      if (oldPurpleBtnRegex.test(st)) {
+        if (el.tagName === 'BUTTON' || el.tagName === 'A') {
+          el.classList.add('kop-amber-btn');
+        } else {
+          el.style.setProperty('color', '#fde68a', 'important');
+        }
+      }
+    });
+  }
+
+  unifyKopTheme();
+  document.addEventListener('DOMContentLoaded', unifyKopTheme);
+  window.addEventListener('load', unifyKopTheme);
+  document.addEventListener('click', function(){
+    setTimeout(unifyKopTheme, 50);
+    setTimeout(unifyKopTheme, 350);
+    setTimeout(unifyKopTheme, 1100);
+  });
+  var obs = new MutationObserver(function(){ unifyKopTheme(); });
+  if (document.body) {
+    obs.observe(document.body, { childList: true, subtree: true });
+  } else {
+    document.addEventListener('DOMContentLoaded', function(){
+      obs.observe(document.body, { childList: true, subtree: true });
+    });
+  }
+})();
+</script><link rel="stylesheet" href="/kop_series.css?v=1791929064">
 </head>
 <body>
 
@@ -4330,8 +5592,7 @@ function applyFilterAndSort() {
 
 
 
-<script src="/kop_series.js?v=1791929064"></script>
-</body>
+<script src="/kop_series.js?v=1791929064"></script></body>
 </html>
 """
 @functools.lru_cache(maxsize=128)
@@ -4982,8 +6243,7 @@ def portal_dontorrent():
 
 
 
-<script src="/kop_series.js?v=1791929064"></script>
-</body></html>"""
+<script src="/kop_series.js?v=1791929064"></script></body></html>"""
 
 @app.route('/rd_download')
 def rd_download():

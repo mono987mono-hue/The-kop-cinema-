@@ -1,5 +1,9 @@
-/data/data/com.termux/files/home/kopstream/app.py:2248: SyntaxWarning: "\[" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\["? A raw string is also an option.
-  title = title.replace(/\[([sS]\d+[eE]\d+)\]/g, "$1").trim();
+/data/data/com.termux/files/home/kopstream/app.py:448: SyntaxWarning: "\(" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\("? A raw string is also an option.
+  var oldBlueBgRegex = /#131b2e|#0f172a|#1e293b|#162032|#1a2333|#111827|#1e1b4b|#312e81|rgb\(\s*(19,\s*27,\s*46|15,\s*23,\s*42|30,\s*41,\s*59|17,\s*24,\s*39|22,\s*32,\s*50|30,\s*27,\s*75)/i;
+/data/data/com.termux/files/home/kopstream/app.py:1968: SyntaxWarning: "\(" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\("? A raw string is also an option.
+  var oldBlueBgRegex = /#131b2e|#0f172a|#1e293b|#162032|#1a2333|#111827|#1e1b4b|#312e81|rgb\(\s*(19,\s*27,\s*46|15,\s*23,\s*42|30,\s*41,\s*59|17,\s*24,\s*39|22,\s*32,\s*50|30,\s*27,\s*75)/i;
+/data/data/com.termux/files/home/kopstream/app.py:5276: SyntaxWarning: "\(" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\("? A raw string is also an option.
+  var oldBlueBgRegex = /#131b2e|#0f172a|#1e293b|#162032|#1a2333|#111827|#1e1b4b|#312e81|rgb\(\s*(19,\s*27,\s*46|15,\s*23,\s*42|30,\s*41,\s*59|17,\s*24,\s*39|22,\s*32,\s*50|30,\s*27,\s*75)/i;
 
 Servidor activo en http://localhost:5000
  * Serving Flask app 'app'
@@ -9,64 +13,23 @@ Servidor activo en http://localhost:5000
  * Running on http://127.0.0.1:5000
  * Running on http://192.168.0.101:5000
 [33mPress CTRL+C to quit[0m
-127.0.0.1 - - [17/Oct/2026 16:50:44] "GET /manifest.json HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:50:47] "GET /?q=Jujutsu%20Kaisen%20S01E02 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:50:47] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:50:47] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:50:47] "GET /manifest.json HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:50:52] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:50:54] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:50:56] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:51:01] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:51:24] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:51:35] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:51:40] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:51:41] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:51:43] "[31m[1mGET /rd_stream?magnet=magnet:?xt%3Durn:btih:114fb9db5661eff1a047226abc6382d12e578d16%26dn%3D%255BErai-raws%255D%2520Jujutsu%2520Kaisen%253A%2520Shimetsu%2520Kaiyuu%2520-%2520Zenpen%2520-%252002%2520%255B1080p%2520CR%2520WEBRip%2520HEVC%2520AAC%255D%255BMultiSub%255D%255B0EFBBCB2%255D%26tr%3Dudp%253A%252F%252Ftracker.opentrackr.org%253A1337%252Fannounce%26tr%3Dudp%253A%252F%252Fopen.stealth.si%253A80%252Fannounce%26tr%3Dudp%253A%252F%252Ftracker.torrent.eu.org%253A451%252Fannounce%26tr%3Dudp%253A%252F%252Ftracker.openbittorrent.com%253A6969%252Fannounce%26tr%3Dudp%253A%252F%252Fopen.demonii.com%253A1337%252Fannounce%26tr%3Dudp%253A%252F%252Fexodus.desync.com%253A6969%252Fannounce%26tr%3Dudp%253A%252F%252Fexplodie.org%253A6969%252Fannounce%26tr%3Dhttp%253A%252F%252Fnyaa.tracker.wf%253A7777%252Fannounce%26tr%3Dudp%253A%252F%252Ftracker.doko.moe%253A6969%252Fannounce&ep=S01E02 HTTP/1.1[0m" 400 -
-127.0.0.1 - - [17/Oct/2026 16:51:45] "GET /stream/start?magnet=magnet:?xt%3Durn:btih:114fb9db5661eff1a047226abc6382d12e578d16%26dn%3D%255BErai-raws%255D%2520Jujutsu%2520Kaisen%253A%2520Shimetsu%2520Kaiyuu%2520-%2520Zenpen%2520-%252002%2520%255B1080p%2520CR%2520WEBRip%2520HEVC%2520AAC%255D%255BMultiSub%255D%255B0EFBBCB2%255D%26tr%3Dudp%253A%252F%252Ftracker.opentrackr.org%253A1337%252Fannounce%26tr%3Dudp%253A%252F%252Fopen.stealth.si%253A80%252Fannounce%26tr%3Dudp%253A%252F%252Ftracker.torrent.eu.org%253A451%252Fannounce%26tr%3Dudp%253A%252F%252Ftracker.openbittorrent.com%253A6969%252Fannounce%26tr%3Dudp%253A%252F%252Fopen.demonii.com%253A1337%252Fannounce%26tr%3Dudp%253A%252F%252Fexodus.desync.com%253A6969%252Fannounce%26tr%3Dudp%253A%252F%252Fexplodie.org%253A6969%252Fannounce%26tr%3Dhttp%253A%252F%252Fnyaa.tracker.wf%253A7777%252Fannounce%26tr%3Dudp%253A%252F%252Ftracker.doko.moe%253A6969%252Fannounce&ep=S01E02 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:51:45] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:51:53] "GET /tv_probe?u=http://127.0.0.1:47599/%255BErai-raws%255D%2520Jujutsu%2520Kaisen%2520-%2520Shimetsu%2520Kaiyuu%2520-%2520Zenpen%2520-%252002%2520%255B1080p%2520CR%2520WEBRip%2520HEVC%2520AAC%255D%255BMultiSub%255D%255B0EFBBCB2%255D.mkv HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:51:55] "GET /tv_remux?u=http://127.0.0.1:47599/%255BErai-raws%255D%2520Jujutsu%2520Kaisen%2520-%2520Shimetsu%2520Kaiyuu%2520-%2520Zenpen%2520-%252002%2520%255B1080p%2520CR%2520WEBRip%2520HEVC%2520AAC%255D%255BMultiSub%255D%255B0EFBBCB2%255D.mkv&a=0&ss=0&t=1792273905941 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:51:56] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:51:59] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:52:20] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:52:20] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:52:25] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:52:25] "GET / HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:52:25] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:52:25] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:52:26] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=1 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:52:26] "GET /manifest.json HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:52:26] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=2 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:52:27] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:52:34] "GET /?q=Spider-Man:%20Un%20nuevo%20día HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:52:34] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:52:34] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:52:34] "GET /manifest.json HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:52:42] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:52:43] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:52:48] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:52:49] "GET / HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:52:49] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:52:49] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:52:49] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=1 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:52:49] "GET /manifest.json HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:52:49] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=2 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:52:51] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=3 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:52:52] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=4 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:52:52] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=5 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:52:56] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:53:02] "GET /?q=Minions%20%26%20Monstruos HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:53:02] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:53:02] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:53:02] "GET /manifest.json HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:53:05] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:53:06] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:53:16] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:53:19] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:53:20] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:53:23] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:53:25] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:53:26] "[31m[1mGET /rd_stream?list=1&magnet=magnet:?xt%3Durn:btih:114fb9db5661eff1a047226abc6382d12e578d16%26dn%3D%255BErai-raws%255D%2520Jujutsu%2520Kaisen%253A%2520Shimetsu%2520Kaiyuu%2520-%2520Zenpen%2520-%252002%2520%255B1080p%2520CR%2520WEBRip%2520HEVC%2520AAC%255D%255BMultiSub%255D%255B0EFBBCB2%255D%26tr%3Dudp%253A%252F%252Ftracker.opentrackr.org%253A1337%252Fannounce%26tr%3Dudp%253A%252F%252Fopen.stealth.si%253A80%252Fannounce%26tr%3Dudp%253A%252F%252Ftracker.torrent.eu.org%253A451%252Fannounce%26tr%3Dudp%253A%252F%252Ftracker.openbittorrent.com%253A6969%252Fannounce%26tr%3Dudp%253A%252F%252Fopen.demonii.com%253A1337%252Fannounce%26tr%3Dudp%253A%252F%252Fexodus.desync.com%253A6969%252Fannounce%26tr%3Dudp%253A%252F%252Fexplodie.org%253A6969%252Fannounce%26tr%3Dhttp%253A%252F%252Fnyaa.tracker.wf%253A7777%252Fannounce%26tr%3Dudp%253A%252F%252Ftracker.doko.moe%253A6969%252Fannounce HTTP/1.1[0m" 400 -
-127.0.0.1 - - [17/Oct/2026 16:53:29] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [17/Oct/2026 16:53:29] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [18/Oct/2026 17:22:52] "GET /manifest.json HTTP/1.1" 200 -
+127.0.0.1 - - [18/Oct/2026 17:23:00] "GET /?q=Spider-Man:%20Un%20nuevo%20día HTTP/1.1" 200 -
+127.0.0.1 - - [18/Oct/2026 17:23:00] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [18/Oct/2026 17:23:00] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [18/Oct/2026 17:23:00] "GET /manifest.json HTTP/1.1" 200 -
+127.0.0.1 - - [18/Oct/2026 17:23:14] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [18/Oct/2026 17:23:15] "POST /api/gemini HTTP/1.1" 200 -
+127.0.0.1 - - [18/Oct/2026 17:23:18] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [18/Oct/2026 17:23:20] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [18/Oct/2026 17:23:21] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [18/Oct/2026 17:23:21] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [18/Oct/2026 17:23:21] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [18/Oct/2026 17:23:21] "GET /manifest.json HTTP/1.1" 200 -
+127.0.0.1 - - [18/Oct/2026 17:23:21] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=1 HTTP/1.1" 200 -
+127.0.0.1 - - [18/Oct/2026 17:23:21] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=2 HTTP/1.1" 200 -
+127.0.0.1 - - [18/Oct/2026 17:23:23] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=3 HTTP/1.1" 200 -
+127.0.0.1 - - [18/Oct/2026 17:23:23] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=4 HTTP/1.1" 200 -
+127.0.0.1 - - [18/Oct/2026 17:23:24] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=5 HTTP/1.1" 200 -
+127.0.0.1 - - [18/Oct/2026 17:23:25] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=6 HTTP/1.1" 200 -
+127.0.0.1 - - [18/Oct/2026 17:23:25] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=7 HTTP/1.1" 200 -
