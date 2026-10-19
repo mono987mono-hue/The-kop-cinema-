@@ -441,6 +441,336 @@ html, body, .container, main, #app {
 }
 /* === END KOP LOGO & JARVIS THEME === */
 
+/* === BOTONES DE TORRENTS Y BOTON PEGAR IGUALES A DESCARGAR/ABRIR === */
+.torrent-card .actions-row > button,
+.torrent-card .actions-row > a,
+.torrent-card .actions-row .btn-play-stream,
+.torrent-card .actions-row .btn-open,
+.torrent-card .actions-row .btn-copy-magnet,
+.torrent-card .actions-row .btn-sub-toggle,
+.torrent-card .actions-row .btn-subdivx,
+.torrent-card .sub-vertical-menu .sub-dl-btn,
+button[onclick*="pasteAndOpenPortalMagnet"] {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #f5f5f4 !important;
+  -webkit-text-fill-color: #f5f5f4 !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 11px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  font-family: inherit !important;
+  font-size: 0.82rem !important;
+  font-weight: 700 !important;
+  padding: 8px 12px !important;
+  text-decoration: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  cursor: pointer !important;
+  transition: transform 0.12s ease, background 0.15s ease !important;
+}
+.torrent-card .actions-row > button:active,
+.torrent-card .actions-row > a:active,
+button[onclick*="pasteAndOpenPortalMagnet"]:active {
+  background: rgba(255, 255, 255, 0.16) !important;
+  transform: scale(0.97) !important;
+}
+/* === FIN BOTONES UNIFICADOS === */
+
+
+
+/* === ESTILO EXACTO BOTON J.A.R.V.I.S AI === */
+#gemini-btn,
+button#gemini-btn.gemini-btn,
+button#gemini-btn.kop-gold-card {
+  background: linear-gradient(180deg, #1b150d 0%, #110d08 100%) !important;
+  border: 1.5px solid rgba(175, 145, 78, 0.42) !important;
+  border-radius: 16px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.16), 0 6px 18px rgba(0, 0, 0, 0.75) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+#gemini-btn .gemini-btn-text {
+  background: linear-gradient(90deg, #f5b82e 0%, #d8a84e 22%, #a8a3b5 48%, #8b8df2 74%, #b37cf8 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  font-weight: 700 !important;
+}
+/* === FIN BOTON J.A.R.V.I.S AI === */
+
+
+/* === MENUS DE CATEGORIAS Y CAJON DE ACTORES EN IMPERIAL GOLD === */
+.kop-filter-chip {
+  background: linear-gradient(180deg, rgba(34, 28, 19, 0.92), rgba(20, 16, 10, 0.96)) !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  color: #f5f5f4 !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.14) !important;
+}
+.kop-filter-chip.active {
+  background: rgba(69, 26, 3, 0.78) !important;
+  border-color: rgba(252, 211, 77, 0.55) !important;
+  color: #fde68a !important;
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.22), 0 4px 14px rgba(180, 83, 9, 0.28) !important;
+}
+.kop-filter-chip.active .kop-filter-arrow {
+  color: #fbbf24 !important;
+}
+
+/* Panel desplegable inferior (Tipo de Contenido, Categorías, Plataformas) */
+.kop-sheet-backdrop {
+  background: rgba(6, 5, 3, 0.76) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+}
+.kop-sheet-panel {
+  background: linear-gradient(180deg, rgba(32, 25, 16, 0.97), rgba(14, 11, 7, 0.99)) !important;
+  border-top: 1.5px solid rgba(252, 211, 77, 0.38) !important;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.9), inset 0 1px 1px rgba(253, 230, 138, 0.22) !important;
+}
+.kop-sheet-handle-bar {
+  background: rgba(253, 230, 138, 0.35) !important;
+}
+.kop-sheet-header {
+  border-bottom: 1px solid rgba(253, 230, 138, 0.16) !important;
+  color: #fde68a !important;
+}
+.kop-sheet-list {
+  scrollbar-color: rgba(251, 191, 36, 0.45) transparent !important;
+}
+.kop-sheet-item {
+  color: #e7e5e4 !important;
+  border-bottom: 1px solid rgba(253, 230, 138, 0.07) !important;
+  transition: background 0.15s ease !important;
+}
+.kop-sheet-item:active {
+  background: rgba(253, 230, 138, 0.10) !important;
+}
+.kop-sheet-item.selected {
+  color: #fde68a !important;
+  background: linear-gradient(90deg, rgba(180, 83, 9, 0.30), rgba(69, 26, 3, 0.45)) !important;
+  border-left: 3.5px solid #fbbf24 !important;
+}
+.kop-sheet-check {
+  color: #fbbf24 !important;
+}
+
+/* Cajón desplegable de Actores y Sagas en la vista de Torrents (#hc-box) */
+#hc-box.sub-vertical-menu {
+  margin: 8px 0 18px 0 !important;
+  padding: 14px !important;
+  max-height: 300px !important;
+  background: linear-gradient(180deg, rgba(34, 28, 19, 0.94), rgba(18, 14, 9, 0.97)) !important;
+  border: 1px solid rgba(253, 230, 138, 0.24) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.2), 0 10px 26px -8px rgba(0, 0, 0, 0.85) !important;
+}
+#hc-box .hc-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, 1fr) !important;
+  gap: 10px 12px !important;
+}
+#hc-box .hc-item {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(253, 230, 138, 0.20) !important;
+  border-radius: 12px !important;
+  padding: 8px 10px !important;
+  color: #f5f5f4 !important;
+  font-size: 0.80rem !important;
+  text-decoration: none !important;
+  transition: transform 0.12s ease, background 0.15s ease !important;
+}
+#hc-box .hc-item:active {
+  background: rgba(69, 26, 3, 0.72) !important;
+  border-color: rgba(252, 211, 77, 0.48) !important;
+  transform: scale(0.97) !important;
+}
+#hc-box .hc-item img {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  border: 1.5px solid rgba(252, 211, 77, 0.45) !important;
+  flex-shrink: 0 !important;
+}
+#hc-box .hc-item span b {
+  color: #fde68a !important;
+}
+#hc-box .hc-saga {
+  display: block !important;
+  margin-top: 10px !important;
+  padding: 9px 12px !important;
+  background: rgba(69, 26, 3, 0.65) !important;
+  border: 1px solid rgba(252, 211, 77, 0.38) !important;
+  border-radius: 11px !important;
+  color: #fde68a !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+}
+.sub-vertical-menu {
+  background: rgba(20, 16, 10, 0.95) !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 14px !important;
+}
+.sub-item-card {
+  background: rgba(34, 28, 19, 0.9) !important;
+  border: 1px solid rgba(253, 230, 138, 0.16) !important;
+  border-radius: 10px !important;
+}
+/* === FIN MENUS Y ACTORES IMPERIAL GOLD === */
+
+
+/* === PANTALLA DE CARGA VIP (POSTER EN VIVO + CHECKLIST MOTORES) === */
+.kop-vip-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 12px 36px;
+  animation: kopVipFadeIn 0.22s ease-out;
+}
+@keyframes kopVipFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.kop-vip-hero-card {
+  width: 100%;
+  max-width: 420px;
+  background: linear-gradient(180deg, rgba(34, 28, 19, 0.94), rgba(18, 14, 9, 0.98)) !important;
+  border: 1px solid rgba(253, 230, 138, 0.28) !important;
+  border-radius: 22px !important;
+  padding: 20px 16px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.22), 0 16px 38px rgba(0, 0, 0, 0.85) !important;
+  position: relative;
+  overflow: hidden;
+}
+.kop-vip-poster-wrap {
+  position: relative;
+  width: 118px;
+  height: 174px;
+  border-radius: 14px;
+  margin-bottom: 14px;
+  box-shadow: 0 0 32px rgba(251, 191, 36, 0.28), 0 10px 22px rgba(0, 0, 0, 0.8);
+  border: 1.5px solid rgba(252, 211, 77, 0.5);
+  overflow: hidden;
+  background: #14100a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.kop-vip-poster-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.kop-vip-poster-fallback {
+  font-size: 2.8rem;
+  color: #fbbf24;
+}
+.kop-vip-title {
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: #fde68a !important;
+  line-height: 1.25;
+  margin-bottom: 8px;
+}
+.kop-vip-badges {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.kop-vip-badge {
+  background: rgba(69, 26, 3, 0.75);
+  border: 1px solid rgba(252, 211, 77, 0.4);
+  color: #fde68a;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+.kop-vip-bar-bg {
+  width: 100%;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 99px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.kop-vip-bar-fill {
+  height: 100%;
+  width: 18%;
+  background: linear-gradient(90deg, #b45309, #fbbf24, #fef3c7);
+  border-radius: 99px;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.8);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.kop-vip-steps {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+.kop-vip-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(253, 230, 138, 0.12);
+  font-size: 0.80rem;
+  color: #a8a29e;
+  transition: all 0.25s ease;
+}
+.kop-vip-step.active {
+  background: rgba(69, 26, 3, 0.55);
+  border-color: rgba(252, 211, 77, 0.42);
+  color: #fffbeb;
+  font-weight: 700;
+}
+.kop-vip-step.done {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(253, 230, 138, 0.24);
+  color: #fde68a;
+}
+.kop-step-icon {
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-weight: 900;
+  font-size: 0.85rem;
+}
+.kop-step-spinner {
+  width: 15px;
+  height: 15px;
+  border: 2.2px solid rgba(251, 191, 36, 0.25);
+  border-top-color: #fbbf24;
+  border-radius: 50%;
+  animation: kopVipSpin 0.65s linear infinite;
+}
+@keyframes kopVipSpin {
+  to { transform: rotate(360deg); }
+}
+/* === FIN PANTALLA DE CARGA VIP === */
+
 </style>
 <link id="kop-google-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
 <script id="kop-logo-enhancer">
@@ -496,7 +826,7 @@ html, body, .container, main, #app {
     // 3. Ficha de la película (póster, año, Smart Play, Guardar, Actores) + Barra Magnet
     document.querySelectorAll('button, a').forEach(function(btn){
       var btxt = (btn.textContent || '').trim();
-      if (btxt.indexOf('Guardar') !== -1 || btxt.indexOf('Actores') !== -1 || btxt.indexOf('Pegar') !== -1 || btxt.indexOf('Atrás') !== -1 || btxt.indexOf('Catálogo') !== -1) {
+      if (btxt.indexOf('Guardar') !== -1 || btxt.indexOf('Actores') !== -1 || btxt.indexOf('Atrás') !== -1 || btxt.indexOf('Catálogo') !== -1) {
         btn.classList.add('kop-amber-btn');
       }
       if (btxt.indexOf('Smart Play') !== -1 || (btxt === 'Ver' && !btn.closest('.actions-row'))) {
@@ -593,14 +923,19 @@ html, body, .container, main, #app {
     setTimeout(unifyKopTheme, 350);
     setTimeout(unifyKopTheme, 1100);
   });
-  var obs = new MutationObserver(function(){ unifyKopTheme(); });
-  if (document.body) {
-    obs.observe(document.body, { childList: true, subtree: true });
-  } else {
-    document.addEventListener('DOMContentLoaded', function(){
-      obs.observe(document.body, { childList: true, subtree: true });
-    });
-  }
+  var kopThemeTimer = null;
+  var obs = new MutationObserver(function(){
+    if (kopThemeTimer) return;
+    kopThemeTimer = setTimeout(function(){
+      obs.disconnect();
+      try { unifyKopTheme(); } catch(e){}
+      kopThemeTimer = null;
+      if (document.body) obs.observe(document.body, { childList: true, subtree: false });
+    }, 350);
+  });
+  document.addEventListener('DOMContentLoaded', function(){
+    if (document.body) obs.observe(document.body, { childList: true, subtree: false });
+  });
 })();
 </script><link rel="stylesheet" href="/kop_series.css?v=1791929064">
 </head>
@@ -619,14 +954,14 @@ html, body, .container, main, #app {
 
 
 <script src="/kop_series.js?v=1791929064"></script>
-<script src="/static/kop_player.js?v=2"></script></body>
+</body>
 </html>"""
 
 def is_hash_or_magnet_infringing(hash_val="", magnet="", save=True):
     global last_rd_call_time
     h = (hash_val or "").lower().strip()
     if not h and magnet and "urn:btih:" in magnet:
-        m = re.search(r"urn:btih:([a-zA-Z0-9]{40})", magnet, re.I)
+        m = re.search(r"urn:btih:([a-zA-Z0-9]{32,40})", magnet, re.I)
         if m:
             h = m.group(1).lower().strip()
 
@@ -711,7 +1046,7 @@ def _background_dmca_check(items):
         h = it.get("hash", "").lower().strip()
         mag = it.get("detail_url", "")
         if not h and mag and "urn:btih:" in mag:
-            m = re.search(r"urn:btih:([a-zA-Z0-9]{40})", mag, re.I)
+            m = re.search(r"urn:btih:([a-zA-Z0-9]{32,40})", mag, re.I)
             if m:
                 h = m.group(1).lower().strip()
         if not h:
@@ -743,7 +1078,7 @@ def filter_clean_results(items, max_to_check=15):
         h = it.get("hash", "").lower().strip()
         mag = it.get("detail_url", "")
         if not h and mag and "urn:btih:" in mag:
-            m = re.search(r"urn:btih:([a-zA-Z0-9]{40})", mag, re.I)
+            m = re.search(r"urn:btih:([a-zA-Z0-9]{32,40})", mag, re.I)
             if m:
                 h = m.group(1).lower().strip()
                 it["hash"] = h
@@ -805,8 +1140,8 @@ def _extract_tmdb_extra(d):
         except Exception: pass
     return cast, saga
 
-@functools.lru_cache(maxsize=128)
-def _fetch_tmdb_metadata_cached(q_lower):
+TMDB_META_CACHE = {}
+def _fetch_tmdb_metadata_uncached(q_lower):
     meta = {
         'found': False,
         'title_latino': q_lower,
@@ -860,7 +1195,15 @@ def _fetch_tmdb_metadata_cached(q_lower):
 def get_movie_metadata(query):
     if not query:
         return {'found': False, 'title_latino': '', 'title_orig': '', 'year': '', 'overview': '', 'poster_url': '', 'imdb_id': '', 'media_type': 'movie'}
-    return dict(_fetch_tmdb_metadata_cached(query.strip().lower()))
+    ql = query.strip().lower()
+    if ql in TMDB_META_CACHE:
+        return dict(TMDB_META_CACHE[ql])
+    res = _fetch_tmdb_metadata_uncached(ql)
+    if res.get('found'):
+        if len(TMDB_META_CACHE) > 150:
+            TMDB_META_CACHE.pop(next(iter(TMDB_META_CACHE)), None)
+        TMDB_META_CACHE[ql] = res
+    return dict(res)
 
 def extract_magnet_from_detail(url, source):
     if url.startswith('magnet:?'): return url
@@ -917,7 +1260,7 @@ def fetch_yts_subtitles(imdb_id, movie_title=""):
         print(f"[Subtitles Error] {e}")
     return subtitles
 
-def search_debrid_media_manager(imdb_id, title_orig="", media_type='movie'):
+def search_debrid_media_manager(imdb_id, title_orig="", media_type='movie', season=None, episode=None):
     results = []
     if not imdb_id:
         return results
@@ -964,7 +1307,7 @@ def search_debrid_media_manager(imdb_id, title_orig="", media_type='movie'):
             tl = title.lower()
             has_1080 = "1080" in tl or "1080p" in tl
             forbidden = ["2160", "4k", "uhd", "720", "720p", "480", "480p"]
-            has_forbidden = any(f in tl and "1080" not in tl for f in forbidden)
+            has_forbidden = any(f in tl for f in forbidden)
             return has_1080 and not has_forbidden
 
         t1080 = [t for t in torrents if t.get("hash") and is_1080(t.get("title", ""))]
@@ -1043,7 +1386,24 @@ def search_debrid_media_manager(imdb_id, title_orig="", media_type='movie'):
                 "priority": priority
             })
 
-        results.sort(key=lambda x: x.get("priority", 4))
+        if media_type == 'tv' and season is not None:
+            s_i = int(season)
+            e_i = int(episode) if episode is not None else None
+            filtered_tv = []
+            for r_item in results:
+                tl = r_item['title'].lower()
+                if e_i is not None and re.search(rf'(?:s0*{s_i}[.\s_-]*e0*{e_i}\b|\b0*{s_i}x0*{e_i}\b)', tl):
+                    r_item['match_tier'] = 0
+                    filtered_tv.append(r_item)
+                elif re.search(rf'(?:\bs0*{s_i}\b|\bseason\s*0*{s_i}\b|\btemporada\s*0*{s_i}\b)', tl) and not re.search(r'e\d{1,3}\b', tl):
+                    r_item['match_tier'] = 1
+                    filtered_tv.append(r_item)
+                elif not re.search(r'\b(?:s\d{1,2}|season\s*\d{1,2})\b', tl):
+                    r_item['match_tier'] = 2
+                    filtered_tv.append(r_item)
+            if filtered_tv:
+                results = filtered_tv
+        results.sort(key=lambda x: (x.get("match_tier", 0), x.get("priority", 4)))
     except Exception as e:
         print(f"[DMM Error] {e}")
     return results
@@ -1442,7 +1802,7 @@ def search_yts(query):
                                 mag = m_match.group(1)
                                 if 'tr=' not in mag:
                                     mag += trackers
-                                h_m = re.search(r'urn:btih:([a-zA-Z0-9]{40})', mag)
+                                h_m = re.search(r'urn:btih:([a-zA-Z0-9]{32,40})', mag)
                                 h_yts = h_m.group(1).lower() if h_m else ''
                                 results.append({
                                     'title': f"{title} ({year}) [{quality}]",
@@ -1961,6 +2321,336 @@ html, body, .container, main, #app {
 }
 /* === END KOP LOGO & JARVIS THEME === */
 
+/* === BOTONES DE TORRENTS Y BOTON PEGAR IGUALES A DESCARGAR/ABRIR === */
+.torrent-card .actions-row > button,
+.torrent-card .actions-row > a,
+.torrent-card .actions-row .btn-play-stream,
+.torrent-card .actions-row .btn-open,
+.torrent-card .actions-row .btn-copy-magnet,
+.torrent-card .actions-row .btn-sub-toggle,
+.torrent-card .actions-row .btn-subdivx,
+.torrent-card .sub-vertical-menu .sub-dl-btn,
+button[onclick*="pasteAndOpenPortalMagnet"] {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #f5f5f4 !important;
+  -webkit-text-fill-color: #f5f5f4 !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 11px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  font-family: inherit !important;
+  font-size: 0.82rem !important;
+  font-weight: 700 !important;
+  padding: 8px 12px !important;
+  text-decoration: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  cursor: pointer !important;
+  transition: transform 0.12s ease, background 0.15s ease !important;
+}
+.torrent-card .actions-row > button:active,
+.torrent-card .actions-row > a:active,
+button[onclick*="pasteAndOpenPortalMagnet"]:active {
+  background: rgba(255, 255, 255, 0.16) !important;
+  transform: scale(0.97) !important;
+}
+/* === FIN BOTONES UNIFICADOS === */
+
+
+
+/* === ESTILO EXACTO BOTON J.A.R.V.I.S AI === */
+#gemini-btn,
+button#gemini-btn.gemini-btn,
+button#gemini-btn.kop-gold-card {
+  background: linear-gradient(180deg, #1b150d 0%, #110d08 100%) !important;
+  border: 1.5px solid rgba(175, 145, 78, 0.42) !important;
+  border-radius: 16px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.16), 0 6px 18px rgba(0, 0, 0, 0.75) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+#gemini-btn .gemini-btn-text {
+  background: linear-gradient(90deg, #f5b82e 0%, #d8a84e 22%, #a8a3b5 48%, #8b8df2 74%, #b37cf8 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  font-weight: 700 !important;
+}
+/* === FIN BOTON J.A.R.V.I.S AI === */
+
+
+/* === MENUS DE CATEGORIAS Y CAJON DE ACTORES EN IMPERIAL GOLD === */
+.kop-filter-chip {
+  background: linear-gradient(180deg, rgba(34, 28, 19, 0.92), rgba(20, 16, 10, 0.96)) !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  color: #f5f5f4 !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.14) !important;
+}
+.kop-filter-chip.active {
+  background: rgba(69, 26, 3, 0.78) !important;
+  border-color: rgba(252, 211, 77, 0.55) !important;
+  color: #fde68a !important;
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.22), 0 4px 14px rgba(180, 83, 9, 0.28) !important;
+}
+.kop-filter-chip.active .kop-filter-arrow {
+  color: #fbbf24 !important;
+}
+
+/* Panel desplegable inferior (Tipo de Contenido, Categorías, Plataformas) */
+.kop-sheet-backdrop {
+  background: rgba(6, 5, 3, 0.76) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+}
+.kop-sheet-panel {
+  background: linear-gradient(180deg, rgba(32, 25, 16, 0.97), rgba(14, 11, 7, 0.99)) !important;
+  border-top: 1.5px solid rgba(252, 211, 77, 0.38) !important;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.9), inset 0 1px 1px rgba(253, 230, 138, 0.22) !important;
+}
+.kop-sheet-handle-bar {
+  background: rgba(253, 230, 138, 0.35) !important;
+}
+.kop-sheet-header {
+  border-bottom: 1px solid rgba(253, 230, 138, 0.16) !important;
+  color: #fde68a !important;
+}
+.kop-sheet-list {
+  scrollbar-color: rgba(251, 191, 36, 0.45) transparent !important;
+}
+.kop-sheet-item {
+  color: #e7e5e4 !important;
+  border-bottom: 1px solid rgba(253, 230, 138, 0.07) !important;
+  transition: background 0.15s ease !important;
+}
+.kop-sheet-item:active {
+  background: rgba(253, 230, 138, 0.10) !important;
+}
+.kop-sheet-item.selected {
+  color: #fde68a !important;
+  background: linear-gradient(90deg, rgba(180, 83, 9, 0.30), rgba(69, 26, 3, 0.45)) !important;
+  border-left: 3.5px solid #fbbf24 !important;
+}
+.kop-sheet-check {
+  color: #fbbf24 !important;
+}
+
+/* Cajón desplegable de Actores y Sagas en la vista de Torrents (#hc-box) */
+#hc-box.sub-vertical-menu {
+  margin: 8px 0 18px 0 !important;
+  padding: 14px !important;
+  max-height: 300px !important;
+  background: linear-gradient(180deg, rgba(34, 28, 19, 0.94), rgba(18, 14, 9, 0.97)) !important;
+  border: 1px solid rgba(253, 230, 138, 0.24) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.2), 0 10px 26px -8px rgba(0, 0, 0, 0.85) !important;
+}
+#hc-box .hc-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, 1fr) !important;
+  gap: 10px 12px !important;
+}
+#hc-box .hc-item {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(253, 230, 138, 0.20) !important;
+  border-radius: 12px !important;
+  padding: 8px 10px !important;
+  color: #f5f5f4 !important;
+  font-size: 0.80rem !important;
+  text-decoration: none !important;
+  transition: transform 0.12s ease, background 0.15s ease !important;
+}
+#hc-box .hc-item:active {
+  background: rgba(69, 26, 3, 0.72) !important;
+  border-color: rgba(252, 211, 77, 0.48) !important;
+  transform: scale(0.97) !important;
+}
+#hc-box .hc-item img {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  border: 1.5px solid rgba(252, 211, 77, 0.45) !important;
+  flex-shrink: 0 !important;
+}
+#hc-box .hc-item span b {
+  color: #fde68a !important;
+}
+#hc-box .hc-saga {
+  display: block !important;
+  margin-top: 10px !important;
+  padding: 9px 12px !important;
+  background: rgba(69, 26, 3, 0.65) !important;
+  border: 1px solid rgba(252, 211, 77, 0.38) !important;
+  border-radius: 11px !important;
+  color: #fde68a !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+}
+.sub-vertical-menu {
+  background: rgba(20, 16, 10, 0.95) !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 14px !important;
+}
+.sub-item-card {
+  background: rgba(34, 28, 19, 0.9) !important;
+  border: 1px solid rgba(253, 230, 138, 0.16) !important;
+  border-radius: 10px !important;
+}
+/* === FIN MENUS Y ACTORES IMPERIAL GOLD === */
+
+
+/* === PANTALLA DE CARGA VIP (POSTER EN VIVO + CHECKLIST MOTORES) === */
+.kop-vip-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 12px 36px;
+  animation: kopVipFadeIn 0.22s ease-out;
+}
+@keyframes kopVipFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.kop-vip-hero-card {
+  width: 100%;
+  max-width: 420px;
+  background: linear-gradient(180deg, rgba(34, 28, 19, 0.94), rgba(18, 14, 9, 0.98)) !important;
+  border: 1px solid rgba(253, 230, 138, 0.28) !important;
+  border-radius: 22px !important;
+  padding: 20px 16px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.22), 0 16px 38px rgba(0, 0, 0, 0.85) !important;
+  position: relative;
+  overflow: hidden;
+}
+.kop-vip-poster-wrap {
+  position: relative;
+  width: 118px;
+  height: 174px;
+  border-radius: 14px;
+  margin-bottom: 14px;
+  box-shadow: 0 0 32px rgba(251, 191, 36, 0.28), 0 10px 22px rgba(0, 0, 0, 0.8);
+  border: 1.5px solid rgba(252, 211, 77, 0.5);
+  overflow: hidden;
+  background: #14100a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.kop-vip-poster-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.kop-vip-poster-fallback {
+  font-size: 2.8rem;
+  color: #fbbf24;
+}
+.kop-vip-title {
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: #fde68a !important;
+  line-height: 1.25;
+  margin-bottom: 8px;
+}
+.kop-vip-badges {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.kop-vip-badge {
+  background: rgba(69, 26, 3, 0.75);
+  border: 1px solid rgba(252, 211, 77, 0.4);
+  color: #fde68a;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+.kop-vip-bar-bg {
+  width: 100%;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 99px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.kop-vip-bar-fill {
+  height: 100%;
+  width: 18%;
+  background: linear-gradient(90deg, #b45309, #fbbf24, #fef3c7);
+  border-radius: 99px;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.8);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.kop-vip-steps {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+.kop-vip-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(253, 230, 138, 0.12);
+  font-size: 0.80rem;
+  color: #a8a29e;
+  transition: all 0.25s ease;
+}
+.kop-vip-step.active {
+  background: rgba(69, 26, 3, 0.55);
+  border-color: rgba(252, 211, 77, 0.42);
+  color: #fffbeb;
+  font-weight: 700;
+}
+.kop-vip-step.done {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(253, 230, 138, 0.24);
+  color: #fde68a;
+}
+.kop-step-icon {
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-weight: 900;
+  font-size: 0.85rem;
+}
+.kop-step-spinner {
+  width: 15px;
+  height: 15px;
+  border: 2.2px solid rgba(251, 191, 36, 0.25);
+  border-top-color: #fbbf24;
+  border-radius: 50%;
+  animation: kopVipSpin 0.65s linear infinite;
+}
+@keyframes kopVipSpin {
+  to { transform: rotate(360deg); }
+}
+/* === FIN PANTALLA DE CARGA VIP === */
+
 </style>
 <link id="kop-google-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
 <script id="kop-logo-enhancer">
@@ -2016,7 +2706,7 @@ html, body, .container, main, #app {
     // 3. Ficha de la película (póster, año, Smart Play, Guardar, Actores) + Barra Magnet
     document.querySelectorAll('button, a').forEach(function(btn){
       var btxt = (btn.textContent || '').trim();
-      if (btxt.indexOf('Guardar') !== -1 || btxt.indexOf('Actores') !== -1 || btxt.indexOf('Pegar') !== -1 || btxt.indexOf('Atrás') !== -1 || btxt.indexOf('Catálogo') !== -1) {
+      if (btxt.indexOf('Guardar') !== -1 || btxt.indexOf('Actores') !== -1 || btxt.indexOf('Atrás') !== -1 || btxt.indexOf('Catálogo') !== -1) {
         btn.classList.add('kop-amber-btn');
       }
       if (btxt.indexOf('Smart Play') !== -1 || (btxt === 'Ver' && !btn.closest('.actions-row'))) {
@@ -2113,14 +2803,19 @@ html, body, .container, main, #app {
     setTimeout(unifyKopTheme, 350);
     setTimeout(unifyKopTheme, 1100);
   });
-  var obs = new MutationObserver(function(){ unifyKopTheme(); });
-  if (document.body) {
-    obs.observe(document.body, { childList: true, subtree: true });
-  } else {
-    document.addEventListener('DOMContentLoaded', function(){
-      obs.observe(document.body, { childList: true, subtree: true });
-    });
-  }
+  var kopThemeTimer = null;
+  var obs = new MutationObserver(function(){
+    if (kopThemeTimer) return;
+    kopThemeTimer = setTimeout(function(){
+      obs.disconnect();
+      try { unifyKopTheme(); } catch(e){}
+      kopThemeTimer = null;
+      if (document.body) obs.observe(document.body, { childList: true, subtree: false });
+    }, 350);
+  });
+  document.addEventListener('DOMContentLoaded', function(){
+    if (document.body) obs.observe(document.body, { childList: true, subtree: false });
+  });
 })();
 </script><script>
 function switchSectionTab(tab) {
@@ -2370,37 +3065,55 @@ function handleKopMagnetOrSearch(e) {
   return true;
 }
 
+window.kopLoadingMeta = { poster: '', year: '', rating: '' };
 function triggerSearchLoading(targetText) {
   const _mCheck = (targetText || document.getElementById('search-inp')?.value || '').trim();
   if (/^magnet:[?]/i.test(_mCheck)) return false;
-  const bar = document.getElementById('search-progress-bar');
-  if (bar) {
-    bar.style.display = 'block';
-    bar.style.width = '20%';
-    setTimeout(() => { if (bar) bar.style.width = '55%'; }, 350);
-    setTimeout(() => { if (bar) bar.style.width = '75%'; }, 1100);
-    setTimeout(() => { if (bar) bar.style.width = '90%'; }, 2400);
+  const qVal = _mCheck || 'Película';
+  const meta = window.kopLoadingMeta || {};
+  const tEl = document.getElementById('vip-load-title');
+  if (tEl) tEl.textContent = qVal;
+  const pBox = document.getElementById('vip-load-poster-box');
+  const heroPoster = document.querySelector('.movie-hero img')?.src || '';
+  const posterUrl = meta.poster || heroPoster || '';
+  if (pBox) {
+    pBox.innerHTML = posterUrl
+      ? '<img src="' + posterUrl + '" alt="Poster" />'
+      : '<div class="kop-vip-poster-fallback">🎬</div>';
   }
-  const sBtn = document.querySelector('form.search-bar button.s');
-  if (sBtn) {
-    sBtn.innerHTML = '<span class="loading-btn-spinner"></span> Buscando...';
-    sBtn.disabled = true;
-    sBtn.style.opacity = '0.85';
+  const yEl = document.getElementById('vip-load-year');
+  if (yEl) {
+    if (meta.year) { yEl.textContent = meta.year; yEl.style.display = 'inline-block'; }
+    else { yEl.style.display = 'none'; }
   }
-  const skel = document.getElementById('search-skeleton-container');
-  if (skel) {
-    skel.style.display = 'block';
-    const qVal = targetText || (document.getElementById('search-inp')?.value || '').trim();
-    if (qVal) {
-      const qLbl = document.getElementById('skeleton-query-label');
-      if (qLbl) qLbl.textContent = 'Buscando "' + qVal + '" en Debrid Media Manager, ThePirateBay, YTS y Cinecalidad...';
-    }
+  const rEl = document.getElementById('vip-load-rating');
+  if (rEl) {
+    if (meta.rating) { rEl.textContent = meta.rating; rEl.style.display = 'inline-block'; }
+    else { rEl.style.display = 'none'; }
   }
+  const vBar = document.getElementById('vip-load-bar');
+  if (vBar) vBar.style.width = '22%';
+  const setStep = (idx, state) => {
+    const s = document.getElementById('vip-step-' + idx);
+    const ic = document.getElementById('vip-ico-' + idx);
+    if (!s || !ic) return;
+    s.className = 'kop-vip-step ' + state;
+    if (state === 'active') ic.innerHTML = '<span class="kop-step-spinner"></span>';
+    else if (state === 'done') ic.innerHTML = '<span style="color:#fbbf24;">✓</span>';
+    else ic.textContent = '⏳';
+  };
+  setStep(1, 'active'); setStep(2, ''); setStep(3, ''); setStep(4, '');
+  setTimeout(() => { setStep(1, 'done'); setStep(2, 'active'); if (vBar) vBar.style.width = '52%'; }, 550);
+  setTimeout(() => { setStep(2, 'done'); setStep(3, 'active'); if (vBar) vBar.style.width = '78%'; }, 1200);
+  setTimeout(() => { setStep(3, 'done'); setStep(4, 'active'); if (vBar) vBar.style.width = '94%'; }, 1950);
+
+  const aiBar = document.querySelector('.search-view-ai-bar');
+  if (aiBar) aiBar.style.display = 'none';
   const mainCont = document.getElementById('main-search-content');
-  if (mainCont) {
-    mainCont.style.opacity = '0.25';
-    mainCont.style.pointerEvents = 'none';
-  }
+  if (mainCont) mainCont.style.display = 'none';
+  const skel = document.getElementById('search-skeleton-container');
+  if (skel) skel.style.display = 'block';
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 function selectSuggestion(idx) {
@@ -2410,6 +3123,11 @@ function selectSuggestion(idx) {
     location.href = '/actor/' + item.person_id;
     return;
   }
+  window.kopLoadingMeta = {
+    poster: item.poster ? item.poster.replace('/w92/', '/w500/') : '',
+    year: item.year || '',
+    rating: item.media_type || ''
+  };
   const inp = document.getElementById('search-inp');
   const target = item.title_orig || item.title_es;
   if (inp) inp.value = target;
@@ -2554,7 +3272,7 @@ function sendGeminiChat(quickQ) {
   chatBox.appendChild(userDiv);
   chatBox.scrollTop = chatBox.scrollHeight;
 
-  const currentMovie = document.getElementById('search-inp')?.value || 'Dune: Part Two';
+  const currentMovie = document.getElementById('gemini-current-title')?.textContent || document.getElementById('search-inp')?.value || 'Dune: Part Two';
 
   const aiLoading = document.createElement('div');
   aiLoading.className = 'gemini-msg-ai';
@@ -2694,7 +3412,7 @@ function initKopScrollListeners() {
       }
     }
 
-    if (true) return;
+    if (kopIsLoading || !kopHasMore) return;
     const scrollBottom = isWindow
       ? (window.innerHeight + window.scrollY)
       : (targetEl.scrollTop + targetEl.clientHeight);
@@ -2939,7 +3657,7 @@ function renderKopGrid(items, append = false) {
     const safeAttr = kopEscapeHtml(rawTitle);
     const safeId = kopEscapeHtml(it.id);
     const safeType = kopEscapeHtml(it.type);
-    const posterImg = kopEscapeHtml((it.poster||"").replace("/w500/","/w342/")) || "https://via.placeholder.com/300x450/111827/475569?text=Sin+Poster";
+    const posterImg = kopEscapeHtml((it.poster||"").replace("/w500/","/w342/")) || "https://placehold.co/300x450/111827/475569?text=Sin+Poster";
     const isList = (kopState.catalog === "watchlist" || kopState.catalog === "continue"); const ratingHtml = isList ? `<div class="kop-card-badge" onclick="event.stopPropagation();window.kopRemoveFromList('${kopState.catalog}','${safeAttr.replace(/'/g,"")}')" style="background:#ef4444;color:#fff;pointer-events:auto;padding:3px 7px;">✕</div>` : (it.rating > 0 ? `<div class="kop-card-badge">★ ${kopEscapeHtml(it.rating)}</div>` : "");
     const isNowPlaying = (kopState.catalog === "now_playing" || it.year === "2024" || it.year === "2025" || it.year === "2026");
     const badgeTagHtml = isNowPlaying ? `<div class="kop-card-tag">EN CINES</div>` : "";
@@ -3083,6 +3801,11 @@ function initKopGridInteractions() {
 
     const title = card.dataset.title;
     if (title) {
+      window.kopLoadingMeta = {
+        poster: card.querySelector('img')?.src || '',
+        year: card.querySelector('.kop-card-meta')?.textContent || '',
+        rating: card.querySelector('.kop-card-badge')?.textContent || ''
+      };
       executeKopSearch(title);
     }
   });
@@ -3206,7 +3929,7 @@ function openKopSheet(filterKey) {
   if (!cfg || !sheet) return;
 
   if (titleEl) {
-    titleEl.innerHTML = `<span>${cfg.title}</span> <span style="font-size:0.75rem; color:#f43f5e; background:rgba(244,63,94,0.12); padding:3px 8px; border-radius:12px; font-weight:600;">${cfg.items.length} opciones ↕</span>`;
+    titleEl.innerHTML = `<span>${cfg.title}</span> <span style="font-size:0.75rem; color:#fde68a; background:rgba(69,26,3,0.75); border:1px solid rgba(252,211,77,0.38); padding:3px 8px; border-radius:12px; font-weight:600;">${cfg.items.length} opciones ↕</span>`;
   }
 
   let html = '';
@@ -3320,9 +4043,9 @@ document.addEventListener('DOMContentLoaded', () => {
       <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" fill="url(#gemini-star-grad-py)" />
       <defs>
         <linearGradient id="gemini-star-grad-py" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
-          <stop stop-color="#38bdf8" />
-          <stop offset="0.5" stop-color="#818cf8" />
-          <stop offset="1" stop-color="#c084fc" />
+          <stop stop-color="#93bbfc" />
+          <stop offset="0.55" stop-color="#818cf8" />
+          <stop offset="1" stop-color="#9f7aea" />
         </linearGradient>
       </defs>
     </svg>
@@ -3332,37 +4055,38 @@ document.addEventListener('DOMContentLoaded', () => {
 {% endif %}
 
 <div id="search-skeleton-container" class="skeleton-screen" style="display:none;">
-  <div class="skeleton-header-box">
-    <div class="skeleton-spinner"></div>
-    <div style="flex:1; min-width:0;">
-      <div style="font-weight:bold; font-size:0.88rem; color:#f8fafc;">Buscando torrents y metadatos...</div>
-      <div id="skeleton-query-label" style="font-size:0.75rem; color:#94a3b8; margin-top:2px;">Consultando Debrid Media Manager, ThePirateBay, YTS y Cinecalidad en paralelo...</div>
-    </div>
-  </div>
-  <div class="skeleton-card">
-    <div class="skeleton-shimmer skeleton-title-bar"></div>
-    <div class="skeleton-badges-row">
-      <div class="skeleton-shimmer skeleton-badge" style="width:115px;"></div>
-      <div class="skeleton-shimmer skeleton-badge" style="width:70px;"></div>
-      <div class="skeleton-shimmer skeleton-badge" style="width:85px;"></div>
-      <div class="skeleton-shimmer skeleton-badge" style="width:65px;"></div>
-    </div>
-    <div class="skeleton-buttons-row">
-      <div class="skeleton-shimmer skeleton-button" style="width:130px;"></div>
-      <div class="skeleton-shimmer skeleton-button" style="width:100px;"></div>
-      <div class="skeleton-shimmer skeleton-button" style="width:80px;"></div>
-    </div>
-  </div>
-  <div class="skeleton-card">
-    <div class="skeleton-shimmer skeleton-title-bar" style="width:72%;"></div>
-    <div class="skeleton-badges-row">
-      <div class="skeleton-shimmer skeleton-badge" style="width:95px;"></div>
-      <div class="skeleton-shimmer skeleton-badge" style="width:70px;"></div>
-      <div class="skeleton-shimmer skeleton-badge" style="width:80px;"></div>
-    </div>
-    <div class="skeleton-buttons-row">
-      <div class="skeleton-shimmer skeleton-button" style="width:125px;"></div>
-      <div class="skeleton-shimmer skeleton-button" style="width:95px;"></div>
+  <div class="kop-vip-loader">
+    <div class="kop-vip-hero-card">
+      <div class="kop-vip-poster-wrap" id="vip-load-poster-box">
+        <div class="kop-vip-poster-fallback">🎬</div>
+      </div>
+      <div class="kop-vip-title" id="vip-load-title">Buscando Película...</div>
+      <div class="kop-vip-badges">
+        <span class="kop-vip-badge" id="vip-load-year" style="display:none;"></span>
+        <span class="kop-vip-badge" id="vip-load-rating" style="display:none;"></span>
+        <span class="kop-vip-badge">✨ Sala VIP</span>
+      </div>
+      <div class="kop-vip-bar-bg">
+        <div class="kop-vip-bar-fill" id="vip-load-bar"></div>
+      </div>
+      <div class="kop-vip-steps">
+        <div class="kop-vip-step active" id="vip-step-1">
+          <span class="kop-step-icon" id="vip-ico-1"><span class="kop-step-spinner"></span></span>
+          <span>⚡ Verificando caché Instant RD (DMM)...</span>
+        </div>
+        <div class="kop-vip-step" id="vip-step-2">
+          <span class="kop-step-icon" id="vip-ico-2">⏳</span>
+          <span>🇲🇽 Buscando audio Latino (Latam & Cinecalidad)...</span>
+        </div>
+        <div class="kop-vip-step" id="vip-step-3">
+          <span class="kop-step-icon" id="vip-ico-3">⏳</span>
+          <span>🧲 Rastreando semillas P2P (TPB, YTS, Nyaa)...</span>
+        </div>
+        <div class="kop-vip-step" id="vip-step-4">
+          <span class="kop-step-icon" id="vip-ico-4">⏳</span>
+          <span>💬 Sincronizando subtítulos en Español (.SRT)...</span>
+        </div>
+      </div>
     </div>
   </div>
 </div>
@@ -3616,7 +4340,7 @@ function openPortalMagnetBar(e) {
         <div class="sub-item-card">
           <div class="sub-item-header">
             <span class="sub-item-uploader">Uploader: {{ s.uploader }}</span>
-            <a class="sub-dl-btn" href="/sub_dl?url={{ s.link | urlencode }}" title="Descarga directa de subtítulo .SRT listo para reproducir">Descargar .SRT</a>
+            <div style="display:flex;gap:5px;"><button type="button" class="sub-dl-btn" style="border:none;cursor:pointer;background:#3b82f6;color:#fff;" onclick="kopSelectSub('/sub_dl?url={{ s.link | urlencode }}', this)">🎯 Usar en Video</button><a class="sub-dl-btn" href="/sub_dl?url={{ s.link | urlencode }}" title="Descarga directa de subtítulo .SRT">Descargar .SRT</a></div>
           </div>
           <div class="sub-item-version">{{ s.version }}</div>
         </div>
@@ -3687,7 +4411,7 @@ function openPortalMagnetBar(e) {
         <div class="sub-item-card">
           <div class="sub-item-header">
             <span class="sub-item-uploader">Uploader: {{ s.uploader }}</span>
-            <a class="sub-dl-btn" href="/sub_dl?url={{ s.link | urlencode }}" title="Descarga directa de subtítulo .SRT listo para reproducir">Descargar .SRT</a>
+            <div style="display:flex;gap:5px;"><button type="button" class="sub-dl-btn" style="border:none;cursor:pointer;background:#3b82f6;color:#fff;" onclick="kopSelectSub('/sub_dl?url={{ s.link | urlencode }}', this)">🎯 Usar en Video</button><a class="sub-dl-btn" href="/sub_dl?url={{ s.link | urlencode }}" title="Descarga directa de subtítulo .SRT">Descargar .SRT</a></div>
           </div>
           <div class="sub-item-version">{{ s.version }}</div>
         </div>
@@ -4270,11 +4994,11 @@ function kopTvReloadVideo() {
     ? ('/tv_remux?u=' + encodeURIComponent(kopTvRawUrl) + '&a=' + kopTvAudio + '&ss=' + Math.floor(kopTvOffset) + '&t=' + Date.now())
     : kopTvRawUrl;
   v.innerHTML = '';
-  var subEl = document.querySelector('.sub-dl-btn');
-  if (subEl) {
+  var subHref = window.kopSelectedSubUrl || (document.querySelector('a.sub-dl-btn') ? document.querySelector('a.sub-dl-btn').getAttribute('href') : '');
+  if (subHref) {
     var tr = document.createElement('track');
     tr.kind = 'subtitles'; tr.label = 'Español'; tr.srclang = 'es'; tr.default = true;
-    tr.src = (subEl.getAttribute('href') || '').replace('/sub_dl?', '/sub_vtt?');
+    tr.src = subHref.replace('/sub_dl?', '/sub_vtt?');
     v.appendChild(tr);
   }
   setTimeout(function() {
@@ -4354,8 +5078,24 @@ function kopTvClose(fromPop) {
   }
 }
 function closeStreamModal() { document.getElementById('stream-modal').style.display = 'none'; }
-function startStreamAndOpen(player) {
+async function startStreamAndOpen(player) {
   const st = document.getElementById('stream-modal-status');
+  const isDirectVideo = /\.(mkv|mp4|avi|m3u8)($|\?)|\/rd_proxy\/|addonlatam|:5000\//i.test(streamMagnet);
+  if ((streamMagnet.startsWith('http://') || streamMagnet.startsWith('https://')) && !isDirectVideo) {
+    st.textContent = 'Extrayendo enlace magnet del portal...';
+    st.style.color = '#fbbf24';
+    try {
+      const r = await fetch('/api/extract_magnet?url=' + encodeURIComponent(streamMagnet));
+      const d = await r.json();
+      if (d && d.magnet && d.magnet.startsWith('magnet:')) {
+        streamMagnet = d.magnet;
+      } else {
+        st.textContent = 'No se encontró magnet directo; abriendo página...';
+        window.open(streamMagnet, '_blank');
+        return;
+      }
+    } catch(e) {}
+  }
   if (player === 'web' && (streamMagnet.startsWith('http://') || streamMagnet.startsWith('https://'))) { kopOpenTvPlayer(streamMagnet, (document.getElementById('stream-modal-movie') ? document.getElementById('stream-modal-movie').textContent : '')); return; }
   if (streamMagnet.startsWith('http://') || streamMagnet.startsWith('https://')) {
     st.textContent = 'Abriendo reproductor...';
@@ -4421,10 +5161,18 @@ function startStreamAndOpen(player) {
     })
     .catch(e => { st.textContent = 'Error: ' + e.message; st.style.color = '#f87171'; });
 }
+window.kopSelectedSubUrl = '';
+window.kopSelectSub = function(url, btn) {
+  window.kopSelectedSubUrl = url;
+  document.querySelectorAll('button.sub-dl-btn').forEach(b => { b.textContent = '🎯 Usar en Video'; });
+  if (btn) btn.textContent = '✅ Sub Activo';
+  const t = document.getElementById('toast');
+  if (t) { t.innerText = '✅ Subtítulo seleccionado para el reproductor'; t.style.display = 'block'; setTimeout(() => { t.style.display = 'none'; }, 2500); }
+};
 window.kopGetSubIntent = function() {
-  const a = document.querySelector('.sub-dl-btn');
-  if (!a) return '';
-  const u = new URL(a.getAttribute('href'), location.origin).href;
+  const raw = window.kopSelectedSubUrl || (document.querySelector('a.sub-dl-btn') ? document.querySelector('a.sub-dl-btn').getAttribute('href') : '');
+  if (!raw) return '';
+  const u = new URL(raw, location.origin).href;
   return 'S.subs=' + encodeURIComponent(u) + ';S.subtitles_location=' + encodeURIComponent(u) + ';';
 };
 window.kopRemoveFromList = function(cat, title) { let l = window.kopGetList("kop_" + cat).filter(x => x.title !== title); localStorage.setItem("kop_" + cat, JSON.stringify(l)); loadKopCatalog(false); };
@@ -4465,7 +5213,7 @@ window.addEventListener('popstate', () => {
   if (sh && sh.classList.contains('open')) { closeKopSheet(); return; }
 });
 document.addEventListener('DOMContentLoaded', () => {
-  [['kop-sheet', '.kop-sheet-panel', closeKopSheet], ['kop-preview', '.kop-preview-dialog', closeKopPreview]].forEach(([bId, pSel, fn]) => {
+  [['kop-preview', '.kop-preview-dialog', closeKopPreview]].forEach(([bId, pSel, fn]) => {
     const el = document.querySelector(pSel);
     if (!el) return;
     let sy = 0;
@@ -4611,7 +5359,7 @@ DIRECT_CARD_TEMPLATE = """
     <div class="sub-item-card">
       <div class="sub-item-header">
         <span class="sub-item-uploader">Uploader: {{ s.uploader }}</span>
-        <a class="sub-dl-btn" href="/sub_dl?url={{ s.link | urlencode }}" title="Descarga directa de subtítulo .SRT listo para reproducir">Descargar .SRT</a>
+        <div style="display:flex;gap:5px;"><button type="button" class="sub-dl-btn" style="border:none;cursor:pointer;background:#3b82f6;color:#fff;" onclick="kopSelectSub('/sub_dl?url={{ s.link | urlencode }}', this)">🎯 Usar en Video</button><a class="sub-dl-btn" href="/sub_dl?url={{ s.link | urlencode }}" title="Descarga directa de subtítulo .SRT">Descargar .SRT</a></div>
       </div>
       <div class="sub-item-version">{{ s.version }}</div>
     </div>
@@ -5269,6 +6017,336 @@ html, body, .container, main, #app {
 }
 /* === END KOP LOGO & JARVIS THEME === */
 
+/* === BOTONES DE TORRENTS Y BOTON PEGAR IGUALES A DESCARGAR/ABRIR === */
+.torrent-card .actions-row > button,
+.torrent-card .actions-row > a,
+.torrent-card .actions-row .btn-play-stream,
+.torrent-card .actions-row .btn-open,
+.torrent-card .actions-row .btn-copy-magnet,
+.torrent-card .actions-row .btn-sub-toggle,
+.torrent-card .actions-row .btn-subdivx,
+.torrent-card .sub-vertical-menu .sub-dl-btn,
+button[onclick*="pasteAndOpenPortalMagnet"] {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #f5f5f4 !important;
+  -webkit-text-fill-color: #f5f5f4 !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 11px !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  font-family: inherit !important;
+  font-size: 0.82rem !important;
+  font-weight: 700 !important;
+  padding: 8px 12px !important;
+  text-decoration: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  cursor: pointer !important;
+  transition: transform 0.12s ease, background 0.15s ease !important;
+}
+.torrent-card .actions-row > button:active,
+.torrent-card .actions-row > a:active,
+button[onclick*="pasteAndOpenPortalMagnet"]:active {
+  background: rgba(255, 255, 255, 0.16) !important;
+  transform: scale(0.97) !important;
+}
+/* === FIN BOTONES UNIFICADOS === */
+
+
+
+/* === ESTILO EXACTO BOTON J.A.R.V.I.S AI === */
+#gemini-btn,
+button#gemini-btn.gemini-btn,
+button#gemini-btn.kop-gold-card {
+  background: linear-gradient(180deg, #1b150d 0%, #110d08 100%) !important;
+  border: 1.5px solid rgba(175, 145, 78, 0.42) !important;
+  border-radius: 16px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.16), 0 6px 18px rgba(0, 0, 0, 0.75) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+#gemini-btn .gemini-btn-text {
+  background: linear-gradient(90deg, #f5b82e 0%, #d8a84e 22%, #a8a3b5 48%, #8b8df2 74%, #b37cf8 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  font-weight: 700 !important;
+}
+/* === FIN BOTON J.A.R.V.I.S AI === */
+
+
+/* === MENUS DE CATEGORIAS Y CAJON DE ACTORES EN IMPERIAL GOLD === */
+.kop-filter-chip {
+  background: linear-gradient(180deg, rgba(34, 28, 19, 0.92), rgba(20, 16, 10, 0.96)) !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  color: #f5f5f4 !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.14) !important;
+}
+.kop-filter-chip.active {
+  background: rgba(69, 26, 3, 0.78) !important;
+  border-color: rgba(252, 211, 77, 0.55) !important;
+  color: #fde68a !important;
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.22), 0 4px 14px rgba(180, 83, 9, 0.28) !important;
+}
+.kop-filter-chip.active .kop-filter-arrow {
+  color: #fbbf24 !important;
+}
+
+/* Panel desplegable inferior (Tipo de Contenido, Categorías, Plataformas) */
+.kop-sheet-backdrop {
+  background: rgba(6, 5, 3, 0.76) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+}
+.kop-sheet-panel {
+  background: linear-gradient(180deg, rgba(32, 25, 16, 0.97), rgba(14, 11, 7, 0.99)) !important;
+  border-top: 1.5px solid rgba(252, 211, 77, 0.38) !important;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.9), inset 0 1px 1px rgba(253, 230, 138, 0.22) !important;
+}
+.kop-sheet-handle-bar {
+  background: rgba(253, 230, 138, 0.35) !important;
+}
+.kop-sheet-header {
+  border-bottom: 1px solid rgba(253, 230, 138, 0.16) !important;
+  color: #fde68a !important;
+}
+.kop-sheet-list {
+  scrollbar-color: rgba(251, 191, 36, 0.45) transparent !important;
+}
+.kop-sheet-item {
+  color: #e7e5e4 !important;
+  border-bottom: 1px solid rgba(253, 230, 138, 0.07) !important;
+  transition: background 0.15s ease !important;
+}
+.kop-sheet-item:active {
+  background: rgba(253, 230, 138, 0.10) !important;
+}
+.kop-sheet-item.selected {
+  color: #fde68a !important;
+  background: linear-gradient(90deg, rgba(180, 83, 9, 0.30), rgba(69, 26, 3, 0.45)) !important;
+  border-left: 3.5px solid #fbbf24 !important;
+}
+.kop-sheet-check {
+  color: #fbbf24 !important;
+}
+
+/* Cajón desplegable de Actores y Sagas en la vista de Torrents (#hc-box) */
+#hc-box.sub-vertical-menu {
+  margin: 8px 0 18px 0 !important;
+  padding: 14px !important;
+  max-height: 300px !important;
+  background: linear-gradient(180deg, rgba(34, 28, 19, 0.94), rgba(18, 14, 9, 0.97)) !important;
+  border: 1px solid rgba(253, 230, 138, 0.24) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.2), 0 10px 26px -8px rgba(0, 0, 0, 0.85) !important;
+}
+#hc-box .hc-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, 1fr) !important;
+  gap: 10px 12px !important;
+}
+#hc-box .hc-item {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(253, 230, 138, 0.20) !important;
+  border-radius: 12px !important;
+  padding: 8px 10px !important;
+  color: #f5f5f4 !important;
+  font-size: 0.80rem !important;
+  text-decoration: none !important;
+  transition: transform 0.12s ease, background 0.15s ease !important;
+}
+#hc-box .hc-item:active {
+  background: rgba(69, 26, 3, 0.72) !important;
+  border-color: rgba(252, 211, 77, 0.48) !important;
+  transform: scale(0.97) !important;
+}
+#hc-box .hc-item img {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  border: 1.5px solid rgba(252, 211, 77, 0.45) !important;
+  flex-shrink: 0 !important;
+}
+#hc-box .hc-item span b {
+  color: #fde68a !important;
+}
+#hc-box .hc-saga {
+  display: block !important;
+  margin-top: 10px !important;
+  padding: 9px 12px !important;
+  background: rgba(69, 26, 3, 0.65) !important;
+  border: 1px solid rgba(252, 211, 77, 0.38) !important;
+  border-radius: 11px !important;
+  color: #fde68a !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+}
+.sub-vertical-menu {
+  background: rgba(20, 16, 10, 0.95) !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 14px !important;
+}
+.sub-item-card {
+  background: rgba(34, 28, 19, 0.9) !important;
+  border: 1px solid rgba(253, 230, 138, 0.16) !important;
+  border-radius: 10px !important;
+}
+/* === FIN MENUS Y ACTORES IMPERIAL GOLD === */
+
+
+/* === PANTALLA DE CARGA VIP (POSTER EN VIVO + CHECKLIST MOTORES) === */
+.kop-vip-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 12px 36px;
+  animation: kopVipFadeIn 0.22s ease-out;
+}
+@keyframes kopVipFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.kop-vip-hero-card {
+  width: 100%;
+  max-width: 420px;
+  background: linear-gradient(180deg, rgba(34, 28, 19, 0.94), rgba(18, 14, 9, 0.98)) !important;
+  border: 1px solid rgba(253, 230, 138, 0.28) !important;
+  border-radius: 22px !important;
+  padding: 20px 16px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.22), 0 16px 38px rgba(0, 0, 0, 0.85) !important;
+  position: relative;
+  overflow: hidden;
+}
+.kop-vip-poster-wrap {
+  position: relative;
+  width: 118px;
+  height: 174px;
+  border-radius: 14px;
+  margin-bottom: 14px;
+  box-shadow: 0 0 32px rgba(251, 191, 36, 0.28), 0 10px 22px rgba(0, 0, 0, 0.8);
+  border: 1.5px solid rgba(252, 211, 77, 0.5);
+  overflow: hidden;
+  background: #14100a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.kop-vip-poster-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.kop-vip-poster-fallback {
+  font-size: 2.8rem;
+  color: #fbbf24;
+}
+.kop-vip-title {
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: #fde68a !important;
+  line-height: 1.25;
+  margin-bottom: 8px;
+}
+.kop-vip-badges {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.kop-vip-badge {
+  background: rgba(69, 26, 3, 0.75);
+  border: 1px solid rgba(252, 211, 77, 0.4);
+  color: #fde68a;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+.kop-vip-bar-bg {
+  width: 100%;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 99px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.kop-vip-bar-fill {
+  height: 100%;
+  width: 18%;
+  background: linear-gradient(90deg, #b45309, #fbbf24, #fef3c7);
+  border-radius: 99px;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.8);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.kop-vip-steps {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+.kop-vip-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(253, 230, 138, 0.12);
+  font-size: 0.80rem;
+  color: #a8a29e;
+  transition: all 0.25s ease;
+}
+.kop-vip-step.active {
+  background: rgba(69, 26, 3, 0.55);
+  border-color: rgba(252, 211, 77, 0.42);
+  color: #fffbeb;
+  font-weight: 700;
+}
+.kop-vip-step.done {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(253, 230, 138, 0.24);
+  color: #fde68a;
+}
+.kop-step-icon {
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-weight: 900;
+  font-size: 0.85rem;
+}
+.kop-step-spinner {
+  width: 15px;
+  height: 15px;
+  border: 2.2px solid rgba(251, 191, 36, 0.25);
+  border-top-color: #fbbf24;
+  border-radius: 50%;
+  animation: kopVipSpin 0.65s linear infinite;
+}
+@keyframes kopVipSpin {
+  to { transform: rotate(360deg); }
+}
+/* === FIN PANTALLA DE CARGA VIP === */
+
 </style>
 <link id="kop-google-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
 <script id="kop-logo-enhancer">
@@ -5324,7 +6402,7 @@ html, body, .container, main, #app {
     // 3. Ficha de la película (póster, año, Smart Play, Guardar, Actores) + Barra Magnet
     document.querySelectorAll('button, a').forEach(function(btn){
       var btxt = (btn.textContent || '').trim();
-      if (btxt.indexOf('Guardar') !== -1 || btxt.indexOf('Actores') !== -1 || btxt.indexOf('Pegar') !== -1 || btxt.indexOf('Atrás') !== -1 || btxt.indexOf('Catálogo') !== -1) {
+      if (btxt.indexOf('Guardar') !== -1 || btxt.indexOf('Actores') !== -1 || btxt.indexOf('Atrás') !== -1 || btxt.indexOf('Catálogo') !== -1) {
         btn.classList.add('kop-amber-btn');
       }
       if (btxt.indexOf('Smart Play') !== -1 || (btxt === 'Ver' && !btn.closest('.actions-row'))) {
@@ -5421,14 +6499,19 @@ html, body, .container, main, #app {
     setTimeout(unifyKopTheme, 350);
     setTimeout(unifyKopTheme, 1100);
   });
-  var obs = new MutationObserver(function(){ unifyKopTheme(); });
-  if (document.body) {
-    obs.observe(document.body, { childList: true, subtree: true });
-  } else {
-    document.addEventListener('DOMContentLoaded', function(){
-      obs.observe(document.body, { childList: true, subtree: true });
-    });
-  }
+  var kopThemeTimer = null;
+  var obs = new MutationObserver(function(){
+    if (kopThemeTimer) return;
+    kopThemeTimer = setTimeout(function(){
+      obs.disconnect();
+      try { unifyKopTheme(); } catch(e){}
+      kopThemeTimer = null;
+      if (document.body) obs.observe(document.body, { childList: true, subtree: false });
+    }, 350);
+  });
+  document.addEventListener('DOMContentLoaded', function(){
+    if (document.body) obs.observe(document.body, { childList: true, subtree: false });
+  });
 })();
 </script><link rel="stylesheet" href="/kop_series.css?v=1791929064">
 </head>
@@ -5942,14 +7025,14 @@ def api_gemini():
         act, q = d.get('action', ''), (d.get('q') or d.get('query') or '')
         msg = d.get('question') or d.get('message') or d.get('prompt') or d.get('text') or q or str(d)
         if isinstance(msg, list): msg = str(msg[-1])
-        h = {"Authorization": "Bearer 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", "Content-Type": "application/json"}
+        h = {"Authorization": f"Bearer {GROQ_API_KEY}", "Content-Type": "application/json"}
         if act == 'overview':
             sp = 'Responde SOLO JSON valido sin markdown: {"similar":[{"title":"...","year":"2020","match":95,"reason":"..."}],"details":{"duration":"...","director":"...","cast":"...","curiosity":"..."}} en espanol.'
             up = f"Analiza: {q} (4 similares)"
         else:
             sp = "Eres J.A.R.V.I.S. de The Kop Cinema. Responde en espanol breve e inteligente."
             up = f"Sobre '{q}': {msg}" if (q and msg != q) else str(msg)
-        r = SESSION.post("https://api.groq.com/openai/v1/chat/completions", headers=h, json={"model": "openai/gpt-oss-20b", "messages": [{"role": "system", "content": sp}, {"role": "user", "content": up}]}, timeout=15)
+        r = SESSION.post("https://api.groq.com/openai/v1/chat/completions", headers=h, json={"model": GROQ_MODEL, "messages": [{"role": "system", "content": sp}, {"role": "user", "content": up}]}, timeout=15)
         res = r.json()['choices'][0]['message']['content'] if r.status_code == 200 else f"Error ({r.status_code})"
         if act == 'overview':
             m = re.search(r'\{.*\}', res, re.S)
@@ -6079,8 +7162,11 @@ def home():
 
         imdb_id = meta.get('imdb_id', '')
         media_type = meta.get('media_type', 'movie')
+        ep_match0 = re.search(r's(\d+)e(\d+)', q, re.I)
+        s_num0 = int(ep_match0.group(1)) if ep_match0 else None
+        e_num0 = int(ep_match0.group(2)) if ep_match0 else None
 
-        fut_dmm = GLOBAL_EXECUTOR.submit(search_debrid_media_manager, imdb_id, target_en, media_type)
+        fut_dmm = GLOBAL_EXECUTOR.submit(search_debrid_media_manager, imdb_id, target_en, media_type, s_num0, e_num0)
         if media_type == 'tv':
             fut_subs = GLOBAL_EXECUTOR.submit(lambda: [])
             ep_m0 = re.search(r"s(\d+)e(\d+)", q, re.I)
@@ -6185,6 +7271,7 @@ def home():
                 }
             pending_search_id = search_id
         else:
+            if len(SEARCH_CACHE) > 80: SEARCH_CACHE.pop(next(iter(SEARCH_CACHE)), None)
             SEARCH_CACHE[cache_key] = {
                 'time': now,
                 'meta': meta,
@@ -6323,7 +7410,7 @@ def play():
     s = request.args.get('source', '')
     m = extract_magnet_from_detail(u, s)
     if m:
-        h_match = re.search(r'urn:btih:([a-zA-Z0-9]{40})', m, re.I)
+        h_match = re.search(r'urn:btih:([a-zA-Z0-9]{32,40})', m, re.I)
         h = h_match.group(1).lower() if h_match else ''
         if h and is_hash_or_magnet_infringing(h, m):
             return render_template_string(ERROR_BLOCKED_HTML)
@@ -6446,6 +7533,20 @@ def sub_dl():
         print(f"[Sub DL error] {e}")
     return redirect(full_url)
 
+def _cleanup_idle_node_streams():
+    now = time.time()
+    with STREAM_LOCK:
+        for sid, sess in list(STREAM_SESSIONS.items()):
+            proc = sess.get("process")
+            if not proc or proc.poll() is not None or (now - sess.get("started", now) > 7200):
+                if proc and proc.poll() is None:
+                    try:
+                        proc.kill()
+                        proc.wait(timeout=1)
+                    except Exception:
+                        pass
+                STREAM_SESSIONS.pop(sid, None)
+
 @app.route("/stream/start")
 def stream_start():
     magnet = request.args.get("magnet", "").strip()
@@ -6454,46 +7555,64 @@ def stream_start():
     script_path = get_node_script_path()
     if not os.path.exists(script_path):
         return jsonify({"error": "Falta server.js"}), 500
+    _cleanup_idle_node_streams()
+    host_ip = request.host.split(":")[0] if request.host else "127.0.0.1"
     with STREAM_LOCK:
         for sid, sess in list(STREAM_SESSIONS.items()):
             if sess.get("magnet") == magnet and sess["process"].poll() is None:
-                return jsonify({"session_id": sid, "url": sess["file_url"], "reused": True})
-            try: sess["process"].terminate()
-            except Exception: pass
+                u = re.sub(r"^http://[^:/]+:", f"http://{host_ip}:", sess["file_url"])
+                return jsonify({"session_id": sid, "url": u, "reused": True})
+            try:
+                sess["process"].kill()
+                sess["process"].wait(timeout=1)
+            except Exception:
+                pass
             STREAM_SESSIONS.pop(sid, None)
     port = _find_free_port()
     sid = "st_%d" % int(time.time() * 1000)
     try:
-        proc = subprocess.Popen(["node", script_path, magnet, str(port)],
+        proc = subprocess.Popen(
+            ["node", script_path, magnet, str(port)],
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
-            stdin=subprocess.DEVNULL, start_new_session=True, text=True, bufsize=1)
+            stdin=subprocess.DEVNULL, start_new_session=True, text=True, bufsize=1
+        )
     except Exception as e:
         return jsonify({"error": "Node error: " + str(e)}), 500
+
+    ready_box = []
+    def _reader():
+        try:
+            for ln in iter(proc.stdout.readline, ""):
+                ln = ln.strip()
+                if ln.startswith("READY "):
+                    ready_box.append(ln)
+                    break
+        except Exception:
+            pass
+    threading.Thread(target=_reader, daemon=True).start()
+
     file_url = ""
-    deadline = time.time() + 90
+    deadline = time.time() + 75
     while time.time() < deadline:
-        if proc.poll() is not None:
-            return jsonify({"error": "Streaming termino"}), 500
-        line = proc.stdout.readline()
-        if not line:
-            time.sleep(0.3)
-            continue
-        line = line.strip()
-        if line.startswith("READY "):
-            parts = line.split(" ", 2)
+        if ready_box:
+            parts = ready_box[0].split(" ", 2)
             if len(parts) >= 3:
-                file_url = "http://127.0.0.1:%s%s" % (parts[1].strip(), parts[2].strip())
-                break
+                file_url = "http://%s:%s%s" % (host_ip, parts[1].strip(), parts[2].strip())
+            break
+        if proc.poll() is not None:
+            return jsonify({"error": "Streaming P2P termino"}), 500
+        time.sleep(0.25)
+
     if not file_url:
-        try: proc.terminate()
-        except Exception: pass
-        return jsonify({"error": "Timeout"}), 504
-    # Test estricto omitido. VLC manejará la espera de peers.
+        try:
+            proc.kill()
+            proc.wait(timeout=1)
+        except Exception:
+            pass
+        return jsonify({"error": "Timeout buscando peers"}), 504
     with STREAM_LOCK:
         STREAM_SESSIONS[sid] = {"process": proc, "magnet": magnet, "started": time.time(), "file_url": file_url}
     return jsonify({"session_id": sid, "url": file_url})
-
-
 
 
 @app.route("/rd_stream")
@@ -6503,7 +7622,7 @@ def rd_stream():
     if not magnet and not hv:
         return jsonify({"error": "Falta magnet"}), 400
     tm = magnet if magnet else "magnet:?xt=urn:btih:" + hv
-    m = re.search(r"urn:btih:([a-zA-Z0-9]{40})", tm, re.I)
+    m = re.search(r"urn:btih:([a-zA-Z0-9]{32,40})", tm, re.I)
     if not m:
         return jsonify({"error": "Magnet invalido"}), 400
     h = m.group(1).lower()
@@ -6514,10 +7633,12 @@ def rd_stream():
         em = re.search(r"(s\d+e\d+)", tm, re.I)
         if em: ep = em.group(1).lower()
     rk = f"{h}_f{f_idx}" if f_idx >= 0 else (f"{h}_{ep}" if ep else h)
+    host_base = f"http://{request.host}" if request.host else "http://127.0.0.1:5000"
     if not list_only and rk in RD_STREAMS:
-        return jsonify({"url": "http://127.0.0.1:5000/rd_proxy/" + rk + ".mkv"})
-    if is_hash_or_magnet_infringing(h, "magnet:?xt=urn:btih:" + h):
-        return jsonify({"error": "Bloqueado por DMCA"}), 403
+        return jsonify({"url": f"{host_base}/rd_proxy/{rk}.mkv"})
+    with cache_lock:
+        if h in BLOCKED_HASHES:
+            return jsonify({"error": "Bloqueado por DMCA"}), 403
     tid = None
     try:
         tor = SESSION.get("https://api.real-debrid.com/rest/1.0/torrents",
@@ -6527,7 +7648,8 @@ def rd_stream():
                 if t.get("hash", "").lower() == h:
                     tid = t.get("id")
                     break
-    except: pass
+    except Exception:
+        pass
     if not tid:
         try:
             a = SESSION.post("https://api.real-debrid.com/rest/1.0/torrents/addMagnet",
@@ -6535,7 +7657,7 @@ def rd_stream():
                              data={"magnet": "magnet:?xt=urn:btih:" + h}, timeout=10)
             if a.status_code in (403, 451, 400):
                 err = a.text[:200]
-                if "infringing" in err.lower():
+                if "infringing" in err.lower() or '"error_code": 35' in err or '"error_code":35' in err:
                     with cache_lock: BLOCKED_HASHES.add(h)
                     save_cache()
                     return jsonify({"error": "Bloqueado por DMCA"}), 403
@@ -6545,13 +7667,14 @@ def rd_stream():
             tid = a.json().get("id")
             if not tid:
                 return jsonify({"error": "RD sin ID"}), 500
+            with cache_lock: SAFE_HASHES.add(h)
             SESSION.post("https://api.real-debrid.com/rest/1.0/torrents/selectFiles/" + str(tid),
                          headers={"Authorization": "Bearer " + REAL_DEBRID_API_KEY},
                          data={"files": "all"}, timeout=10)
         except Exception as e:
             return jsonify({"error": "RD error: " + str(e)}), 500
     fu = ""
-    deadline = time.time() + 30
+    deadline = time.time() + 28
     while time.time() < deadline:
         try:
             ir = SESSION.get("https://api.real-debrid.com/rest/1.0/torrents/info/" + str(tid),
@@ -6572,13 +7695,14 @@ def rd_stream():
                         break
                 elif st in ("magnet_error", "error", "virus", "dead"):
                     return jsonify({"error": "RD estado: " + st}), 500
-        except: pass
+        except Exception:
+            pass
         time.sleep(0.8)
     if not fu:
-        return jsonify({"error": "RD tardo demasiado"}), 504
+        return jsonify({"error": "RD no disponible en cache"}), 504
     if len(RD_STREAMS) > 100: RD_STREAMS.pop(next(iter(RD_STREAMS)), None)
     RD_STREAMS[rk] = {"url": fu, "started": time.time()}
-    return jsonify({"url": "http://127.0.0.1:5000/rd_proxy/" + rk + ".mkv"})
+    return jsonify({"url": f"{host_base}/rd_proxy/{rk}.mkv"})
 
 
 @app.route("/rd_proxy/<path:filename>")
@@ -6586,7 +7710,7 @@ def rd_proxy(filename):
     low = filename.lower()
     if low.endswith((".srt", ".ass", ".vtt", ".ssa")):
         return "Subtitle no soportado", 404
-    m = re.search(r"([a-f0-9]{40})", low)
+    m = re.search(r"([a-z0-9]{32,40})", low)
     if not m:
         return "Hash invalido", 404
     h = m.group(1)
@@ -6647,33 +7771,18 @@ def tv_probe():
     return jsonify({"duration": round(dur), "audios": max(1, len(tracks)), "tracks": tracks})
 
 TV_AUD_PROC = [None]
-DIAG_LOG_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kop_diag.jsonl")
+DIAG_LOG_LOCK = threading.Lock()
+DIAG_LOG_MEM = []
 LAST_FFMPEG_INFO = {"remux_cmd": "", "remux_err": "", "audio_cmd": "", "audio_err": "", "ts": 0}
 
 def _kop_log_event(ev_type, data=None):
-    now = time.time()
-    cutoff = now - 43200  # 12 horas exactas
-    entry = {"ts": now, "time": time.strftime("%Y-%m-%d %H:%M:%S"), "type": ev_type, "data": data or {}}
-    lines = []
-    if os.path.exists(DIAG_LOG_FILE):
-        try:
-            with open(DIAG_LOG_FILE, "r", encoding="utf-8") as f:
-                for ln in f:
-                    try:
-                        obj = json.loads(ln)
-                        if obj.get("ts", 0) >= cutoff:
-                            lines.append(ln.strip())
-                    except Exception:
-                        pass
-        except Exception:
-            pass
-    lines.append(json.dumps(entry, ensure_ascii=False))
-    lines = lines[-400:]
-    try:
-        with open(DIAG_LOG_FILE, "w", encoding="utf-8") as f:
-            f.write("\n".join(lines) + "\n")
-    except Exception:
-        pass
+    if ev_type == "click":
+        return
+    entry = {"ts": time.time(), "time": time.strftime("%Y-%m-%d %H:%M:%S"), "type": ev_type, "data": data or {}}
+    with DIAG_LOG_LOCK:
+        DIAG_LOG_MEM.append(entry)
+        if len(DIAG_LOG_MEM) > 200:
+            del DIAG_LOG_MEM[:-200]
 
 @app.route("/api/kop/log", methods=["POST"])
 def api_kop_log():
@@ -6701,34 +7810,32 @@ def tv_audio():
         except Exception:
             pass
     cmd = [
-        "ffmpeg", "-hide_banner", "-loglevel", "warning",
+        "ffmpeg", "-hide_banner", "-loglevel", "error",
         "-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "4",
         "-analyzeduration", "15M", "-probesize", "15M"
     ]
     if ss > 0:
         cmd += ["-ss", f"{ss:.3f}"]
     cmd += [
-        "-i", u,
-        "-vn", "-map", f"0:a:{a_idx}",
+        "-i", u, "-vn", "-map", f"0:a:{a_idx}",
         "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k",
         "-f", "adts", "pipe:1"
     ]
-    LAST_FFMPEG_INFO["audio_cmd"] = " ".join(cmd[:14]) + f" [ss={ss:.2f}, a={a_idx}]"
-    LAST_FFMPEG_INFO["ts"] = time.time()
-    _kop_log_event("backend_tv_audio", {"ss": round(ss, 2), "audio_track": a_idx})
     try:
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=65536)
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=65536)
         TV_AUD_PROC[0] = proc
         first_chunk = proc.stdout.read(16384)
         if not first_chunk and a_idx > 0:
-            try: proc.kill()
-            except Exception: pass
+            try:
+                proc.kill()
+                proc.wait(timeout=1)
+            except Exception:
+                pass
             cmd[cmd.index(f"0:a:{a_idx}")] = "0:a:0"
-            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=65536)
+            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=65536)
             TV_AUD_PROC[0] = proc
             first_chunk = proc.stdout.read(16384)
     except Exception as ex:
-        _kop_log_event("backend_error", {"where": "tv_audio", "err": str(ex)})
         return "Err: " + str(ex), 500
     def gen():
         try:
@@ -6740,10 +7847,8 @@ def tv_audio():
                 yield c
         finally:
             try:
-                err_out = proc.stderr.read().decode("utf-8", errors="replace")[-300:] if proc.stderr else ""
-                if err_out.strip():
-                    LAST_FFMPEG_INFO["audio_err"] = err_out.strip()
                 proc.kill()
+                proc.wait(timeout=1)
             except Exception:
                 pass
     return Response(gen(), mimetype="audio/aac", headers={"Cache-Control": "no-store"}, direct_passthrough=True)
@@ -6768,7 +7873,7 @@ def tv_remux():
         except Exception:
             pass
     cmd = [
-        "ffmpeg", "-hide_banner", "-loglevel", "warning",
+        "ffmpeg", "-hide_banner", "-loglevel", "error",
         "-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_at_eof", "1", "-reconnect_delay_max", "4",
         "-analyzeduration", "20M", "-probesize", "20M",
         "-fflags", "+genpts+discardcorrupt"
@@ -6776,33 +7881,26 @@ def tv_remux():
     if ss > 0:
         cmd += ["-noaccurate_seek", "-ss", f"{ss:.2f}"]
     cmd += [
-        "-i", u,
-        "-map", "0:v:0",
-        "-map", f"0:a:{a_idx}",
-        "-c:v", "copy",
-        "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k",
-        "-avoid_negative_ts", "make_zero",
-        "-max_muxing_queue_size", "4096",
-        "-f", "mp4",
-        "-movflags", "frag_keyframe+empty_moov+default_base_moof",
-        "pipe:1"
+        "-i", u, "-map", "0:v:0", "-map", f"0:a:{a_idx}",
+        "-c:v", "copy", "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k",
+        "-avoid_negative_ts", "make_zero", "-max_muxing_queue_size", "4096",
+        "-f", "mp4", "-movflags", "frag_keyframe+empty_moov+default_base_moof", "pipe:1"
     ]
-    LAST_FFMPEG_INFO["remux_cmd"] = " ".join(cmd[:16]) + f" [ss={ss:.2f}, a={a_idx}]"
-    LAST_FFMPEG_INFO["ts"] = time.time()
-    _kop_log_event("backend_tv_remux", {"ss": round(ss, 2), "audio_track": a_idx})
     try:
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=131072)
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=131072)
         TV_FF_PROC[0] = proc
         first_chunk = proc.stdout.read(65536)
         if not first_chunk and a_idx > 0:
-            try: proc.kill()
-            except Exception: pass
+            try:
+                proc.kill()
+                proc.wait(timeout=1)
+            except Exception:
+                pass
             cmd[cmd.index(f"0:a:{a_idx}")] = "0:a:0"
-            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=131072)
+            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=131072)
             TV_FF_PROC[0] = proc
             first_chunk = proc.stdout.read(65536)
     except Exception as ex:
-        _kop_log_event("backend_error", {"where": "tv_remux", "err": str(ex)})
         return "FFmpeg err: " + str(ex), 500
     def gen():
         try:
@@ -6814,11 +7912,8 @@ def tv_remux():
                 yield c
         finally:
             try:
-                err_out = proc.stderr.read().decode("utf-8", errors="replace")[-300:] if proc.stderr else ""
-                if err_out.strip():
-                    LAST_FFMPEG_INFO["remux_err"] = err_out.strip()
-                    _kop_log_event("ffmpeg_stderr", {"err": err_out.strip()})
                 proc.kill()
+                proc.wait(timeout=1)
             except Exception:
                 pass
     return Response(gen(), mimetype="video/mp4", headers={"Cache-Control": "no-store"}, direct_passthrough=True)
@@ -6979,7 +8074,7 @@ def kop_series_js():
                 card.onclick = () => {
                     document.querySelectorAll('.season-card').forEach(c => c.classList.remove('active'));
                     card.classList.add('active');
-                    renderEpisodes(eps, sNum, seriesName);
+                    renderEpisodes(eps, sNum, seriesName, imdbId);
                 };
                 sc.appendChild(card);
                 if (!first) first = card;
@@ -7001,7 +8096,7 @@ def kop_series_js():
             const lastEp = localStorage.getItem("kop_last_s_" + imdbId); const targetS = (lastEp && document.querySelector(`.season-card[data-s="${lastEp}"]`)) || first; if (targetS) targetS.click();
         }
 
-        function renderEpisodes(eps, sNum, seriesName) {
+        function renderEpisodes(eps, sNum, seriesName, imdbId) {
             const ec = document.getElementById('episodes-carousel');
             const etitle = document.getElementById('episodes-title');
             if (!ec || !etitle) return;
@@ -7010,9 +8105,9 @@ def kop_series_js():
                 const card = document.createElement('div');
                 card.className = 'episode-card';
                 const epCode = `S${String(sNum).padStart(2, '0')}E${String(ep.episode).padStart(2, '0')}`; const wKey = seriesName.toLowerCase() + '_' + epCode; const isW = (JSON.parse(localStorage.getItem('kop_watched_eps')||'[]')).includes(wKey);
-                const thumb = ep.thumbnail || `https://via.placeholder.com/230x125/111827/ffffff?text=${epCode}`;
+                const thumb = ep.thumbnail || `https://placehold.co/230x125/111827/ffffff?text=${epCode}`;
                 card.innerHTML = `<div style="position:relative"><img src="${thumb}"><div class="ep-badge">${epCode}${isW ? " <span style='color:#34d399'>✓ Visto</span>" : ""}</div></div><div class="ep-info"><div class="ep-title">${ep.title || 'Episodio ' + ep.episode}</div><div class="ep-desc">${ep.overview || ''}</div></div>`;
-                card.onclick = () => { document.querySelectorAll(".episode-card").forEach(c => c.style.borderColor = "#1f2937"); card.style.borderColor = "#10b981"; try { localStorage.setItem("kop_last_s_" + (match?.imdb_id||""), sNum); let wl = JSON.parse(localStorage.getItem("kop_watched_eps")||"[]"); if (!wl.includes(wKey)) { wl.push(wKey); localStorage.setItem("kop_watched_eps", JSON.stringify(wl.slice(-400))); } const bd = card.querySelector(".ep-badge"); if (bd && !bd.innerHTML.includes("Visto")) bd.innerHTML += " <span style='color:#34d399'>✓ Visto</span>"; } catch(e){} if (window.kopSaveContinue) window.kopSaveContinue(epCode); const tUrl = `/?q=${encodeURIComponent(seriesName + " " + epCode)}`; history.replaceState(null, "", tUrl); const dSec = document.getElementById("section-dmm"); if (dSec) dSec.style.opacity = "0.4"; fetch(tUrl).then(r => r.text()).then(html => { const doc = new DOMParser().parseFromString(html, "text/html"); [".tabs-nav", "#section-dmm", "#section-direct", "#section-nyaa"].forEach(sel => { const a = document.querySelector(sel), b = doc.querySelector(sel); if (a && b) a.innerHTML = b.innerHTML; }); if (dSec) dSec.style.opacity = "1"; if (window.initPlayBtns) window.initPlayBtns(); const dCnt = parseInt(document.querySelector("#tab-btn-dmm .tab-count")?.textContent||"0"), dirCnt = parseInt(document.getElementById("direct-tab-count")?.textContent||"0"); if (dCnt > 0) switchSectionTab("dmm"); else if (dirCnt > 0) switchSectionTab("direct"); }).catch(() => location.href = tUrl); };
+                card.onclick = () => { document.querySelectorAll(".episode-card").forEach(c => c.style.borderColor = "#1f2937"); card.style.borderColor = "#10b981"; try { localStorage.setItem("kop_last_s_" + (imdbId||""), sNum); let wl = JSON.parse(localStorage.getItem("kop_watched_eps")||"[]"); if (!wl.includes(wKey)) { wl.push(wKey); localStorage.setItem("kop_watched_eps", JSON.stringify(wl.slice(-400))); } const bd = card.querySelector(".ep-badge"); if (bd && !bd.innerHTML.includes("Visto")) bd.innerHTML += " <span style='color:#34d399'>✓ Visto</span>"; } catch(e){} if (window.kopSaveContinue) window.kopSaveContinue(epCode); const tUrl = `/?q=${encodeURIComponent(seriesName + " " + epCode)}`; history.replaceState(null, "", tUrl); const dSec = document.getElementById("section-dmm"); if (dSec) dSec.style.opacity = "0.4"; fetch(tUrl).then(r => r.text()).then(html => { const doc = new DOMParser().parseFromString(html, "text/html"); [".tabs-nav", "#section-dmm", "#section-direct", "#section-nyaa"].forEach(sel => { const a = document.querySelector(sel), b = doc.querySelector(sel); if (a && b) a.innerHTML = b.innerHTML; }); if (dSec) dSec.style.opacity = "1"; const gTitle = document.getElementById("gemini-current-title"); if (gTitle) gTitle.textContent = seriesName + " " + epCode; const sInp = document.getElementById("search-inp"); if (sInp) sInp.value = seriesName + " " + epCode; const gTitle = document.getElementById("gemini-current-title"); if (gTitle) gTitle.textContent = seriesName + " " + epCode; const sInp = document.getElementById("search-inp"); if (sInp) sInp.value = seriesName + " " + epCode; if (window.initPlayBtns) window.initPlayBtns(); const mPoll = html.match(/delayed_results\?id=(s_\d+)/); if (mPoll && mPoll[1]) { let att = 0; const tm = setInterval(() => { att++; fetch("/api/delayed_results?id=" + mPoll[1]).then(r=>r.json()).then(d=>{ if (d.html && d.html.trim()) { const lst = document.getElementById("direct-cards-list"); const nm = document.getElementById("no-direct-msg"); if (nm) nm.remove(); if (lst) { lst.insertAdjacentHTML("beforeend", d.html); if (window.initPlayBtns) window.initPlayBtns(); } const tb = document.getElementById("direct-tab-count"); if (tb) tb.textContent = d.total_count; } if (d.done || att >= 12) { clearInterval(tm); const bp = document.getElementById("bg-poll-indicator"); if (bp) bp.remove(); } }).catch(()=>clearInterval(tm)); }, 1600); } const mPoll = html.match(/delayed_results\?id=(s_\d+)/); if (mPoll && mPoll[1]) { let att = 0; const tm = setInterval(() => { att++; fetch("/api/delayed_results?id=" + mPoll[1]).then(r=>r.json()).then(d=>{ if (d.html && d.html.trim()) { const lst = document.getElementById("direct-cards-list"); const nm = document.getElementById("no-direct-msg"); if (nm) nm.remove(); if (lst) { lst.insertAdjacentHTML("beforeend", d.html); const gTitle = document.getElementById("gemini-current-title"); if (gTitle) gTitle.textContent = seriesName + " " + epCode; const sInp = document.getElementById("search-inp"); if (sInp) sInp.value = seriesName + " " + epCode; if (window.initPlayBtns) window.initPlayBtns(); const mPoll = html.match(/delayed_results\?id=(s_\d+)/); if (mPoll && mPoll[1]) { let att = 0; const tm = setInterval(() => { att++; fetch("/api/delayed_results?id=" + mPoll[1]).then(r=>r.json()).then(d=>{ if (d.html && d.html.trim()) { const lst = document.getElementById("direct-cards-list"); const nm = document.getElementById("no-direct-msg"); if (nm) nm.remove(); if (lst) { lst.insertAdjacentHTML("beforeend", d.html); if (window.initPlayBtns) window.initPlayBtns(); } const tb = document.getElementById("direct-tab-count"); if (tb) tb.textContent = d.total_count; } if (d.done || att >= 12) { clearInterval(tm); const bp = document.getElementById("bg-poll-indicator"); if (bp) bp.remove(); } }).catch(()=>clearInterval(tm)); }, 1600); } } const tb = document.getElementById("direct-tab-count"); if (tb) tb.textContent = d.total_count; } if (d.done || att >= 12) { clearInterval(tm); const bp = document.getElementById("bg-poll-indicator"); if (bp) bp.remove(); } }).catch(()=>clearInterval(tm)); }, 1600); } const dCnt = parseInt(document.querySelector("#tab-btn-dmm .tab-count")?.textContent||"0"), dirCnt = parseInt(document.getElementById("direct-tab-count")?.textContent||"0"); if (dCnt > 0) switchSectionTab("dmm"); else if (dirCnt > 0) switchSectionTab("direct"); }).catch(() => location.href = tUrl); };
                 ec.appendChild(card);
             });
         }
