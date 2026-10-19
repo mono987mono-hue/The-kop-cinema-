@@ -858,6 +858,315 @@ button[onclick*="pasteAndOpenPortalMagnet"]:active {
 }
 /* === FIN FONDO PAGINA PRINCIPAL === */
 
+
+/* === ESTETICA IMPERIAL GOLD PARA EL MENU DE REPRODUCTORES === */
+#stream-modal {
+  background: rgba(6, 5, 3, 0.76) !important;
+  backdrop-filter: blur(18px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+}
+#stream-modal > div {
+  background: linear-gradient(180deg, rgba(32, 25, 16, 0.96) 0%, rgba(15, 12, 8, 0.99) 100%) !important;
+  border: 1.5px solid rgba(252, 211, 77, 0.38) !important;
+  border-radius: 24px !important;
+  padding: 22px 20px !important;
+  box-shadow: inset 0 1px 1px rgba(254, 243, 199, 0.25), 0 24px 60px rgba(0, 0, 0, 0.92) !important;
+}
+#stream-modal h3 {
+  color: #fde68a !important;
+  font-size: 1.18rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.02em !important;
+  margin: 0 0 12px 0 !important;
+}
+#stream-modal-movie {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(253, 230, 138, 0.18) !important;
+  border-radius: 13px !important;
+  padding: 10px 12px !important;
+  color: #f5f5f4 !important;
+  font-size: 0.83rem !important;
+  line-height: 1.4 !important;
+  margin: 0 0 10px 0 !important;
+}
+#stream-modal-status {
+  min-height: 0 !important;
+  margin: 0 0 10px 0 !important;
+  font-weight: 600 !important;
+  text-align: center !important;
+}
+#stream-modal-status:empty {
+  display: none !important;
+}
+
+/* Botones VLC, Just, MX + Estrellas de Favorito */
+#stream-modal button[onclick*="startStreamAndOpen('vlc')"],
+#stream-modal button[onclick*="startStreamAndOpen('just')"],
+#stream-modal button[onclick*="startStreamAndOpen('mx')"] {
+  background: linear-gradient(180deg, rgba(82, 40, 9, 0.85) 0%, rgba(46, 20, 4, 0.95) 100%) !important;
+  border: 1px solid rgba(252, 211, 77, 0.48) !important;
+  border-radius: 12px 0 0 12px !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  font-weight: 800 !important;
+  font-size: 0.86rem !important;
+  box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.24), 0 4px 10px rgba(0, 0, 0, 0.5) !important;
+  transition: transform 0.12s ease, background 0.15s ease !important;
+}
+#stream-modal #fav-p-vlc,
+#stream-modal #fav-p-just,
+#stream-modal #fav-p-mx {
+  background: rgba(28, 16, 6, 0.95) !important;
+  border: 1px solid rgba(252, 211, 77, 0.48) !important;
+  border-left: none !important;
+  border-radius: 0 12px 12px 0 !important;
+  box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.14), 0 4px 10px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* Selector de archivos RD dentro del modal */
+#rd-files-btn {
+  background: rgba(69, 26, 3, 0.65) !important;
+  border: 1px solid rgba(252, 211, 77, 0.40) !important;
+  color: #fde68a !important;
+  border-radius: 11px !important;
+  padding: 9px 12px !important;
+  margin-top: 10px !important;
+}
+#rd-files-box {
+  background: rgba(14, 11, 7, 0.95) !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 12px !important;
+}
+.rdf-it {
+  background: rgba(34, 28, 19, 0.9) !important;
+  border: 1px solid rgba(253, 230, 138, 0.14) !important;
+  color: #f5f5f4 !important;
+  border-radius: 8px !important;
+}
+
+/* Boton Reproductor Integrado (Web / Audio Dual) en Oro Imperial */
+#stream-modal button[onclick*="startStreamAndOpen('web')"] {
+  margin-top: 12px !important;
+  padding: 12px 14px !important;
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.92) 0%, rgba(202, 138, 4, 0.88) 50%, rgba(146, 64, 14, 0.94) 100%) !important;
+  border: 1.5px solid rgba(254, 243, 199, 0.60) !important;
+  border-radius: 13px !important;
+  color: #fffbeb !important;
+  -webkit-text-fill-color: #fffbeb !important;
+  font-weight: 800 !important;
+  font-size: 0.86rem !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 6px 18px rgba(180, 83, 9, 0.35) !important;
+}
+
+/* Boton Cerrar */
+#stream-modal button[onclick*="closeStreamModal"] {
+  margin-top: 10px !important;
+  padding: 10px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 12px !important;
+  color: #e7e5e4 !important;
+  -webkit-text-fill-color: #e7e5e4 !important;
+  font-weight: 700 !important;
+}
+
+/* Controles del Reproductor Web Integrado (#kop-tv-modal) en Imperial Gold */
+.wp-top, .wp-controls {
+  background: rgba(14, 11, 7, 0.96) !important;
+  border-color: rgba(253, 230, 138, 0.20) !important;
+}
+.wp-title {
+  color: #fde68a !important;
+}
+.wp-btn {
+  background: linear-gradient(180deg, rgba(56, 30, 9, 0.85), rgba(30, 16, 5, 0.95)) !important;
+  border: 1px solid rgba(252, 211, 77, 0.40) !important;
+  color: #fde68a !important;
+  border-radius: 10px !important;
+}
+#kop-tv-slider {
+  accent-color: #fbbf24 !important;
+}
+#kop-tv-cur-lbl {
+  color: #fbbf24 !important;
+}
+/* === FIN ESTETICA MENU DE REPRODUCTORES === */
+
+
+/* === CAMINO 1: FORMATO DE PANTALLA, MINI-REPRODUCTOR Y SUBTITULOS PRO === */
+#kop-sub-overlay {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: 9%;
+  text-align: center;
+  pointer-events: none;
+  z-index: 25;
+  font-family: 'Plus Jakarta Sans', 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: 1.15rem;
+  line-height: 1.35;
+  color: #fde047;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.95), 0 0 8px rgba(0,0,0,0.9), -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+}
+#kop-sub-overlay span {
+  background: rgba(8, 7, 5, 0.65);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+#kop-sub-tools {
+  display: none;
+  gap: 5px;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 6px 8px;
+  background: rgba(24, 19, 12, 0.94);
+  border: 1px solid rgba(253, 230, 138, 0.25);
+  border-radius: 10px;
+}
+#kop-sub-tools.open {
+  display: flex;
+}
+#kop-tv-modal.kop-mini-mode {
+  inset: auto 12px 16px auto !important;
+  width: 245px !important;
+  height: 142px !important;
+  border-radius: 16px !important;
+  border: 1.5px solid rgba(252, 211, 77, 0.65) !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.92), 0 0 18px rgba(180, 83, 9, 0.35) !important;
+  overflow: hidden !important;
+  background: #000 !important;
+  backdrop-filter: none !important;
+}
+#kop-tv-modal.kop-mini-mode .wp-top,
+#kop-tv-modal.kop-mini-mode .wp-controls {
+  display: none !important;
+}
+#kop-tv-modal.kop-mini-mode #kop-sub-overlay {
+  font-size: 0.68rem !important;
+  bottom: 6% !important;
+}
+#kop-mini-bar {
+  display: none;
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  left: 6px;
+  z-index: 35;
+  justify-content: space-between;
+  pointer-events: none;
+}
+#kop-tv-modal.kop-mini-mode #kop-mini-bar {
+  display: flex;
+}
+.kop-mini-btn {
+  pointer-events: auto;
+  background: rgba(14, 11, 7, 0.85);
+  border: 1px solid rgba(252, 211, 77, 0.55);
+  color: #fde68a;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+#kop-tv-modal .wp-top, #kop-tv-modal .wp-controls {
+  transition: opacity 0.28s ease !important;
+}
+#kop-tv-modal.kop-fs-idle .wp-top,
+#kop-tv-modal.kop-fs-idle .wp-controls {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+/* === FIN CAMINO 1 CSS === */
+
+
+/* === PANTALLA COMPLETA REAL CON CONTROLES FLOTANTES Y SUBTITULOS VISIBLES === */
+#kop-tv-modal:not(.kop-mini-mode) {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  background: #000 !important;
+  overflow: hidden !important;
+  display: none;
+}
+#kop-tv-modal:not(.kop-mini-mode) .wp-video-wrap {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  background: #000 !important;
+  z-index: 1 !important;
+}
+#kop-tv-modal:not(.kop-mini-mode) .wp-video {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  max-width: 100% !important;
+  object-fit: contain;
+  background: #000 !important;
+}
+#kop-tv-modal:not(.kop-mini-mode) .wp-top {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 30 !important;
+  background: linear-gradient(180deg, rgba(10, 8, 5, 0.92) 0%, rgba(10, 8, 5, 0.55) 75%, transparent 100%) !important;
+  border-bottom: none !important;
+  padding: 12px 16px 20px 16px !important;
+  transition: opacity 0.25s ease, transform 0.25s ease !important;
+}
+#kop-tv-modal:not(.kop-mini-mode) .wp-controls {
+  position: absolute !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 30 !important;
+  background: linear-gradient(0deg, rgba(10, 8, 5, 0.95) 0%, rgba(10, 8, 5, 0.78) 75%, transparent 100%) !important;
+  border-top: none !important;
+  padding: 18px 14px 14px 14px !important;
+  transition: opacity 0.25s ease, transform 0.25s ease !important;
+}
+#kop-tv-modal:not(.kop-mini-mode) #kop-sub-overlay {
+  position: absolute !important;
+  left: 5% !important;
+  right: 5% !important;
+  bottom: 22% !important;
+  z-index: 20 !important;
+  pointer-events: none !important;
+  transition: bottom 0.25s ease !important;
+}
+/* Cuando los controles se ocultan automaticamente, los subtitulos bajan a su posicion de cine */
+#kop-tv-modal.kop-fs-idle:not(.kop-mini-mode) .wp-top {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translateY(-100%) !important;
+}
+#kop-tv-modal.kop-fs-idle:not(.kop-mini-mode) .wp-controls {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translateY(100%) !important;
+}
+#kop-tv-modal.kop-fs-idle:not(.kop-mini-mode) #kop-sub-overlay {
+  bottom: 7% !important;
+}
+/* === FIN PANTALLA COMPLETA REAL === */
+
+
+#kop-tv-modal:fullscreen,
+#kop-tv-modal:-webkit-full-screen {
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: 100vw !important;
+  max-height: 100vh !important;
+  inset: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: #000 !important;
+}
+
 </style>
 <link id="kop-google-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
 <script id="kop-logo-enhancer">
@@ -1269,11 +1578,20 @@ def _fetch_tmdb_metadata_uncached(q_lower):
                 meta['poster_url'] = f"https://image.tmdb.org/t/p/w500{p}" if p else ''
                 
                 if tmdb_id:
-                    detail_url = f"https://api.themoviedb.org/3/{media_type}/{tmdb_id}?api_key={TMDB_API_KEY}&language=es-MX&append_to_response=credits,external_ids,videos&include_video_language=es,en,null"
+                    detail_url = f"https://api.themoviedb.org/3/{media_type}/{tmdb_id}?api_key={TMDB_API_KEY}&language=es-MX&append_to_response=credits,external_ids,videos,translations&include_video_language=es,en,null"
                     d_resp = SESSION.get(detail_url, headers=HEADERS, timeout=4.5)
                     if d_resp.status_code == 200:
                         dj = d_resp.json()
                         meta["imdb_id"] = dj.get("imdb_id") or dj.get("external_ids", {}).get("imdb_id", "")
+                        if not re.search(r"[a-zA-Z]{2,}", meta.get("title_orig", "")):
+                            for tr in dj.get("translations", {}).get("translations", []):
+                                if tr.get("iso_639_1") == "en":
+                                    en_t = tr.get("data", {}).get("title") or tr.get("data", {}).get("name")
+                                    if en_t and re.search(r"[a-zA-Z]{2,}", en_t):
+                                        meta["title_orig"] = en_t
+                                        break
+                            if not re.search(r"[a-zA-Z]{2,}", meta.get("title_orig", "")):
+                                meta["title_orig"] = meta.get("title_latino") or q_lower
                         meta["cast"], meta["saga"] = _extract_tmdb_extra(dj)
                         vids = [v for v in dj.get("videos", {}).get("results", []) if v.get("site") == "YouTube" and v.get("key")]
                         vids.sort(key=lambda v: (0 if v.get("iso_639_1") == "es" else 1, 0 if v.get("type") == "Trailer" else 1))
@@ -1317,10 +1635,11 @@ def extract_magnet_from_detail(url, source):
 
 def fetch_yts_subtitles(imdb_id, movie_title="", media_type="movie", season=None, episode=None):
     subtitles = []
+    seen_links = set()
     if not imdb_id and movie_title:
         try:
             s_url = f"https://yts-subs.com/search/{urllib.parse.quote(movie_title)}"
-            s_res = scraper.get(s_url, headers={'User-Agent': HEADERS['User-Agent']}, timeout=3.5)
+            s_res = scraper.get(s_url, headers={'User-Agent': HEADERS['User-Agent']}, timeout=3.0)
             if s_res.status_code == 200:
                 m = re.search(r'/movie-imdb/(tt\d+)', s_res.text)
                 if m: imdb_id = m.group(1)
@@ -1330,7 +1649,34 @@ def fetch_yts_subtitles(imdb_id, movie_title="", media_type="movie", season=None
     if not imdb_id:
         return subtitles
 
-    # Fuente 1: OpenSubtitles v3 Stremio API (Ultrarrápido, soporta Películas y Series)
+    # 1. YTS-Subs / YifySubtitles primero en películas (tienen el nombre exacto del release BluRay/WEBRip)
+    if media_type != "tv":
+        for base_domain in ("https://yts-subs.com", "https://yifysubtitles.ch"):
+            try:
+                url = f"{base_domain}/movie-imdb/{imdb_id}"
+                resp = scraper.get(url, headers={'User-Agent': HEADERS['User-Agent']}, timeout=3.0)
+                if resp.status_code == 200:
+                    rows = re.findall(r'<tr[^>]*>.*?</tr>', resp.text, re.DOTALL)
+                    for r in rows:
+                        if 'Spanish' in r or 'spanish' in r:
+                            tds = re.findall(r'<td[^>]*>(.*?)</td>', r, re.DOTALL)
+                            if len(tds) >= 4:
+                                sub_text = re.sub(r'<[^>]+>', '', tds[2]).strip().replace('subtitle', '').strip()
+                                uploader = re.sub(r'<[^>]+>', '', tds[3]).strip()
+                                lk = re.search(r'href=[\'"](/subtitles/[^\'"]+)[\'"]', tds[2])
+                                if lk and lk.group(1) not in seen_links:
+                                    seen_links.add(lk.group(1))
+                                    subtitles.append({
+                                        'version': f"🎬 {sub_text}" if sub_text else '🎬 Versión WEB-DL / BluRay (YTS)',
+                                        'uploader': f"YIFY · {uploader}" if uploader else 'YIFY Subs',
+                                        'link': lk.group(1)
+                                    })
+                    if subtitles:
+                        break
+            except Exception:
+                continue
+
+    # 2. OpenSubtitles v3 Stremio API (Películas y Series, distingue Latino vs Español)
     try:
         if media_type == "tv":
             s_n = int(season) if season else 1
@@ -1341,50 +1687,34 @@ def fetch_yts_subtitles(imdb_id, movie_title="", media_type="movie", season=None
         os_resp = SESSION.get(os_url, headers=HEADERS, timeout=3.2)
         if os_resp.status_code == 200:
             os_subs = os_resp.json().get("subtitles", [])
-            es_count = 0
+            lat_list, es_list = [], []
             for sb in os_subs:
                 lg = str(sb.get("lang", "")).lower()
                 s_link = sb.get("url", "")
-                if s_link and (lg in ("spa", "es", "spn", "spl") or "span" in lg):
-                    es_count += 1
-                    lbl_lang = "Latino / ES" if lg in ("spn", "spl") else "Español"
-                    subtitles.append({
-                        'version': f"Subtítulo {lbl_lang} (Sincronizado #{es_count})",
-                        'uploader': 'Yify / OpenSub',
-                        'link': s_link
-                    })
-                    if es_count >= 10:
-                        break
+                if not s_link or s_link in seen_links:
+                    continue
+                if lg in ("spn", "spl") or "lat" in lg:
+                    seen_links.add(s_link)
+                    lat_list.append(s_link)
+                elif lg in ("spa", "es") or "span" in lg:
+                    seen_links.add(s_link)
+                    es_list.append(s_link)
+            for idx, lk in enumerate(lat_list[:6], 1):
+                subtitles.append({
+                    'version': f"🇲🇽 Español Latino — Opción #{idx} (UTF-8)",
+                    'uploader': 'OpenSubtitles ES-LAT',
+                    'link': lk
+                })
+            for idx, lk in enumerate(es_list[:8], 1):
+                subtitles.append({
+                    'version': f"🇪🇸 Español — Opción #{idx} (UTF-8)",
+                    'uploader': 'OpenSubtitles ES',
+                    'link': lk
+                })
     except Exception as e:
         print(f"[OpenSubs v3 Error] {e}")
 
-    # Fuente 2: YTS-Subs / YifySubtitles (con Cloudscraper)
-    if media_type != "tv" and len(subtitles) < 12:
-        for base_domain in ("https://yts-subs.com", "https://yifysubtitles.ch"):
-            try:
-                url = f"{base_domain}/movie-imdb/{imdb_id}"
-                resp = scraper.get(url, headers={'User-Agent': HEADERS['User-Agent']}, timeout=3.5)
-                if resp.status_code == 200:
-                    rows = re.findall(r'<tr[^>]*>.*?</tr>', resp.text, re.DOTALL)
-                    for r in rows:
-                        if 'Spanish' in r or 'spanish' in r:
-                            tds = re.findall(r'<td[^>]*>(.*?)</td>', r, re.DOTALL)
-                            if len(tds) >= 4:
-                                sub_text = re.sub(r'<[^>]+>', '', tds[2]).strip().replace('subtitle', '').strip()
-                                uploader = re.sub(r'<[^>]+>', '', tds[3]).strip()
-                                lk = re.search(r'href=[\'"](/subtitles/[^\'"]+)[\'"]', tds[2])
-                                if lk:
-                                    subtitles.append({
-                                        'version': sub_text or 'Versión WEB-DL / BluRay',
-                                        'uploader': uploader or 'YIFY',
-                                        'link': lk.group(1)
-                                    })
-                    if len(subtitles) > 0:
-                        break
-            except Exception:
-                continue
-
-    return subtitles
+    return subtitles[:16]
 
 def search_debrid_media_manager(imdb_id, title_orig="", media_type='movie', season=None, episode=None):
     results = []
@@ -1429,16 +1759,10 @@ def search_debrid_media_manager(imdb_id, title_orig="", media_type='movie', seas
         if not isinstance(torrents, list) or not torrents:
             return results
 
-        def is_1080(title):
-            tl = title.lower()
-            has_1080 = "1080" in tl or "1080p" in tl
-            forbidden = ["2160", "4k", "uhd", "720", "720p", "480", "480p"]
-            has_forbidden = any(f in tl for f in forbidden)
-            return has_1080 and not has_forbidden
-
-        t1080 = [t for t in torrents if t.get("hash") and is_1080(t.get("title", ""))]
+        t1080 = [t for t in torrents if t.get("hash")]
         if not t1080:
             return results
+        t1080.sort(key=lambda x: (0 if "1080" in x.get("title", "").lower() else 1, -(x.get("fileSize") or 0)))
 
         hashes = [t["hash"].lower() for t in t1080][:100]
         avail_resp = SESSION.post(
@@ -1453,9 +1777,10 @@ def search_debrid_media_manager(imdb_id, title_orig="", media_type='movie', seas
                 if item.get("hash"):
                     avail_set.add(item["hash"].lower())
 
-        for t in t1080:
+        for idx_t, t in enumerate(t1080):
             h = t["hash"].lower()
-            if h not in avail_set:
+            is_inst = (h in avail_set) if avail_set else (idx_t < 30)
+            if avail_set and not is_inst and idx_t >= 25:
                 continue
 
             name = t.get("title") or title_orig
@@ -1504,11 +1829,11 @@ def search_debrid_media_manager(imdb_id, title_orig="", media_type='movie', seas
                 "size": sz_str,
                 "seeds": "Instant RD",
                 "source": "Debrid Media Manager",
-                "quality": "1080p",
+                "quality": ("1080p" if "1080" in nl else ("4K" if "2160" in nl or "4k" in nl else ("720p" if "720" in nl else "1080p"))),
                 "audio": audio,
                 "is_multi": is_multi,
                 "is_latino": is_latino,
-                "instant_rd": True,
+                "instant_rd": is_inst,
                 "priority": priority
             })
 
@@ -1736,7 +2061,7 @@ def search_nyaa(query_en, *args):
             nl_compact = re.sub(r'[^a-z0-9]+', '', nl)
 
             if q_words:
-                if not all(w in nl for w in q_words) and (len(compact_title) < 4 or compact_title not in nl_compact):
+                if sum(1 for w in q_words if w in nl) < max(1, (len(q_words) + 1) // 2) and (len(compact_title) < 4 or compact_title not in nl_compact):
                     continue
 
             seen_hashes.add(h)
@@ -1839,7 +2164,7 @@ def search_thepiratebay(query, media_type='movie'):
         url = f"https://apibay.org/q.php?q={urllib.parse.quote(query)}&cat={category}"
         resp = scraper.get(url, headers=HEADERS, timeout=6)
         if resp.status_code == 200 and resp.text.strip() != 'no results':
-            for item in resp.json()[:25]:
+            for item in resp.json()[:45]:
                 name = item.get('name', '')
                 h = item.get('info_hash', '').lower()
                 sz = int(item.get('size', 0))
@@ -1899,52 +2224,121 @@ def search_thepiratebay(query, media_type='movie'):
     except Exception: pass
     return results
 
-def search_yts(query):
+def search_yts(query, imdb_id=""):
     results = []
-    trackers = "&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce"
-    try:
-        url = f"https://www13.yts-official.to/ajax/search?query={urllib.parse.quote(query)}"
-        headers = {'User-Agent': HEADERS['User-Agent'], 'X-Requested-With': 'XMLHttpRequest'}
-        resp = SESSION.get(url, headers=headers, timeout=5)
-        if resp.status_code == 200:
-            data = resp.json().get('data', [])
-            for item in data[:4]:
-                detail_url = item.get('url')
-                title = item.get('title') or query
-                year = item.get('year', '')
-                if detail_url:
-                    d_resp = SESSION.get(detail_url, headers=headers, timeout=5)
-                    if d_resp.status_code == 200:
-                        modals = re.findall(r'<div class=[\'"]modal-torrent[\'"].*?</div>\s*</div>', d_resp.text, re.DOTALL)
-                        if not modals:
-                            modals = [d_resp.text]
-                        for mod in modals:
-                            q_match = re.search(r'<div class=[\'"]modal-quality[\'"][^>]*><span>(.*?)</span>', mod)
-                            quality = q_match.group(1).strip() if q_match else ('1080p' if '1080' in mod else '720p')
-                            sz_match = re.search(r'<p>File size</p>\s*<p class=[\'"]quality-size[\'"]>(.*?)</p>', mod, re.DOTALL)
-                            size = sz_match.group(1).strip() if sz_match else 'HD'
-                            m_match = re.search(r'href=[\'"](magnet:\?[^\'"]+)[\'"]', mod)
-                            if m_match:
-                                mag = m_match.group(1)
-                                if 'tr=' not in mag:
-                                    mag += trackers
-                                h_m = re.search(r'urn:btih:([a-zA-Z0-9]{32,40})', mag)
-                                h_yts = h_m.group(1).lower() if h_m else ''
-                                results.append({
-                                    'title': f"{title} ({year}) [{quality}]",
-                                    'detail_url': mag,
-                                    'hash': h_yts,
-                                    'size': size,
-                                    'seeds': 'Activo',
-                                    'source': 'YTS',
-                                    'quality': quality,
-                                    'audio': 'Inglés / Subs',
-                                    'is_multi': False
-                                })
-    except Exception as e:
-        print(f"[YTS Error] {e}")
+    q_term = imdb_id if imdb_id else query
+    if not q_term:
+        return results
+    for domain in ("https://yts.mx", "https://yts.lt"):
+        try:
+            url = f"{domain}/api/v2/list_movies.json?query_term={urllib.parse.quote(q_term)}&limit=10"
+            resp = SESSION.get(url, headers=HEADERS, timeout=4.0)
+            if resp.status_code == 200:
+                movies = (resp.json().get("data") or {}).get("movies") or []
+                for mv in movies[:4]:
+                    m_title = mv.get("title") or query
+                    m_year = mv.get("year") or ""
+                    for tor in mv.get("torrents") or []:
+                        h = (tor.get("hash") or "").lower().strip()
+                        if not h:
+                            continue
+                        qual = tor.get("quality") or "1080p"
+                        if qual == "2160p":
+                            qual = "4K"
+                        v_codec = tor.get("video_codec") or ""
+                        t_type = tor.get("type") or "web"
+                        size_str = tor.get("size") or "HD"
+                        seeds = str(tor.get("seeds") or "Activo")
+                        name = f"{m_title} ({m_year}) [{qual}.{t_type.upper()}.{v_codec}] - YTS"
+                        mag = f"magnet:?xt=urn:btih:{h}&dn={urllib.parse.quote(name)}{TRACKERS}"
+                        results.append({
+                            'title': name,
+                            'detail_url': mag,
+                            'hash': h,
+                            'size': size_str,
+                            'seeds': seeds,
+                            'source': 'YTS Oficial',
+                            'quality': qual,
+                            'audio': 'Inglés / Subs',
+                            'is_multi': False,
+                            'is_latino': False,
+                            'priority': 3 if qual == '1080p' else 4,
+                            'instant_rd': False
+                        })
+                if results:
+                    break
+        except Exception as e:
+            print(f"[YTS JSON API Error] {e}")
     return results
-HTML = """<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0"><title>The Kop Cinema</title>
+
+def search_torrentio(imdb_id, media_type="movie", season=None, episode=None):
+    results = []
+    if not imdb_id:
+        return results
+    st_type = "series" if media_type == "tv" else "movie"
+    s_n = int(season) if season else 1
+    e_n = int(episode) if episode else 1
+    q_id = f"{imdb_id}:{s_n}:{e_n}" if media_type == "tv" else imdb_id
+    url = f"https://torrentio.strem.fun/stream/{st_type}/{q_id}.json"
+    try:
+        resp = scraper.get(url, headers=HEADERS, timeout=4.5)
+        if resp.status_code != 200:
+            resp = SESSION.get(url, headers=HEADERS, timeout=4.0)
+        if resp.status_code == 200:
+            streams = resp.json().get("streams") or []
+            for st in streams[:55]:
+                ih = (st.get("infoHash") or "").lower().strip()
+                if not ih:
+                    continue
+                raw_title = st.get("title") or ""
+                lines = [ln.strip() for ln in raw_title.split("\n") if ln.strip()]
+                t_name = lines[0] if lines else "Torrent"
+                meta_line = " ".join(lines[1:]) if len(lines) > 1 else raw_title
+                blob = raw_title.lower()
+
+                m_seeds = re.search(r"👤\s*(\d+)", raw_title)
+                seeds = m_seeds.group(1) if m_seeds else "Activo"
+                m_size = re.search(r"💾\s*([\d\.]+\s*(?:GB|MB))", raw_title, re.I)
+                size_str = m_size.group(1) if m_size else "HD"
+                m_src = re.search(r"⚙️\s*([^\n]+)", raw_title)
+                src_tag = m_src.group(1).strip() if m_src else "Torrentio"
+
+                has_lat = ("🇲🇽" in raw_title) or bool(re.search(r"\b(latino|lat|dual)\b", blob))
+                has_es = ("🇪🇸" in raw_title) or bool(re.search(r"\b(castellano|spanish|español|spa)\b", blob))
+                has_multi = ("multi" in blob) or ("dual" in blob) or (has_lat and "🇬🇧" in raw_title)
+
+                if has_lat and has_multi:
+                    audio, is_lat, is_mul, prio = "Multi (Latino)", True, True, 1
+                elif has_lat:
+                    audio, is_lat, is_mul, prio = "Latino", True, False, 1
+                elif has_multi:
+                    audio, is_lat, is_mul, prio = "Multi (Dual)", False, True, 1
+                elif has_es:
+                    audio, is_lat, is_mul, prio = "Castellano", False, False, 2
+                else:
+                    audio, is_lat, is_mul, prio = "Original / VOSE", False, False, 3
+
+                qual = "1080p" if "1080" in blob else ("4K" if "2160" in blob or "4k" in blob else ("720p" if "720" in blob else "HD"))
+                mag = f"magnet:?xt=urn:btih:{ih}&dn={urllib.parse.quote(t_name)}{TRACKERS}"
+                results.append({
+                    'title': t_name,
+                    'detail_url': mag,
+                    'hash': ih,
+                    'size': size_str,
+                    'seeds': seeds,
+                    'source': f"Torrentio ({src_tag[:14]})",
+                    'quality': qual,
+                    'audio': audio,
+                    'is_multi': is_mul,
+                    'is_latino': is_lat,
+                    'priority': prio,
+                    'instant_rd': False
+                })
+    except Exception as e:
+        print(f"[Torrentio Error] {e}")
+    return results
+
+HTML = """<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover"><title>The Kop Cinema</title>
 <meta name="theme-color" content="#070a13">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2864,6 +3258,315 @@ button[onclick*="pasteAndOpenPortalMagnet"]:active {
 }
 /* === FIN FONDO PAGINA PRINCIPAL === */
 
+
+/* === ESTETICA IMPERIAL GOLD PARA EL MENU DE REPRODUCTORES === */
+#stream-modal {
+  background: rgba(6, 5, 3, 0.76) !important;
+  backdrop-filter: blur(18px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+}
+#stream-modal > div {
+  background: linear-gradient(180deg, rgba(32, 25, 16, 0.96) 0%, rgba(15, 12, 8, 0.99) 100%) !important;
+  border: 1.5px solid rgba(252, 211, 77, 0.38) !important;
+  border-radius: 24px !important;
+  padding: 22px 20px !important;
+  box-shadow: inset 0 1px 1px rgba(254, 243, 199, 0.25), 0 24px 60px rgba(0, 0, 0, 0.92) !important;
+}
+#stream-modal h3 {
+  color: #fde68a !important;
+  font-size: 1.18rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.02em !important;
+  margin: 0 0 12px 0 !important;
+}
+#stream-modal-movie {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(253, 230, 138, 0.18) !important;
+  border-radius: 13px !important;
+  padding: 10px 12px !important;
+  color: #f5f5f4 !important;
+  font-size: 0.83rem !important;
+  line-height: 1.4 !important;
+  margin: 0 0 10px 0 !important;
+}
+#stream-modal-status {
+  min-height: 0 !important;
+  margin: 0 0 10px 0 !important;
+  font-weight: 600 !important;
+  text-align: center !important;
+}
+#stream-modal-status:empty {
+  display: none !important;
+}
+
+/* Botones VLC, Just, MX + Estrellas de Favorito */
+#stream-modal button[onclick*="startStreamAndOpen('vlc')"],
+#stream-modal button[onclick*="startStreamAndOpen('just')"],
+#stream-modal button[onclick*="startStreamAndOpen('mx')"] {
+  background: linear-gradient(180deg, rgba(82, 40, 9, 0.85) 0%, rgba(46, 20, 4, 0.95) 100%) !important;
+  border: 1px solid rgba(252, 211, 77, 0.48) !important;
+  border-radius: 12px 0 0 12px !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  font-weight: 800 !important;
+  font-size: 0.86rem !important;
+  box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.24), 0 4px 10px rgba(0, 0, 0, 0.5) !important;
+  transition: transform 0.12s ease, background 0.15s ease !important;
+}
+#stream-modal #fav-p-vlc,
+#stream-modal #fav-p-just,
+#stream-modal #fav-p-mx {
+  background: rgba(28, 16, 6, 0.95) !important;
+  border: 1px solid rgba(252, 211, 77, 0.48) !important;
+  border-left: none !important;
+  border-radius: 0 12px 12px 0 !important;
+  box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.14), 0 4px 10px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* Selector de archivos RD dentro del modal */
+#rd-files-btn {
+  background: rgba(69, 26, 3, 0.65) !important;
+  border: 1px solid rgba(252, 211, 77, 0.40) !important;
+  color: #fde68a !important;
+  border-radius: 11px !important;
+  padding: 9px 12px !important;
+  margin-top: 10px !important;
+}
+#rd-files-box {
+  background: rgba(14, 11, 7, 0.95) !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 12px !important;
+}
+.rdf-it {
+  background: rgba(34, 28, 19, 0.9) !important;
+  border: 1px solid rgba(253, 230, 138, 0.14) !important;
+  color: #f5f5f4 !important;
+  border-radius: 8px !important;
+}
+
+/* Boton Reproductor Integrado (Web / Audio Dual) en Oro Imperial */
+#stream-modal button[onclick*="startStreamAndOpen('web')"] {
+  margin-top: 12px !important;
+  padding: 12px 14px !important;
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.92) 0%, rgba(202, 138, 4, 0.88) 50%, rgba(146, 64, 14, 0.94) 100%) !important;
+  border: 1.5px solid rgba(254, 243, 199, 0.60) !important;
+  border-radius: 13px !important;
+  color: #fffbeb !important;
+  -webkit-text-fill-color: #fffbeb !important;
+  font-weight: 800 !important;
+  font-size: 0.86rem !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 6px 18px rgba(180, 83, 9, 0.35) !important;
+}
+
+/* Boton Cerrar */
+#stream-modal button[onclick*="closeStreamModal"] {
+  margin-top: 10px !important;
+  padding: 10px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 12px !important;
+  color: #e7e5e4 !important;
+  -webkit-text-fill-color: #e7e5e4 !important;
+  font-weight: 700 !important;
+}
+
+/* Controles del Reproductor Web Integrado (#kop-tv-modal) en Imperial Gold */
+.wp-top, .wp-controls {
+  background: rgba(14, 11, 7, 0.96) !important;
+  border-color: rgba(253, 230, 138, 0.20) !important;
+}
+.wp-title {
+  color: #fde68a !important;
+}
+.wp-btn {
+  background: linear-gradient(180deg, rgba(56, 30, 9, 0.85), rgba(30, 16, 5, 0.95)) !important;
+  border: 1px solid rgba(252, 211, 77, 0.40) !important;
+  color: #fde68a !important;
+  border-radius: 10px !important;
+}
+#kop-tv-slider {
+  accent-color: #fbbf24 !important;
+}
+#kop-tv-cur-lbl {
+  color: #fbbf24 !important;
+}
+/* === FIN ESTETICA MENU DE REPRODUCTORES === */
+
+
+/* === CAMINO 1: FORMATO DE PANTALLA, MINI-REPRODUCTOR Y SUBTITULOS PRO === */
+#kop-sub-overlay {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: 9%;
+  text-align: center;
+  pointer-events: none;
+  z-index: 25;
+  font-family: 'Plus Jakarta Sans', 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: 1.15rem;
+  line-height: 1.35;
+  color: #fde047;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.95), 0 0 8px rgba(0,0,0,0.9), -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+}
+#kop-sub-overlay span {
+  background: rgba(8, 7, 5, 0.65);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+#kop-sub-tools {
+  display: none;
+  gap: 5px;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 6px 8px;
+  background: rgba(24, 19, 12, 0.94);
+  border: 1px solid rgba(253, 230, 138, 0.25);
+  border-radius: 10px;
+}
+#kop-sub-tools.open {
+  display: flex;
+}
+#kop-tv-modal.kop-mini-mode {
+  inset: auto 12px 16px auto !important;
+  width: 245px !important;
+  height: 142px !important;
+  border-radius: 16px !important;
+  border: 1.5px solid rgba(252, 211, 77, 0.65) !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.92), 0 0 18px rgba(180, 83, 9, 0.35) !important;
+  overflow: hidden !important;
+  background: #000 !important;
+  backdrop-filter: none !important;
+}
+#kop-tv-modal.kop-mini-mode .wp-top,
+#kop-tv-modal.kop-mini-mode .wp-controls {
+  display: none !important;
+}
+#kop-tv-modal.kop-mini-mode #kop-sub-overlay {
+  font-size: 0.68rem !important;
+  bottom: 6% !important;
+}
+#kop-mini-bar {
+  display: none;
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  left: 6px;
+  z-index: 35;
+  justify-content: space-between;
+  pointer-events: none;
+}
+#kop-tv-modal.kop-mini-mode #kop-mini-bar {
+  display: flex;
+}
+.kop-mini-btn {
+  pointer-events: auto;
+  background: rgba(14, 11, 7, 0.85);
+  border: 1px solid rgba(252, 211, 77, 0.55);
+  color: #fde68a;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+#kop-tv-modal .wp-top, #kop-tv-modal .wp-controls {
+  transition: opacity 0.28s ease !important;
+}
+#kop-tv-modal.kop-fs-idle .wp-top,
+#kop-tv-modal.kop-fs-idle .wp-controls {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+/* === FIN CAMINO 1 CSS === */
+
+
+/* === PANTALLA COMPLETA REAL CON CONTROLES FLOTANTES Y SUBTITULOS VISIBLES === */
+#kop-tv-modal:not(.kop-mini-mode) {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  background: #000 !important;
+  overflow: hidden !important;
+  display: none;
+}
+#kop-tv-modal:not(.kop-mini-mode) .wp-video-wrap {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  background: #000 !important;
+  z-index: 1 !important;
+}
+#kop-tv-modal:not(.kop-mini-mode) .wp-video {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  max-width: 100% !important;
+  object-fit: contain;
+  background: #000 !important;
+}
+#kop-tv-modal:not(.kop-mini-mode) .wp-top {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 30 !important;
+  background: linear-gradient(180deg, rgba(10, 8, 5, 0.92) 0%, rgba(10, 8, 5, 0.55) 75%, transparent 100%) !important;
+  border-bottom: none !important;
+  padding: 12px 16px 20px 16px !important;
+  transition: opacity 0.25s ease, transform 0.25s ease !important;
+}
+#kop-tv-modal:not(.kop-mini-mode) .wp-controls {
+  position: absolute !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 30 !important;
+  background: linear-gradient(0deg, rgba(10, 8, 5, 0.95) 0%, rgba(10, 8, 5, 0.78) 75%, transparent 100%) !important;
+  border-top: none !important;
+  padding: 18px 14px 14px 14px !important;
+  transition: opacity 0.25s ease, transform 0.25s ease !important;
+}
+#kop-tv-modal:not(.kop-mini-mode) #kop-sub-overlay {
+  position: absolute !important;
+  left: 5% !important;
+  right: 5% !important;
+  bottom: 22% !important;
+  z-index: 20 !important;
+  pointer-events: none !important;
+  transition: bottom 0.25s ease !important;
+}
+/* Cuando los controles se ocultan automaticamente, los subtitulos bajan a su posicion de cine */
+#kop-tv-modal.kop-fs-idle:not(.kop-mini-mode) .wp-top {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translateY(-100%) !important;
+}
+#kop-tv-modal.kop-fs-idle:not(.kop-mini-mode) .wp-controls {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translateY(100%) !important;
+}
+#kop-tv-modal.kop-fs-idle:not(.kop-mini-mode) #kop-sub-overlay {
+  bottom: 7% !important;
+}
+/* === FIN PANTALLA COMPLETA REAL === */
+
+
+#kop-tv-modal:fullscreen,
+#kop-tv-modal:-webkit-full-screen {
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: 100vw !important;
+  max-height: 100vh !important;
+  inset: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: #000 !important;
+}
+
 </style>
 <link id="kop-google-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
 <script id="kop-logo-enhancer">
@@ -3089,12 +3792,23 @@ function toggleSubsDirect(cardId) {
 }
 
 function openSubdivxWithCopy(textToCopy) {
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(textToCopy).catch(()=>{});
+  let finalCopy = (textToCopy || '').trim();
+  const urlQ = new URLSearchParams(window.location.search).get('q') || '';
+  const epMatch = urlQ.match(/\bS\d{1,2}E\d{1,2}\b/i);
+  if (epMatch && !/S\d{1,2}E\d{1,2}/i.test(finalCopy)) {
+    finalCopy = finalCopy.replace(/\b(19|20)\d{2}\b/, '').trim() + ' ' + epMatch[0].toUpperCase();
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(finalCopy).catch(()=>{});
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = finalCopy; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch(e){}
+    document.body.removeChild(ta);
   }
   const t = document.getElementById('toast');
   if (t) {
-    t.innerText = 'Copiado "' + textToCopy + '". ¡Pégalo en SubDivX!';
+    t.innerText = '📋 Copiado "' + finalCopy + '". ¡Pégalo en SubDivX!';
     t.style.display = 'block';
     setTimeout(() => { t.style.display = 'none'; }, 3500);
   }
@@ -4926,10 +5640,18 @@ function openPortalMagnetBar(e) {
 <div id="kop-tv-modal" class="wp-modal">
   <div class="wp-top">
     <div id="kop-tv-title" class="wp-title">Reproductor Integrado</div>
-    <button type="button" class="wp-close" onclick="kopTvClose()">✕ Cerrar</button>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <button type="button" class="wp-btn" style="flex:none;padding:7px 11px;" onclick="kopTvToggleMini()">🗗 Mini</button>
+      <button type="button" class="wp-close" onclick="kopTvClose()">✕ Cerrar</button>
+    </div>
   </div>
-  <div class="wp-video-wrap">
-    <video id="kop-tv-video" class="wp-video" controls autoplay playsinline></video>
+  <div class="wp-video-wrap" id="kop-video-wrap">
+    <div id="kop-mini-bar">
+      <button type="button" class="kop-mini-btn" onclick="kopTvToggleMini()">⤢ Expandir</button>
+      <button type="button" class="kop-mini-btn" style="border-color:#ef4444;color:#fca5a5;" onclick="kopTvClose()">✕</button>
+    </div>
+    <video id="kop-tv-video" class="wp-video" autoplay playsinline onclick="kopToggleUiOrPlay(event)"></video>
+    <div id="kop-sub-overlay"></div>
   </div>
   <div class="wp-controls">
     <div style="display:flex;align-items:center;gap:10px;padding:2px 4px 6px 4px;">
@@ -4943,14 +5665,26 @@ function openPortalMagnetBar(e) {
     <div class="wp-row">
       <button type="button" class="wp-btn" onclick="kopTvSeek(-60)">⏪ -1m</button>
       <button type="button" class="wp-btn" onclick="kopTvSeek(-10)">-10s</button>
+      <button type="button" id="kop-tv-play-btn" class="wp-btn" onclick="kopTvTogglePlay()">⏸️ Pausa</button>
       <button type="button" class="wp-btn" onclick="kopTvSeek(10)">+10s</button>
       <button type="button" class="wp-btn" onclick="kopTvSeek(60)">+1m ⏩</button>
     </div>
     <div class="wp-row">
       <button type="button" id="kop-tv-mode-btn" class="wp-btn" style="border-color:#38bdf8;color:#38bdf8;" onclick="kopTvToggleMode()">🔧 FFmpeg (AAC)</button>
       <button type="button" id="kop-tv-aud-btn" class="wp-btn" style="border-color:#a855f7;color:#d8b4fe;" onclick="kopTvCycleAudio()">🔊 Pista 1</button>
-      <button type="button" class="wp-btn" style="border-color:#10b981;color:#34d399;" onclick="kopTvPiP()">⧉ PiP</button>
-      <button type="button" class="wp-btn" style="border-color:#f59e0b;color:#fbbf24;" onclick="kopTvFull()">⛶ Pantalla</button>
+      <button type="button" id="kop-tv-sub-btn" class="wp-btn" style="border-color:#34d399;color:#6ee7b7;" onclick="kopTvCycleSub()">💬 Sub 1</button>
+      <button type="button" id="kop-tv-cfg-sub-btn" class="wp-btn" onclick="kopToggleSubTools()">⚙️ Sub+</button>
+      <button type="button" id="kop-tv-aspect-btn" class="wp-btn" onclick="kopTvCycleAspect()">📐 Original</button>
+      <button type="button" class="wp-btn" onclick="kopTvFull()">⛶ Pantalla</button>
+    </div>
+    <div id="kop-sub-tools">
+      <input type="file" id="kop-local-srt-inp" accept=".srt,.vtt,.ass" style="display:none;" onchange="kopHandleLocalSrt(this)" />
+      <button type="button" class="wp-btn" onclick="document.getElementById('kop-local-srt-inp').click()">📂 Mi .SRT</button>
+      <button type="button" class="wp-btn" onclick="kopAdjustSubDelay(-0.5)">⏱️ -0.5s</button>
+      <button type="button" id="kop-sub-delay-lbl" class="wp-btn" onclick="kopAdjustSubDelay(0, true)">0.0s</button>
+      <button type="button" class="wp-btn" onclick="kopAdjustSubDelay(0.5)">⏱️ +0.5s</button>
+      <button type="button" id="kop-sub-style-btn" class="wp-btn" onclick="kopCycleSubStyle()">🎨 Amarillo M</button>
+      <button type="button" class="wp-btn" onclick="kopTvPiP()">⧉ PiP</button>
     </div>
   </div>
 </div>
@@ -5277,6 +6011,33 @@ function kopTvSeek(sec) {
     kopTvReloadVideo();
   }
 }
+var kopTvSubIdx = 0;
+function kopTvCycleSub() {
+  var v = document.getElementById('kop-tv-video');
+  var sbBtn = document.getElementById('kop-tv-sub-btn');
+  var links = Array.from(document.querySelectorAll('a.sub-dl-btn')).map(function(a){ return a.getAttribute('href'); }).filter(Boolean);
+  var uniqueLinks = Array.from(new Set(links));
+  if (!v || uniqueLinks.length === 0) {
+    if (sbBtn) sbBtn.textContent = '💬 Sin Sub';
+    return;
+  }
+  kopTvSubIdx = (kopTvSubIdx + 1) % (uniqueLinks.length + 1);
+  v.querySelectorAll('track').forEach(function(t){ t.remove(); });
+  if (kopTvSubIdx === uniqueLinks.length) {
+    if (sbBtn) sbBtn.textContent = '💬 Sub: OFF';
+    return;
+  }
+  var chosenHref = uniqueLinks[kopTvSubIdx];
+  window.kopSelectedSubUrl = chosenHref;
+  var tr = document.createElement('track');
+  tr.kind = 'subtitles'; tr.label = 'Español ' + (kopTvSubIdx + 1); tr.srclang = 'es'; tr.default = true;
+  tr.src = chosenHref.replace('/sub_dl?', '/sub_vtt?');
+  v.appendChild(tr);
+  setTimeout(function(){
+    if (v.textTracks && v.textTracks[0]) v.textTracks[0].mode = 'showing';
+  }, 150);
+  if (sbBtn) sbBtn.textContent = '💬 Sub ' + (kopTvSubIdx + 1) + '/' + uniqueLinks.length;
+}
 function kopTvPiP() { var v = document.getElementById('kop-tv-video'); if (v && v.requestPictureInPicture) v.requestPictureInPicture().catch(function(){}); }
 function kopTvFull() { var v = document.getElementById('kop-tv-video'); if (!v) return; if (v.requestFullscreen) v.requestFullscreen(); else if (v.webkitEnterFullscreen) v.webkitEnterFullscreen(); }
 function kopTvClose(fromPop) {
@@ -5293,6 +6054,7 @@ function kopTvClose(fromPop) {
 }
 function closeStreamModal() { document.getElementById('stream-modal').style.display = 'none'; }
 async function startStreamAndOpen(player) {
+  if (player === 'web') { const mTv = document.getElementById('kop-tv-modal'); if (mTv) { mTv.style.display = 'flex'; if (window.kopEnterImmersive) window.kopEnterImmersive(); } }
   const st = document.getElementById('stream-modal-status');
   const isDirectVideo = /\.(mkv|mp4|avi|m3u8)($|\?)|\/rd_proxy\/|addonlatam|:5000\//i.test(streamMagnet);
   if ((streamMagnet.startsWith('http://') || streamMagnet.startsWith('https://')) && !isDirectVideo) {
@@ -5520,6 +6282,287 @@ window.initPlayBtns = () => {
   });
 };
 document.addEventListener('DOMContentLoaded', window.initPlayBtns);
+</script>
+<script id="kop-camino1-addon">
+(function(){
+  var cues = [], subDelay = 0.0, styleIdx = 0, aspectIdx = 0, fsTimer = null;
+
+  function parseSrt(txt) {
+    var out = [];
+    if (!txt) return out;
+    var nl = String.fromCharCode(10), cr = String.fromCharCode(13);
+    var lines = txt.split(cr).join('').split(nl);
+    var blocks = [], cur = [];
+    for (var i = 0; i < lines.length; i++) {
+      var l = lines[i].trim();
+      if (!l) { if (cur.length) { blocks.push(cur); cur = []; } }
+      else cur.push(l);
+    }
+    if (cur.length) blocks.push(cur);
+    var re = /(\d{1,2}):(\d{2}):(\d{2})[,\.](\d{1,3})\s*-->\s*(\d{1,2}):(\d{2}):(\d{2})[,\.](\d{1,3})/;
+    for (var b = 0; b < blocks.length; b++) {
+      var blk = blocks[b];
+      for (var j = 0; j < blk.length; j++) {
+        var m = blk[j].match(re);
+        if (m) {
+          var s = parseInt(m[1],10)*3600 + parseInt(m[2],10)*60 + parseInt(m[3],10) + parseInt(m[4].padEnd(3,'0'),10)/1000;
+          var e = parseInt(m[5],10)*3600 + parseInt(m[6],10)*60 + parseInt(m[7],10) + parseInt(m[8].padEnd(3,'0'),10)/1000;
+          var t = blk.slice(j + 1).join('<br>').replace(/<[^>]+>/g, function(tg){
+            return /^<\/?(b|i|br)>$/i.test(tg) ? tg : '';
+          }).replace(/\{[^}]+\}/g, '').trim();
+          if (t) out.push({ start: s, end: e, text: t });
+          break;
+        }
+      }
+    }
+    return out;
+  }
+
+  function scheduleAutoHide() {
+    var m = document.getElementById('kop-tv-modal');
+    var v = document.getElementById('kop-tv-video');
+    if (fsTimer) clearTimeout(fsTimer);
+    if (!m || m.classList.contains('kop-mini-mode')) return;
+    fsTimer = setTimeout(function() {
+      if (v && !v.paused) {
+        m.classList.add('kop-fs-idle');
+      }
+    }, 3500);
+  }
+
+  function enterImmersiveFullscreen() {
+    var m = document.getElementById('kop-tv-modal');
+    if (!m || m.classList.contains('kop-mini-mode')) return;
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+      var req = m.requestFullscreen || m.webkitRequestFullscreen;
+      if (req) {
+        try {
+          var p = req.call(m, { navigationUI: 'hide' });
+          if (p && p.then) {
+            p.then(function(){
+              if (screen.orientation && screen.orientation.lock) {
+                screen.orientation.lock('landscape').catch(function(){});
+              }
+            }).catch(function(){});
+          }
+        } catch(e) {
+          try { req.call(m); } catch(e2){}
+        }
+      }
+    }
+  }
+
+  window.kopEnterImmersive = enterImmersiveFullscreen;
+
+  window.kopToggleUiOrPlay = function(ev) {
+    if (ev) ev.stopPropagation();
+    var m = document.getElementById('kop-tv-modal');
+    if (!m || m.classList.contains('kop-mini-mode')) return;
+    enterImmersiveFullscreen();
+    if (m.classList.contains('kop-fs-idle')) {
+      m.classList.remove('kop-fs-idle');
+      scheduleAutoHide();
+    } else {
+      m.classList.add('kop-fs-idle');
+      if (fsTimer) clearTimeout(fsTimer);
+    }
+  };
+
+  window.kopTvTogglePlay = function() {
+    var v = document.getElementById('kop-tv-video');
+    var btn = document.getElementById('kop-tv-play-btn');
+    if (!v) return;
+    if (v.paused) {
+      v.play().catch(function(){});
+      if (btn) btn.textContent = '⏸️ Pausa';
+      scheduleAutoHide();
+    } else {
+      v.pause();
+      if (btn) btn.textContent = '▶️ Play';
+      var m = document.getElementById('kop-tv-modal');
+      if (m) m.classList.remove('kop-fs-idle');
+    }
+  };
+
+  window.kopToggleSubTools = function() {
+    var st = document.getElementById('kop-sub-tools');
+    if (st) st.classList.toggle('open');
+    scheduleAutoHide();
+  };
+
+  window.kopAdjustSubDelay = function(delta, reset) {
+    subDelay = reset ? 0.0 : +(subDelay + delta).toFixed(1);
+    var lbl = document.getElementById('kop-sub-delay-lbl');
+    if (lbl) lbl.textContent = (subDelay > 0 ? '+' : '') + subDelay.toFixed(1) + 's';
+    scheduleAutoHide();
+  };
+
+  window.kopCycleSubStyle = function() {
+    var ov = document.getElementById('kop-sub-overlay');
+    var btn = document.getElementById('kop-sub-style-btn');
+    if (!ov) return;
+    var styles = [
+      { name: '🎨 Amarillo M', color: '#fde047', size: '1.15rem' },
+      { name: '🎨 Amarillo XL', color: '#fde047', size: '1.45rem' },
+      { name: '🎨 Blanco M', color: '#ffffff', size: '1.15rem' },
+      { name: '🎨 Blanco XL', color: '#ffffff', size: '1.45rem' }
+    ];
+    styleIdx = (styleIdx + 1) % styles.length;
+    ov.style.color = styles[styleIdx].color;
+    ov.style.fontSize = styles[styleIdx].size;
+    if (btn) btn.textContent = styles[styleIdx].name;
+    scheduleAutoHide();
+  };
+
+  window.kopHandleLocalSrt = function(inp) {
+    if (!inp || !inp.files || !inp.files[0]) return;
+    var f = inp.files[0];
+    var r = new FileReader();
+    r.onload = function(ev) {
+      cues = parseSrt(ev.target.result || '');
+      var v = document.getElementById('kop-tv-video');
+      if (v) v.querySelectorAll('track').forEach(function(tr){ tr.remove(); });
+      var sb = document.getElementById('kop-tv-sub-btn');
+      if (sb) sb.textContent = '💬 ' + f.name.slice(0, 10);
+      var toast = document.getElementById('toast');
+      if (toast) { toast.innerText = '✅ Subtítulo cargado (' + cues.length + ' líneas)'; toast.style.display = 'block'; setTimeout(function(){ toast.style.display = 'none'; }, 2500); }
+    };
+    r.readAsText(f);
+  };
+
+  window.kopTvCycleAspect = function() {
+    var v = document.getElementById('kop-tv-video');
+    var btn = document.getElementById('kop-tv-aspect-btn');
+    if (!v) return;
+    var modes = [
+      { lbl: '📐 Original', fit: 'contain', scale: 'none' },
+      { lbl: '📐 Zoom', fit: 'cover', scale: 'none' },
+      { lbl: '📐 Estirar', fit: 'fill', scale: 'none' },
+      { lbl: '📐 Cine 21:9', fit: 'cover', scale: 'scale(1.18)' }
+    ];
+    aspectIdx = (aspectIdx + 1) % modes.length;
+    var m = modes[aspectIdx];
+    v.style.setProperty('object-fit', m.fit, 'important');
+    v.style.setProperty('transform', m.scale, 'important');
+    if (btn) btn.textContent = m.lbl;
+    scheduleAutoHide();
+  };
+
+  window.kopTvToggleMini = function(forceMini) {
+    var m = document.getElementById('kop-tv-modal');
+    if (!m) return;
+    if (document.fullscreenElement && document.exitFullscreen) {
+      try { document.exitFullscreen(); } catch(e){}
+    }
+    var makeMini = (typeof forceMini === 'boolean') ? forceMini : !m.classList.contains('kop-mini-mode');
+    if (makeMini) {
+      m.classList.remove('kop-fs-idle');
+      m.classList.add('kop-mini-mode');
+    } else {
+      m.classList.remove('kop-mini-mode');
+      scheduleAutoHide();
+    }
+  };
+
+  window.kopTvFull = function() {
+    var m = document.getElementById('kop-tv-modal');
+    if (!m) return;
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      if (document.exitFullscreen) document.exitFullscreen().catch(function(){});
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      if (screen.orientation && screen.orientation.unlock) { try { screen.orientation.unlock(); } catch(e){} }
+      m.classList.remove('kop-fs-idle');
+      return;
+    }
+    enterImmersiveFullscreen();
+    scheduleAutoHide();
+  };
+
+  function interceptTrackAndLoad() {
+    setTimeout(function(){
+      var v = document.getElementById('kop-tv-video');
+      if (!v) return;
+      var tr = v.querySelector('track');
+      if (!tr || !tr.src) return;
+      var srcUrl = tr.src;
+      tr.remove();
+      fetch(srcUrl).then(function(r){ return r.text(); }).then(function(txt){
+        cues = parseSrt(txt);
+      }).catch(function(){});
+    }, 80);
+  }
+
+  var origCycleSub = window.kopTvCycleSub;
+  window.kopTvCycleSub = function() {
+    var v = document.getElementById('kop-tv-video');
+    var sbBtn = document.getElementById('kop-tv-sub-btn');
+    var links = Array.from(document.querySelectorAll('a.sub-dl-btn')).map(function(a){ return a.getAttribute('href'); }).filter(Boolean);
+    var uniqueLinks = Array.from(new Set(links));
+    if (!v || uniqueLinks.length === 0) {
+      if (sbBtn) sbBtn.textContent = '💬 Sin Sub';
+      return;
+    }
+    window.kopTvSubIdx = ((typeof window.kopTvSubIdx === 'number' ? window.kopTvSubIdx : 0) + 1) % (uniqueLinks.length + 1);
+    v.querySelectorAll('track').forEach(function(t){ t.remove(); });
+    if (window.kopTvSubIdx === uniqueLinks.length) {
+      cues = [];
+      var ov = document.getElementById('kop-sub-overlay');
+      if (ov) ov.innerHTML = '';
+      if (sbBtn) sbBtn.textContent = '💬 Sub: OFF';
+      return;
+    }
+    var chosenHref = uniqueLinks[window.kopTvSubIdx].replace('/sub_dl?', '/sub_vtt?');
+    if (sbBtn) sbBtn.textContent = '💬 Sub ' + (window.kopTvSubIdx + 1) + '/' + uniqueLinks.length;
+    fetch(chosenHref).then(function(r){ return r.text(); }).then(function(txt){
+      cues = parseSrt(txt);
+    }).catch(function(){ cues = []; });
+    scheduleAutoHide();
+  };
+
+  var origReload = window.kopTvReloadVideo;
+  if (origReload) {
+    window.kopTvReloadVideo = function() {
+      origReload();
+      interceptTrackAndLoad();
+      scheduleAutoHide();
+    };
+  }
+
+  document.addEventListener('DOMContentLoaded', function() {
+    var v = document.getElementById('kop-tv-video');
+    var m = document.getElementById('kop-tv-modal');
+    if (v) {
+      v.addEventListener('play', function() {
+        var btn = document.getElementById('kop-tv-play-btn');
+        if (btn) btn.textContent = '⏸️ Pausa';
+        interceptTrackAndLoad();
+        scheduleAutoHide();
+      });
+      v.addEventListener('pause', function() {
+        var btn = document.getElementById('kop-tv-play-btn');
+        if (btn) btn.textContent = '▶️ Play';
+        if (m) m.classList.remove('kop-fs-idle');
+      });
+      v.addEventListener('timeupdate', function() {
+        var ov = document.getElementById('kop-sub-overlay');
+        if (!ov || !cues.length) {
+          if (ov && ov.innerHTML !== '') ov.innerHTML = '';
+          return;
+        }
+        var base = (typeof kopTvRemux !== 'undefined' && kopTvRemux && typeof kopTvOffset !== 'undefined')
+          ? (kopTvOffset + (v.currentTime || 0))
+          : (v.currentTime || 0);
+        var t = base - subDelay;
+        var hit = '';
+        for (var i = 0; i < cues.length; i++) {
+          if (t >= cues[i].start && t <= cues[i].end) { hit = cues[i].text; break; }
+        }
+        var html = hit ? ('<span>' + hit + '</span>') : '';
+        if (ov.innerHTML !== html) ov.innerHTML = html;
+      });
+    }
+  });
+})();
 </script>
 
 
@@ -6648,6 +7691,315 @@ button[onclick*="pasteAndOpenPortalMagnet"]:active {
 }
 /* === FIN FONDO PAGINA PRINCIPAL === */
 
+
+/* === ESTETICA IMPERIAL GOLD PARA EL MENU DE REPRODUCTORES === */
+#stream-modal {
+  background: rgba(6, 5, 3, 0.76) !important;
+  backdrop-filter: blur(18px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+}
+#stream-modal > div {
+  background: linear-gradient(180deg, rgba(32, 25, 16, 0.96) 0%, rgba(15, 12, 8, 0.99) 100%) !important;
+  border: 1.5px solid rgba(252, 211, 77, 0.38) !important;
+  border-radius: 24px !important;
+  padding: 22px 20px !important;
+  box-shadow: inset 0 1px 1px rgba(254, 243, 199, 0.25), 0 24px 60px rgba(0, 0, 0, 0.92) !important;
+}
+#stream-modal h3 {
+  color: #fde68a !important;
+  font-size: 1.18rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.02em !important;
+  margin: 0 0 12px 0 !important;
+}
+#stream-modal-movie {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(253, 230, 138, 0.18) !important;
+  border-radius: 13px !important;
+  padding: 10px 12px !important;
+  color: #f5f5f4 !important;
+  font-size: 0.83rem !important;
+  line-height: 1.4 !important;
+  margin: 0 0 10px 0 !important;
+}
+#stream-modal-status {
+  min-height: 0 !important;
+  margin: 0 0 10px 0 !important;
+  font-weight: 600 !important;
+  text-align: center !important;
+}
+#stream-modal-status:empty {
+  display: none !important;
+}
+
+/* Botones VLC, Just, MX + Estrellas de Favorito */
+#stream-modal button[onclick*="startStreamAndOpen('vlc')"],
+#stream-modal button[onclick*="startStreamAndOpen('just')"],
+#stream-modal button[onclick*="startStreamAndOpen('mx')"] {
+  background: linear-gradient(180deg, rgba(82, 40, 9, 0.85) 0%, rgba(46, 20, 4, 0.95) 100%) !important;
+  border: 1px solid rgba(252, 211, 77, 0.48) !important;
+  border-radius: 12px 0 0 12px !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  font-weight: 800 !important;
+  font-size: 0.86rem !important;
+  box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.24), 0 4px 10px rgba(0, 0, 0, 0.5) !important;
+  transition: transform 0.12s ease, background 0.15s ease !important;
+}
+#stream-modal #fav-p-vlc,
+#stream-modal #fav-p-just,
+#stream-modal #fav-p-mx {
+  background: rgba(28, 16, 6, 0.95) !important;
+  border: 1px solid rgba(252, 211, 77, 0.48) !important;
+  border-left: none !important;
+  border-radius: 0 12px 12px 0 !important;
+  box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.14), 0 4px 10px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* Selector de archivos RD dentro del modal */
+#rd-files-btn {
+  background: rgba(69, 26, 3, 0.65) !important;
+  border: 1px solid rgba(252, 211, 77, 0.40) !important;
+  color: #fde68a !important;
+  border-radius: 11px !important;
+  padding: 9px 12px !important;
+  margin-top: 10px !important;
+}
+#rd-files-box {
+  background: rgba(14, 11, 7, 0.95) !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 12px !important;
+}
+.rdf-it {
+  background: rgba(34, 28, 19, 0.9) !important;
+  border: 1px solid rgba(253, 230, 138, 0.14) !important;
+  color: #f5f5f4 !important;
+  border-radius: 8px !important;
+}
+
+/* Boton Reproductor Integrado (Web / Audio Dual) en Oro Imperial */
+#stream-modal button[onclick*="startStreamAndOpen('web')"] {
+  margin-top: 12px !important;
+  padding: 12px 14px !important;
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.92) 0%, rgba(202, 138, 4, 0.88) 50%, rgba(146, 64, 14, 0.94) 100%) !important;
+  border: 1.5px solid rgba(254, 243, 199, 0.60) !important;
+  border-radius: 13px !important;
+  color: #fffbeb !important;
+  -webkit-text-fill-color: #fffbeb !important;
+  font-weight: 800 !important;
+  font-size: 0.86rem !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 6px 18px rgba(180, 83, 9, 0.35) !important;
+}
+
+/* Boton Cerrar */
+#stream-modal button[onclick*="closeStreamModal"] {
+  margin-top: 10px !important;
+  padding: 10px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 12px !important;
+  color: #e7e5e4 !important;
+  -webkit-text-fill-color: #e7e5e4 !important;
+  font-weight: 700 !important;
+}
+
+/* Controles del Reproductor Web Integrado (#kop-tv-modal) en Imperial Gold */
+.wp-top, .wp-controls {
+  background: rgba(14, 11, 7, 0.96) !important;
+  border-color: rgba(253, 230, 138, 0.20) !important;
+}
+.wp-title {
+  color: #fde68a !important;
+}
+.wp-btn {
+  background: linear-gradient(180deg, rgba(56, 30, 9, 0.85), rgba(30, 16, 5, 0.95)) !important;
+  border: 1px solid rgba(252, 211, 77, 0.40) !important;
+  color: #fde68a !important;
+  border-radius: 10px !important;
+}
+#kop-tv-slider {
+  accent-color: #fbbf24 !important;
+}
+#kop-tv-cur-lbl {
+  color: #fbbf24 !important;
+}
+/* === FIN ESTETICA MENU DE REPRODUCTORES === */
+
+
+/* === CAMINO 1: FORMATO DE PANTALLA, MINI-REPRODUCTOR Y SUBTITULOS PRO === */
+#kop-sub-overlay {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: 9%;
+  text-align: center;
+  pointer-events: none;
+  z-index: 25;
+  font-family: 'Plus Jakarta Sans', 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: 1.15rem;
+  line-height: 1.35;
+  color: #fde047;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.95), 0 0 8px rgba(0,0,0,0.9), -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+}
+#kop-sub-overlay span {
+  background: rgba(8, 7, 5, 0.65);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+#kop-sub-tools {
+  display: none;
+  gap: 5px;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 6px 8px;
+  background: rgba(24, 19, 12, 0.94);
+  border: 1px solid rgba(253, 230, 138, 0.25);
+  border-radius: 10px;
+}
+#kop-sub-tools.open {
+  display: flex;
+}
+#kop-tv-modal.kop-mini-mode {
+  inset: auto 12px 16px auto !important;
+  width: 245px !important;
+  height: 142px !important;
+  border-radius: 16px !important;
+  border: 1.5px solid rgba(252, 211, 77, 0.65) !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.92), 0 0 18px rgba(180, 83, 9, 0.35) !important;
+  overflow: hidden !important;
+  background: #000 !important;
+  backdrop-filter: none !important;
+}
+#kop-tv-modal.kop-mini-mode .wp-top,
+#kop-tv-modal.kop-mini-mode .wp-controls {
+  display: none !important;
+}
+#kop-tv-modal.kop-mini-mode #kop-sub-overlay {
+  font-size: 0.68rem !important;
+  bottom: 6% !important;
+}
+#kop-mini-bar {
+  display: none;
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  left: 6px;
+  z-index: 35;
+  justify-content: space-between;
+  pointer-events: none;
+}
+#kop-tv-modal.kop-mini-mode #kop-mini-bar {
+  display: flex;
+}
+.kop-mini-btn {
+  pointer-events: auto;
+  background: rgba(14, 11, 7, 0.85);
+  border: 1px solid rgba(252, 211, 77, 0.55);
+  color: #fde68a;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+#kop-tv-modal .wp-top, #kop-tv-modal .wp-controls {
+  transition: opacity 0.28s ease !important;
+}
+#kop-tv-modal.kop-fs-idle .wp-top,
+#kop-tv-modal.kop-fs-idle .wp-controls {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+/* === FIN CAMINO 1 CSS === */
+
+
+/* === PANTALLA COMPLETA REAL CON CONTROLES FLOTANTES Y SUBTITULOS VISIBLES === */
+#kop-tv-modal:not(.kop-mini-mode) {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  background: #000 !important;
+  overflow: hidden !important;
+  display: none;
+}
+#kop-tv-modal:not(.kop-mini-mode) .wp-video-wrap {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  background: #000 !important;
+  z-index: 1 !important;
+}
+#kop-tv-modal:not(.kop-mini-mode) .wp-video {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  max-width: 100% !important;
+  object-fit: contain;
+  background: #000 !important;
+}
+#kop-tv-modal:not(.kop-mini-mode) .wp-top {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 30 !important;
+  background: linear-gradient(180deg, rgba(10, 8, 5, 0.92) 0%, rgba(10, 8, 5, 0.55) 75%, transparent 100%) !important;
+  border-bottom: none !important;
+  padding: 12px 16px 20px 16px !important;
+  transition: opacity 0.25s ease, transform 0.25s ease !important;
+}
+#kop-tv-modal:not(.kop-mini-mode) .wp-controls {
+  position: absolute !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 30 !important;
+  background: linear-gradient(0deg, rgba(10, 8, 5, 0.95) 0%, rgba(10, 8, 5, 0.78) 75%, transparent 100%) !important;
+  border-top: none !important;
+  padding: 18px 14px 14px 14px !important;
+  transition: opacity 0.25s ease, transform 0.25s ease !important;
+}
+#kop-tv-modal:not(.kop-mini-mode) #kop-sub-overlay {
+  position: absolute !important;
+  left: 5% !important;
+  right: 5% !important;
+  bottom: 22% !important;
+  z-index: 20 !important;
+  pointer-events: none !important;
+  transition: bottom 0.25s ease !important;
+}
+/* Cuando los controles se ocultan automaticamente, los subtitulos bajan a su posicion de cine */
+#kop-tv-modal.kop-fs-idle:not(.kop-mini-mode) .wp-top {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translateY(-100%) !important;
+}
+#kop-tv-modal.kop-fs-idle:not(.kop-mini-mode) .wp-controls {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translateY(100%) !important;
+}
+#kop-tv-modal.kop-fs-idle:not(.kop-mini-mode) #kop-sub-overlay {
+  bottom: 7% !important;
+}
+/* === FIN PANTALLA COMPLETA REAL === */
+
+
+#kop-tv-modal:fullscreen,
+#kop-tv-modal:-webkit-full-screen {
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: 100vw !important;
+  max-height: 100vh !important;
+  inset: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: #000 !important;
+}
+
 </style>
 <link id="kop-google-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
 <script id="kop-logo-enhancer">
@@ -7477,7 +8829,7 @@ def home():
         else:
             fut_subs = GLOBAL_EXECUTOR.submit(fetch_yts_subtitles, imdb_id, target_en)
             fut_tpb = GLOBAL_EXECUTOR.submit(search_thepiratebay, target_en, 'movie')
-            fut_yts = GLOBAL_EXECUTOR.submit(search_yts, target_en)
+            fut_yts = GLOBAL_EXECUTOR.submit(search_yts, target_en, imdb_id)
         ep_match = re.search(r's(\d+)e(\d+)', q, re.I)
         s_num = int(ep_match.group(1)) if ep_match else None
         e_num = int(ep_match.group(2)) if ep_match else None
@@ -7485,7 +8837,8 @@ def home():
         fut_cine = GLOBAL_EXECUTOR.submit(search_cinecalidad, target_es)
         fut_nyaa = GLOBAL_EXECUTOR.submit(search_nyaa, q, target_es if not re.search(r'[a-zA-Z]', target_en or '') else target_en)
 
-        direct_map = {'tpb': fut_tpb, 'yts': fut_yts, 'cine': fut_cine, 'latam': fut_latam}
+        fut_tio = GLOBAL_EXECUTOR.submit(search_torrentio, imdb_id, media_type, s_num, e_num)
+        direct_map = {'tio': fut_tio, 'latam': fut_latam, 'yts': fut_yts, 'tpb': fut_tpb, 'cine': fut_cine}
         all_futures = [fut_dmm, fut_subs, fut_nyaa] + list(direct_map.values())
 
         done, not_done = concurrent.futures.wait(all_futures, timeout=3.5)
@@ -7725,7 +9078,8 @@ def web_manifest():
         "short_name": "KopCinema",
         "description": "The Kop Cinema - Cine, películas, torrents y streaming",
         "start_url": "/",
-        "display": "standalone",
+        "display": "fullscreen",
+        "display_override": ["fullscreen", "standalone"],
         "orientation": "any",
         "background_color": "#070a13",
         "theme_color": "#070a13",
