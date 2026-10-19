@@ -441,43 +441,7 @@ html, body, .container, main, #app {
 }
 /* === END KOP LOGO & JARVIS THEME === */
 
-/* === BOTONES DE TORRENTS Y BOTON PEGAR IGUALES A DESCARGAR/ABRIR === */
-.torrent-card .actions-row > button,
-.torrent-card .actions-row > a,
-.torrent-card .actions-row .btn-play-stream,
-.torrent-card .actions-row .btn-open,
-.torrent-card .actions-row .btn-copy-magnet,
-.torrent-card .actions-row .btn-sub-toggle,
-.torrent-card .actions-row .btn-subdivx,
-.torrent-card .sub-vertical-menu .sub-dl-btn,
-button[onclick*="pasteAndOpenPortalMagnet"] {
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: #f5f5f4 !important;
-  -webkit-text-fill-color: #f5f5f4 !important;
-  border: 1px solid rgba(253, 230, 138, 0.22) !important;
-  border-radius: 11px !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  font-family: inherit !important;
-  font-size: 0.82rem !important;
-  font-weight: 700 !important;
-  padding: 8px 12px !important;
-  text-decoration: none !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 4px !important;
-  cursor: pointer !important;
-  transition: transform 0.12s ease, background 0.15s ease !important;
-}
-.torrent-card .actions-row > button:active,
-.torrent-card .actions-row > a:active,
-button[onclick*="pasteAndOpenPortalMagnet"]:active {
-  background: rgba(255, 255, 255, 0.16) !important;
-  transform: scale(0.97) !important;
-}
-/* === FIN BOTONES UNIFICADOS === */
+
 
 
 
@@ -770,6 +734,129 @@ button#gemini-btn.kop-gold-card {
   to { transform: rotate(360deg); }
 }
 /* === FIN PANTALLA DE CARGA VIP === */
+
+
+/* === FONDO UNIFORME OBSIDIANA AHUMADO CON BLUR (SIN CORTE A MITAD) === */
+html {
+  background: #0a0907 !important;
+  min-height: 100% !important;
+}
+body {
+  background: transparent !important;
+  min-height: 100vh !important;
+  position: relative !important;
+}
+body::before {
+  content: "" !important;
+  position: fixed !important;
+  inset: 0 !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
+  background:
+    radial-gradient(circle at 50% 28%, rgba(46, 36, 22, 0.42) 0%, rgba(16, 13, 10, 0.88) 55%, #090806 100%) !important;
+  backdrop-filter: blur(28px) !important;
+  -webkit-backdrop-filter: blur(28px) !important;
+}
+#kop-search-results-view {
+  min-height: calc(100vh - 24px) !important;
+  display: flex;
+  flex-direction: column;
+}
+#search-skeleton-container {
+  flex: 1 !important;
+  min-height: calc(100vh - 95px) !important;
+  display: none;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.kop-vip-loader {
+  width: 100% !important;
+  min-height: calc(100vh - 110px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 10px 12px 28px !important;
+}
+.kop-vip-hero-card {
+  background: linear-gradient(180deg, rgba(26, 22, 16, 0.78), rgba(14, 12, 9, 0.88)) !important;
+  backdrop-filter: blur(24px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(150%) !important;
+  border: 1px solid rgba(253, 230, 138, 0.24) !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.18), 0 24px 60px rgba(0, 0, 0, 0.92) !important;
+}
+/* === FIN FONDO UNIFORME OBSIDIANA === */
+
+
+/* === BOTONES DE TORRENTS RESALTADOS CON TIPOGRAFIA DEL TITULO === */
+.torrent-card .actions-row {
+  gap: 6px !important;
+  margin-top: 8px !important;
+}
+.torrent-card .actions-row > button,
+.torrent-card .actions-row > a,
+.torrent-card .actions-row .btn-play-stream,
+.torrent-card .actions-row .btn-open,
+.torrent-card .actions-row .btn-copy-magnet,
+.torrent-card .actions-row .btn-sub-toggle,
+.torrent-card .actions-row .btn-subdivx,
+.torrent-card .sub-vertical-menu .sub-dl-btn,
+button[onclick*="pasteAndOpenPortalMagnet"] {
+  background: linear-gradient(180deg, rgba(82, 40, 9, 0.85) 0%, rgba(46, 20, 4, 0.94) 100%) !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  border: 1px solid rgba(252, 211, 77, 0.50) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 1px rgba(254, 243, 199, 0.28), 0 4px 12px rgba(0, 0, 0, 0.65) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  font-family: inherit !important;
+  font-size: 0.82rem !important;
+  font-weight: 700 !important;
+  padding: 8px 12px !important;
+  text-decoration: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  cursor: pointer !important;
+  transition: transform 0.12s ease, border-color 0.15s ease !important;
+}
+.torrent-card .actions-row > button:active,
+.torrent-card .actions-row > a:active,
+button[onclick*="pasteAndOpenPortalMagnet"]:active {
+  background: linear-gradient(180deg, rgba(120, 58, 12, 0.95) 0%, rgba(69, 26, 3, 0.98) 100%) !important;
+  border-color: #fbbf24 !important;
+  color: #fffbeb !important;
+  -webkit-text-fill-color: #fffbeb !important;
+  transform: scale(0.96) !important;
+}
+/* === FIN BOTONES DE TORRENTS RESALTADOS === */
+
+
+/* === FONDO OBSIDIANA AHUMADO EN PAGINA PRINCIPAL ATRAS DE LAS PELICULAS === */
+#kop-modal,
+.kop-modal-backdrop {
+  background:
+    radial-gradient(circle at 50% 28%, rgba(46, 36, 22, 0.42) 0%, rgba(16, 13, 10, 0.88) 55%, #090806 100%),
+    #0a0907 !important;
+}
+.kop-modal-card,
+.kop-catalog-container {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.kop-modal-header,
+.kop-filters-bar {
+  background: rgba(12, 10, 8, 0.80) !important;
+  backdrop-filter: blur(20px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(140%) !important;
+  border-bottom: 1px solid rgba(253, 230, 138, 0.12) !important;
+}
+/* === FIN FONDO PAGINA PRINCIPAL === */
 
 </style>
 <link id="kop-google-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
@@ -1182,12 +1269,15 @@ def _fetch_tmdb_metadata_uncached(q_lower):
                 meta['poster_url'] = f"https://image.tmdb.org/t/p/w500{p}" if p else ''
                 
                 if tmdb_id:
-                    detail_url = f"https://api.themoviedb.org/3/{media_type}/{tmdb_id}?api_key={TMDB_API_KEY}&language=es-MX&append_to_response=credits,external_ids"
-                    d_resp = SESSION.get(detail_url, headers=HEADERS, timeout=4.0)
+                    detail_url = f"https://api.themoviedb.org/3/{media_type}/{tmdb_id}?api_key={TMDB_API_KEY}&language=es-MX&append_to_response=credits,external_ids,videos&include_video_language=es,en,null"
+                    d_resp = SESSION.get(detail_url, headers=HEADERS, timeout=4.5)
                     if d_resp.status_code == 200:
                         dj = d_resp.json()
                         meta["imdb_id"] = dj.get("imdb_id") or dj.get("external_ids", {}).get("imdb_id", "")
                         meta["cast"], meta["saga"] = _extract_tmdb_extra(dj)
+                        vids = [v for v in dj.get("videos", {}).get("results", []) if v.get("site") == "YouTube" and v.get("key")]
+                        vids.sort(key=lambda v: (0 if v.get("iso_639_1") == "es" else 1, 0 if v.get("type") == "Trailer" else 1))
+                        meta["trailer_key"] = vids[0]["key"] if vids else ""
     except Exception as e:
         print(f"[TMDB Error] {e}")
     return meta
@@ -1225,39 +1315,75 @@ def extract_magnet_from_detail(url, source):
         print(f"[ERROR extract] {e}")
     return None
 
-def fetch_yts_subtitles(imdb_id, movie_title=""):
+def fetch_yts_subtitles(imdb_id, movie_title="", media_type="movie", season=None, episode=None):
     subtitles = []
     if not imdb_id and movie_title:
         try:
             s_url = f"https://yts-subs.com/search/{urllib.parse.quote(movie_title)}"
-            s_res = SESSION.get(s_url, headers={'User-Agent': HEADERS['User-Agent']}, timeout=4)
+            s_res = scraper.get(s_url, headers={'User-Agent': HEADERS['User-Agent']}, timeout=3.5)
             if s_res.status_code == 200:
                 m = re.search(r'/movie-imdb/(tt\d+)', s_res.text)
                 if m: imdb_id = m.group(1)
-        except Exception: pass
+        except Exception:
+            pass
 
-    if not imdb_id: return subtitles
+    if not imdb_id:
+        return subtitles
 
+    # Fuente 1: OpenSubtitles v3 Stremio API (Ultrarrápido, soporta Películas y Series)
     try:
-        url = f"https://yts-subs.com/movie-imdb/{imdb_id}"
-        resp = SESSION.get(url, headers={'User-Agent': HEADERS['User-Agent']}, timeout=5)
-        if resp.status_code == 200:
-            rows = re.findall(r'<tr[^>]*>.*?</tr>', resp.text, re.DOTALL)
-            for r in rows:
-                if 'Spanish' in r or 'spanish' in r:
-                    tds = re.findall(r'<td[^>]*>(.*?)</td>', r, re.DOTALL)
-                    if len(tds) >= 4:
-                        sub_text = re.sub(r'<[^>]+>', '', tds[2]).strip().replace('subtitle', '').strip()
-                        uploader = re.sub(r'<[^>]+>', '', tds[3]).strip()
-                        lk = re.search(r'href=[\'"](/subtitles/[^\'"]+)[\'"]', tds[2])
-                        if lk:
-                            subtitles.append({
-                                'version': sub_text or 'Versión Estándar / WEB-DL / BluRay',
-                                'uploader': uploader or 'Comunidad',
-                                'link': lk.group(1)
-                            })
+        if media_type == "tv":
+            s_n = int(season) if season else 1
+            e_n = int(episode) if episode else 1
+            os_url = f"https://opensubtitles-v3.strem.io/subtitles/series/{imdb_id}:{s_n}:{e_n}.json"
+        else:
+            os_url = f"https://opensubtitles-v3.strem.io/subtitles/movie/{imdb_id}.json"
+        os_resp = SESSION.get(os_url, headers=HEADERS, timeout=3.2)
+        if os_resp.status_code == 200:
+            os_subs = os_resp.json().get("subtitles", [])
+            es_count = 0
+            for sb in os_subs:
+                lg = str(sb.get("lang", "")).lower()
+                s_link = sb.get("url", "")
+                if s_link and (lg in ("spa", "es", "spn", "spl") or "span" in lg):
+                    es_count += 1
+                    lbl_lang = "Latino / ES" if lg in ("spn", "spl") else "Español"
+                    subtitles.append({
+                        'version': f"Subtítulo {lbl_lang} (Sincronizado #{es_count})",
+                        'uploader': 'Yify / OpenSub',
+                        'link': s_link
+                    })
+                    if es_count >= 10:
+                        break
     except Exception as e:
-        print(f"[Subtitles Error] {e}")
+        print(f"[OpenSubs v3 Error] {e}")
+
+    # Fuente 2: YTS-Subs / YifySubtitles (con Cloudscraper)
+    if media_type != "tv" and len(subtitles) < 12:
+        for base_domain in ("https://yts-subs.com", "https://yifysubtitles.ch"):
+            try:
+                url = f"{base_domain}/movie-imdb/{imdb_id}"
+                resp = scraper.get(url, headers={'User-Agent': HEADERS['User-Agent']}, timeout=3.5)
+                if resp.status_code == 200:
+                    rows = re.findall(r'<tr[^>]*>.*?</tr>', resp.text, re.DOTALL)
+                    for r in rows:
+                        if 'Spanish' in r or 'spanish' in r:
+                            tds = re.findall(r'<td[^>]*>(.*?)</td>', r, re.DOTALL)
+                            if len(tds) >= 4:
+                                sub_text = re.sub(r'<[^>]+>', '', tds[2]).strip().replace('subtitle', '').strip()
+                                uploader = re.sub(r'<[^>]+>', '', tds[3]).strip()
+                                lk = re.search(r'href=[\'"](/subtitles/[^\'"]+)[\'"]', tds[2])
+                                if lk:
+                                    subtitles.append({
+                                        'version': sub_text or 'Versión WEB-DL / BluRay',
+                                        'uploader': uploader or 'YIFY',
+                                        'link': lk.group(1)
+                                    })
+                    if len(subtitles) > 0:
+                        break
+            except Exception:
+                continue
+
     return subtitles
 
 def search_debrid_media_manager(imdb_id, title_orig="", media_type='movie', season=None, episode=None):
@@ -2321,43 +2447,7 @@ html, body, .container, main, #app {
 }
 /* === END KOP LOGO & JARVIS THEME === */
 
-/* === BOTONES DE TORRENTS Y BOTON PEGAR IGUALES A DESCARGAR/ABRIR === */
-.torrent-card .actions-row > button,
-.torrent-card .actions-row > a,
-.torrent-card .actions-row .btn-play-stream,
-.torrent-card .actions-row .btn-open,
-.torrent-card .actions-row .btn-copy-magnet,
-.torrent-card .actions-row .btn-sub-toggle,
-.torrent-card .actions-row .btn-subdivx,
-.torrent-card .sub-vertical-menu .sub-dl-btn,
-button[onclick*="pasteAndOpenPortalMagnet"] {
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: #f5f5f4 !important;
-  -webkit-text-fill-color: #f5f5f4 !important;
-  border: 1px solid rgba(253, 230, 138, 0.22) !important;
-  border-radius: 11px !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  font-family: inherit !important;
-  font-size: 0.82rem !important;
-  font-weight: 700 !important;
-  padding: 8px 12px !important;
-  text-decoration: none !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 4px !important;
-  cursor: pointer !important;
-  transition: transform 0.12s ease, background 0.15s ease !important;
-}
-.torrent-card .actions-row > button:active,
-.torrent-card .actions-row > a:active,
-button[onclick*="pasteAndOpenPortalMagnet"]:active {
-  background: rgba(255, 255, 255, 0.16) !important;
-  transform: scale(0.97) !important;
-}
-/* === FIN BOTONES UNIFICADOS === */
+
 
 
 
@@ -2650,6 +2740,129 @@ button#gemini-btn.kop-gold-card {
   to { transform: rotate(360deg); }
 }
 /* === FIN PANTALLA DE CARGA VIP === */
+
+
+/* === FONDO UNIFORME OBSIDIANA AHUMADO CON BLUR (SIN CORTE A MITAD) === */
+html {
+  background: #0a0907 !important;
+  min-height: 100% !important;
+}
+body {
+  background: transparent !important;
+  min-height: 100vh !important;
+  position: relative !important;
+}
+body::before {
+  content: "" !important;
+  position: fixed !important;
+  inset: 0 !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
+  background:
+    radial-gradient(circle at 50% 28%, rgba(46, 36, 22, 0.42) 0%, rgba(16, 13, 10, 0.88) 55%, #090806 100%) !important;
+  backdrop-filter: blur(28px) !important;
+  -webkit-backdrop-filter: blur(28px) !important;
+}
+#kop-search-results-view {
+  min-height: calc(100vh - 24px) !important;
+  display: flex;
+  flex-direction: column;
+}
+#search-skeleton-container {
+  flex: 1 !important;
+  min-height: calc(100vh - 95px) !important;
+  display: none;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.kop-vip-loader {
+  width: 100% !important;
+  min-height: calc(100vh - 110px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 10px 12px 28px !important;
+}
+.kop-vip-hero-card {
+  background: linear-gradient(180deg, rgba(26, 22, 16, 0.78), rgba(14, 12, 9, 0.88)) !important;
+  backdrop-filter: blur(24px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(150%) !important;
+  border: 1px solid rgba(253, 230, 138, 0.24) !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.18), 0 24px 60px rgba(0, 0, 0, 0.92) !important;
+}
+/* === FIN FONDO UNIFORME OBSIDIANA === */
+
+
+/* === BOTONES DE TORRENTS RESALTADOS CON TIPOGRAFIA DEL TITULO === */
+.torrent-card .actions-row {
+  gap: 6px !important;
+  margin-top: 8px !important;
+}
+.torrent-card .actions-row > button,
+.torrent-card .actions-row > a,
+.torrent-card .actions-row .btn-play-stream,
+.torrent-card .actions-row .btn-open,
+.torrent-card .actions-row .btn-copy-magnet,
+.torrent-card .actions-row .btn-sub-toggle,
+.torrent-card .actions-row .btn-subdivx,
+.torrent-card .sub-vertical-menu .sub-dl-btn,
+button[onclick*="pasteAndOpenPortalMagnet"] {
+  background: linear-gradient(180deg, rgba(82, 40, 9, 0.85) 0%, rgba(46, 20, 4, 0.94) 100%) !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  border: 1px solid rgba(252, 211, 77, 0.50) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 1px rgba(254, 243, 199, 0.28), 0 4px 12px rgba(0, 0, 0, 0.65) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  font-family: inherit !important;
+  font-size: 0.82rem !important;
+  font-weight: 700 !important;
+  padding: 8px 12px !important;
+  text-decoration: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  cursor: pointer !important;
+  transition: transform 0.12s ease, border-color 0.15s ease !important;
+}
+.torrent-card .actions-row > button:active,
+.torrent-card .actions-row > a:active,
+button[onclick*="pasteAndOpenPortalMagnet"]:active {
+  background: linear-gradient(180deg, rgba(120, 58, 12, 0.95) 0%, rgba(69, 26, 3, 0.98) 100%) !important;
+  border-color: #fbbf24 !important;
+  color: #fffbeb !important;
+  -webkit-text-fill-color: #fffbeb !important;
+  transform: scale(0.96) !important;
+}
+/* === FIN BOTONES DE TORRENTS RESALTADOS === */
+
+
+/* === FONDO OBSIDIANA AHUMADO EN PAGINA PRINCIPAL ATRAS DE LAS PELICULAS === */
+#kop-modal,
+.kop-modal-backdrop {
+  background:
+    radial-gradient(circle at 50% 28%, rgba(46, 36, 22, 0.42) 0%, rgba(16, 13, 10, 0.88) 55%, #090806 100%),
+    #0a0907 !important;
+}
+.kop-modal-card,
+.kop-catalog-container {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.kop-modal-header,
+.kop-filters-bar {
+  background: rgba(12, 10, 8, 0.80) !important;
+  backdrop-filter: blur(20px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(140%) !important;
+  border-bottom: 1px solid rgba(253, 230, 138, 0.12) !important;
+}
+/* === FIN FONDO PAGINA PRINCIPAL === */
 
 </style>
 <link id="kop-google-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
@@ -3112,7 +3325,9 @@ function triggerSearchLoading(targetText) {
   const mainCont = document.getElementById('main-search-content');
   if (mainCont) mainCont.style.display = 'none';
   const skel = document.getElementById('search-skeleton-container');
-  if (skel) skel.style.display = 'block';
+  if (skel) skel.style.display = 'flex';
+  const stBtn = document.getElementById('kop-scroll-top');
+  if (stBtn) stBtn.classList.remove('visible');
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
@@ -4127,10 +4342,9 @@ document.addEventListener('DOMContentLoaded', () => {
 {% endif %}
 {% endif %}
 <!-- HTML SERIES EXPLORER -->
-    <div id="media-trailer-container" style="display: none; margin: 20px 0;">
-        <h3 id="trailer-title" style="color: white; font-size: 1.1rem; margin-bottom: 12px; font-family: 'Bebas Neue', sans-serif; letter-spacing: 1px;">Tráiler</h3>
-        <div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 8px; border: 1px solid #1f2937; background: #000;">
-            <iframe id="trailer-iframe" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;" allowfullscreen></iframe>
+        <div id="media-trailer-container" style="display: {% if meta.trailer_key %}block{% else %}none{% endif %}; margin: 14px 0 18px 0;">
+        <div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 16px; border: 1px solid rgba(253, 230, 138, 0.25); background: #080705; box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.85);">
+            <iframe id="trailer-iframe" {% if meta.trailer_key %}src="https://www.youtube.com/embed/{{ meta.trailer_key }}?rel=0"{% endif %} referrerpolicy="strict-origin-when-cross-origin" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
         </div>
     </div>
     <div id="series-explorer" style="display: none;">
@@ -6017,43 +6231,7 @@ html, body, .container, main, #app {
 }
 /* === END KOP LOGO & JARVIS THEME === */
 
-/* === BOTONES DE TORRENTS Y BOTON PEGAR IGUALES A DESCARGAR/ABRIR === */
-.torrent-card .actions-row > button,
-.torrent-card .actions-row > a,
-.torrent-card .actions-row .btn-play-stream,
-.torrent-card .actions-row .btn-open,
-.torrent-card .actions-row .btn-copy-magnet,
-.torrent-card .actions-row .btn-sub-toggle,
-.torrent-card .actions-row .btn-subdivx,
-.torrent-card .sub-vertical-menu .sub-dl-btn,
-button[onclick*="pasteAndOpenPortalMagnet"] {
-  background: rgba(255, 255, 255, 0.08) !important;
-  color: #f5f5f4 !important;
-  -webkit-text-fill-color: #f5f5f4 !important;
-  border: 1px solid rgba(253, 230, 138, 0.22) !important;
-  border-radius: 11px !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-  font-family: inherit !important;
-  font-size: 0.82rem !important;
-  font-weight: 700 !important;
-  padding: 8px 12px !important;
-  text-decoration: none !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 4px !important;
-  cursor: pointer !important;
-  transition: transform 0.12s ease, background 0.15s ease !important;
-}
-.torrent-card .actions-row > button:active,
-.torrent-card .actions-row > a:active,
-button[onclick*="pasteAndOpenPortalMagnet"]:active {
-  background: rgba(255, 255, 255, 0.16) !important;
-  transform: scale(0.97) !important;
-}
-/* === FIN BOTONES UNIFICADOS === */
+
 
 
 
@@ -6346,6 +6524,129 @@ button#gemini-btn.kop-gold-card {
   to { transform: rotate(360deg); }
 }
 /* === FIN PANTALLA DE CARGA VIP === */
+
+
+/* === FONDO UNIFORME OBSIDIANA AHUMADO CON BLUR (SIN CORTE A MITAD) === */
+html {
+  background: #0a0907 !important;
+  min-height: 100% !important;
+}
+body {
+  background: transparent !important;
+  min-height: 100vh !important;
+  position: relative !important;
+}
+body::before {
+  content: "" !important;
+  position: fixed !important;
+  inset: 0 !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
+  background:
+    radial-gradient(circle at 50% 28%, rgba(46, 36, 22, 0.42) 0%, rgba(16, 13, 10, 0.88) 55%, #090806 100%) !important;
+  backdrop-filter: blur(28px) !important;
+  -webkit-backdrop-filter: blur(28px) !important;
+}
+#kop-search-results-view {
+  min-height: calc(100vh - 24px) !important;
+  display: flex;
+  flex-direction: column;
+}
+#search-skeleton-container {
+  flex: 1 !important;
+  min-height: calc(100vh - 95px) !important;
+  display: none;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.kop-vip-loader {
+  width: 100% !important;
+  min-height: calc(100vh - 110px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 10px 12px 28px !important;
+}
+.kop-vip-hero-card {
+  background: linear-gradient(180deg, rgba(26, 22, 16, 0.78), rgba(14, 12, 9, 0.88)) !important;
+  backdrop-filter: blur(24px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(150%) !important;
+  border: 1px solid rgba(253, 230, 138, 0.24) !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.18), 0 24px 60px rgba(0, 0, 0, 0.92) !important;
+}
+/* === FIN FONDO UNIFORME OBSIDIANA === */
+
+
+/* === BOTONES DE TORRENTS RESALTADOS CON TIPOGRAFIA DEL TITULO === */
+.torrent-card .actions-row {
+  gap: 6px !important;
+  margin-top: 8px !important;
+}
+.torrent-card .actions-row > button,
+.torrent-card .actions-row > a,
+.torrent-card .actions-row .btn-play-stream,
+.torrent-card .actions-row .btn-open,
+.torrent-card .actions-row .btn-copy-magnet,
+.torrent-card .actions-row .btn-sub-toggle,
+.torrent-card .actions-row .btn-subdivx,
+.torrent-card .sub-vertical-menu .sub-dl-btn,
+button[onclick*="pasteAndOpenPortalMagnet"] {
+  background: linear-gradient(180deg, rgba(82, 40, 9, 0.85) 0%, rgba(46, 20, 4, 0.94) 100%) !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  border: 1px solid rgba(252, 211, 77, 0.50) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 1px rgba(254, 243, 199, 0.28), 0 4px 12px rgba(0, 0, 0, 0.65) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  font-family: inherit !important;
+  font-size: 0.82rem !important;
+  font-weight: 700 !important;
+  padding: 8px 12px !important;
+  text-decoration: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  cursor: pointer !important;
+  transition: transform 0.12s ease, border-color 0.15s ease !important;
+}
+.torrent-card .actions-row > button:active,
+.torrent-card .actions-row > a:active,
+button[onclick*="pasteAndOpenPortalMagnet"]:active {
+  background: linear-gradient(180deg, rgba(120, 58, 12, 0.95) 0%, rgba(69, 26, 3, 0.98) 100%) !important;
+  border-color: #fbbf24 !important;
+  color: #fffbeb !important;
+  -webkit-text-fill-color: #fffbeb !important;
+  transform: scale(0.96) !important;
+}
+/* === FIN BOTONES DE TORRENTS RESALTADOS === */
+
+
+/* === FONDO OBSIDIANA AHUMADO EN PAGINA PRINCIPAL ATRAS DE LAS PELICULAS === */
+#kop-modal,
+.kop-modal-backdrop {
+  background:
+    radial-gradient(circle at 50% 28%, rgba(46, 36, 22, 0.42) 0%, rgba(16, 13, 10, 0.88) 55%, #090806 100%),
+    #0a0907 !important;
+}
+.kop-modal-card,
+.kop-catalog-container {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.kop-modal-header,
+.kop-filters-bar {
+  background: rgba(12, 10, 8, 0.80) !important;
+  backdrop-filter: blur(20px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(140%) !important;
+  border-bottom: 1px solid rgba(253, 230, 138, 0.12) !important;
+}
+/* === FIN FONDO PAGINA PRINCIPAL === */
 
 </style>
 <link id="kop-google-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
@@ -7168,7 +7469,7 @@ def home():
 
         fut_dmm = GLOBAL_EXECUTOR.submit(search_debrid_media_manager, imdb_id, target_en, media_type, s_num0, e_num0)
         if media_type == 'tv':
-            fut_subs = GLOBAL_EXECUTOR.submit(lambda: [])
+            fut_subs = GLOBAL_EXECUTOR.submit(fetch_yts_subtitles, imdb_id, target_en, 'tv', s_num0, e_num0)
             ep_m0 = re.search(r"s(\d+)e(\d+)", q, re.I)
             ep_q = f"{target_en} S{int(ep_m0.group(1)):02d}E{int(ep_m0.group(2)):02d}" if ep_m0 else target_en
             fut_tpb = GLOBAL_EXECUTOR.submit(search_thepiratebay, ep_q, 'tv')
@@ -7469,6 +7770,15 @@ def sub_vtt():
     if not sub_path:
         return Response("WEBVTT\n\n", mimetype='text/vtt')
     try:
+        if sub_path.startswith(('http://', 'https://')) and not sub_path.lower().endswith('.zip'):
+            sr = SESSION.get(sub_path, headers=HEADERS, timeout=8)
+            if sr.status_code == 200:
+                raw = sr.content
+                try: txt = raw.decode('utf-8-sig')
+                except UnicodeDecodeError: txt = raw.decode('latin-1', errors='replace')
+                txt = txt.replace('\r\n', '\n').replace('\r', '\n')
+                vtt = "WEBVTT\n\n" + re.sub(r'(\d{2}:\d{2}:\d{2}),(\d{3})', r'\1.\2', txt)
+                return Response(vtt, mimetype='text/vtt; charset=utf-8', headers={'Access-Control-Allow-Origin': '*'})
         full_url = urllib.parse.urljoin('https://yts-subs.com/', sub_path)
         resp = SESSION.get(full_url, headers={'User-Agent': HEADERS['User-Agent']}, timeout=6)
         if resp.status_code == 200:
@@ -7500,6 +7810,17 @@ def sub_dl():
         return redirect('/')
     full_url = 'https://yts-subs.com/'
     try:
+        if sub_path.startswith(('http://', 'https://')) and not sub_path.lower().endswith('.zip'):
+            sr = SESSION.get(sub_path, headers=HEADERS, timeout=8)
+            if sr.status_code == 200:
+                return Response(
+                    sr.content,
+                    mimetype='application/x-subrip',
+                    headers={
+                        'Content-Disposition': 'attachment; filename="subtitulo_es.srt"',
+                        'Content-Type': 'application/x-subrip; charset=utf-8'
+                    }
+                )
         full_url = urllib.parse.urljoin('https://yts-subs.com/', sub_path)
         resp = SESSION.get(full_url, headers={'User-Agent': HEADERS['User-Agent']}, timeout=6)
         if resp.status_code == 200:
@@ -8014,7 +8335,7 @@ def kop_series_js():
                     const tCont = document.getElementById('media-trailer-container');
                     const tFrame = document.getElementById('trailer-iframe');
                     const tTitle = document.getElementById('trailer-title');
-                    if (tCont && tFrame) {
+                    if (tCont && tFrame && !tFrame.getAttribute('src')) {
                         tCont.style.display = 'block';
                         tFrame.src = `https://www.youtube.com/embed/${tid}?controls=1`;
                         if (tTitle) tTitle.innerText = `Tráiler Oficial - ${meta.name}`;
