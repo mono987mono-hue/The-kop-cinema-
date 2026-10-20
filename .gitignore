@@ -2,3 +2,4 @@ node_modules/
 rd_cache.json
 __pycache__/
 *.pyc
+*.bak
