@@ -1,9 +1,9 @@
-/data/data/com.termux/files/home/kopstream/app.py:1174: SyntaxWarning: "\(" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\("? A raw string is also an option.
-  var oldBlueBgRegex = /#131b2e|#0f172a|#1e293b|#162032|#1a2333|#111827|#1e1b4b|#312e81|rgb\(\s*(19,\s*27,\s*46|15,\s*23,\s*42|30,\s*41,\s*59|17,\s*24,\s*39|22,\s*32,\s*50|30,\s*27,\s*75)/i;
-/data/data/com.termux/files/home/kopstream/app.py:3574: SyntaxWarning: "\(" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\("? A raw string is also an option.
-  var oldBlueBgRegex = /#131b2e|#0f172a|#1e293b|#162032|#1a2333|#111827|#1e1b4b|#312e81|rgb\(\s*(19,\s*27,\s*46|15,\s*23,\s*42|30,\s*41,\s*59|17,\s*24,\s*39|22,\s*32,\s*50|30,\s*27,\s*75)/i;
-/data/data/com.termux/files/home/kopstream/app.py:8007: SyntaxWarning: "\(" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\("? A raw string is also an option.
-  var oldBlueBgRegex = /#131b2e|#0f172a|#1e293b|#162032|#1a2333|#111827|#1e1b4b|#312e81|rgb\(\s*(19,\s*27,\s*46|15,\s*23,\s*42|30,\s*41,\s*59|17,\s*24,\s*39|22,\s*32,\s*50|30,\s*27,\s*75)/i;
+/data/data/com.termux/files/home/kopstream/app.py:1298: SyntaxWarning: "\s" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\s"? A raw string is also an option.
+  var oldBlueBgRegex = /#131b2e|#0f172a|#1e293b|#162032|#1a2333|#111827|#1e1b4b|#312e81|rgb\\(\\s*(19,\s*27,\s*46|15,\s*23,\s*42|30,\s*41,\s*59|17,\s*24,\s*39|22,\s*32,\s*50|30,\s*27,\s*75)/i;
+/data/data/com.termux/files/home/kopstream/app.py:3823: SyntaxWarning: "\s" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\s"? A raw string is also an option.
+  var oldBlueBgRegex = /#131b2e|#0f172a|#1e293b|#162032|#1a2333|#111827|#1e1b4b|#312e81|rgb\\(\\s*(19,\s*27,\s*46|15,\s*23,\s*42|30,\s*41,\s*59|17,\s*24,\s*39|22,\s*32,\s*50|30,\s*27,\s*75)/i;
+/data/data/com.termux/files/home/kopstream/app.py:8234: SyntaxWarning: "\s" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\s"? A raw string is also an option.
+  var oldBlueBgRegex = /#131b2e|#0f172a|#1e293b|#162032|#1a2333|#111827|#1e1b4b|#312e81|rgb\\(\\s*(19,\s*27,\s*46|15,\s*23,\s*42|30,\s*41,\s*59|17,\s*24,\s*39|22,\s*32,\s*50|30,\s*27,\s*75)/i;
 
 Servidor activo en http://localhost:5000
  * Serving Flask app 'app'
@@ -13,48 +13,112 @@ Servidor activo en http://localhost:5000
  * Running on http://127.0.0.1:5000
  * Running on http://192.168.0.101:5000
 [33mPress CTRL+C to quit[0m
-127.0.0.1 - - [19/Oct/2026 03:45:27] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:45:27] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:45:35] "GET /?q=Spider-Man:%20Un%20nuevo%20día HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:45:35] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:45:35] "GET /kop_series.js?v=1791929064 HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:45:35] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:45:36] "GET /manifest.json HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:45:38] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:45:40] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:45:42] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:45:43] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:45:43] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:45:44] "GET /sub_vtt?url=/subtitles/spider-man-brand-new-day-2026-spanish_latin_america-yify-2200688 HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:45:44] "GET /sub_vtt?url=/subtitles/spider-man-brand-new-day-2026-spanish_latin_america-yify-2200688 HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:45:51] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:45:51] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:45:51] "[31m[1mGET /tv_remux?u=&a=0&ss=0&t=1792399551010 HTTP/1.1[0m" 400 -
-127.0.0.1 - - [19/Oct/2026 03:45:51] "GET /sub_vtt?url=/subtitles/spider-man-brand-new-day-2026-spanish_latin_america-yify-2200688 HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:45:52] "GET /sub_vtt?url=/subtitles/spider-man-brand-new-day-2026-spanish_latin_america-yify-2200688 HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:45:54] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:45:54] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:45:55] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:45:59] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:46:00] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:46:02] "GET /stream/start?magnet=magnet:?xt%3Durn:btih:9d86667f49f42712909c2888d346b37a17c44191%26dn%3DSpider-Man%253A%2520Brand%2520New%2520Day%25202026.1080p.HQ%2520Pre.Multi.AAC%25202.0.x264%26tr%3Dudp%253A%252F%252Ftracker.opentrackr.org%253A1337%252Fannounce%26tr%3Dudp%253A%252F%252Fopen.stealth.si%253A80%252Fannounce%26tr%3Dudp%253A%252F%252Ftracker.torrent.eu.org%253A451%252Fannounce%26tr%3Dudp%253A%252F%252Ftracker.openbittorrent.com%253A6969%252Fannounce%26tr%3Dudp%253A%252F%252Fopen.demonii.com%253A1337%252Fannounce%26tr%3Dudp%253A%252F%252Fexodus.desync.com%253A6969%252Fannounce%26tr%3Dudp%253A%252F%252Fexplodie.org%253A6969%252Fannounce HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:46:03] "GET /stream/start?magnet=magnet:?xt%3Durn:btih:9d86667f49f42712909c2888d346b37a17c44191%26dn%3DSpider-Man%253A%2520Brand%2520New%2520Day%25202026.1080p.HQ%2520Pre.Multi.AAC%25202.0.x264%26tr%3Dudp%253A%252F%252Ftracker.opentrackr.org%253A1337%252Fannounce%26tr%3Dudp%253A%252F%252Fopen.stealth.si%253A80%252Fannounce%26tr%3Dudp%253A%252F%252Ftracker.torrent.eu.org%253A451%252Fannounce%26tr%3Dudp%253A%252F%252Ftracker.openbittorrent.com%253A6969%252Fannounce%26tr%3Dudp%253A%252F%252Fopen.demonii.com%253A1337%252Fannounce%26tr%3Dudp%253A%252F%252Fexodus.desync.com%253A6969%252Fannounce%26tr%3Dudp%253A%252F%252Fexplodie.org%253A6969%252Fannounce HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:46:03] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:46:03] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:46:03] "GET /tv_remux?u=http://localhost:60907/Spider-Man-%2520Brand%2520New%2520Day%25202026.1080p.HQ%2520Pre.Multi.AAC%25202.0.x264.mkv&a=0&ss=1032&t=1792399563018 HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:46:03] "GET /tv_probe?u=http://localhost:60907/Spider-Man-%2520Brand%2520New%2520Day%25202026.1080p.HQ%2520Pre.Multi.AAC%25202.0.x264.mkv HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:46:03] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:46:03] "GET /tv_probe?u=http://localhost:60907/Spider-Man-%2520Brand%2520New%2520Day%25202026.1080p.HQ%2520Pre.Multi.AAC%25202.0.x264.mkv HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:46:03] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:46:03] "GET /sub_vtt?url=/subtitles/spider-man-brand-new-day-2026-spanish_latin_america-yify-2200688 HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:46:03] "GET /tv_remux?u=http://localhost:60907/Spider-Man-%2520Brand%2520New%2520Day%25202026.1080p.HQ%2520Pre.Multi.AAC%25202.0.x264.mkv&a=0&ss=1032&t=1792399563063 HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:46:03] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:46:04] "GET /sub_vtt?url=/subtitles/spider-man-brand-new-day-2026-spanish_latin_america-yify-2200688 HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:46:05] "GET /sub_vtt?url=/subtitles/spider-man-brand-new-day-2026-spanish_latin_america-yify-2200688 HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:46:05] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:46:23] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:46:24] "GET /sub_vtt?url=/subtitles/spider-man-brand-new-day-2026-spanish_latin_america-yify-2201228 HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:46:26] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:46:27] "GET /sub_vtt?url=https://subs5.strem.io/en/download/subencoding-stremio-utf8/src-api/file/1962516500 HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:46:34] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [19/Oct/2026 03:46:34] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:43] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:43] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:43] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:43] "GET /kop_series.js?v=202605 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:43] "GET /kop_player_pro.js?v=202725 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:43] "GET /manifest.json?v=lfc_gold_hd HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:43] "GET /icon-192.png?v=lfc_gold_hd HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:43] "GET /icon-192.png?v=lfc_gold_hd HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:43] "GET /icon-192.png?v=lfc_gold_hd HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:44] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=1 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:44] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=2 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:44] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:45] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:46] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:48] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:49] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:50] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:50] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=3 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:51] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:52] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:53] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:54] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:54] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:54] "GET /kop_series.js?v=202605 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:54] "GET /kop_player_pro.js?v=202725 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:54] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=1 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:54] "GET /manifest.json?v=lfc_gold_hd HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:54] "GET /icon-192.png?v=lfc_gold_hd HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:54] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=2 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:54] "GET /icon-192.png?v=lfc_gold_hd HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:54] "GET /icon-192.png?v=lfc_gold_hd HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:55] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:56] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:57] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:58:58] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:00] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:01] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:02] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:03] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:04] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:05] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:06] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:07] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:08] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:09] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:11] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:12] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:13] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:14] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:15] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:15] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:16] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:16] "GET /kop_series.js?v=202605 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:16] "GET /kop_player_pro.js?v=202725 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:16] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=1 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:16] "GET /manifest.json?v=lfc_gold_hd HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:16] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=2 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:16] "GET /icon-192.png?v=lfc_gold_hd HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:16] "GET /icon-192.png?v=lfc_gold_hd HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:16] "GET /icon-192.png?v=lfc_gold_hd HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:17] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:18] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:19] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:20] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:21] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:22] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:23] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:24] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:25] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:27] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:28] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:29] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:30] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:31] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:32] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:33] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:34] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:35] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:35] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:35] "GET /kop_series.js?v=202605 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:35] "GET /kop_player_pro.js?v=202725 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:35] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=1 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:35] "GET /manifest.json?v=lfc_gold_hd HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:35] "GET /icon-192.png?v=lfc_gold_hd HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:35] "GET /icon-192.png?v=lfc_gold_hd HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:35] "GET /icon-192.png?v=lfc_gold_hd HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:35] "GET /api/kop/discover?type=movie&catalog=popular&genre=all&provider=all&page=2 HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:36] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:37] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:38] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:39] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:40] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:41] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:43] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:44] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:45] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:47] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:48] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:49] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:50] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:51] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:52] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:52] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:53] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:54] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:56] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:58] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 02:59:59] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [23/Oct/2026 03:00:00] "GET /tv_live_state HTTP/1.1" 200 -

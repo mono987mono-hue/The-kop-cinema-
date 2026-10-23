@@ -3288,6 +3288,139 @@ document.addEventListener('DOMContentLoaded', () => {
 <link rel="stylesheet" href="/kop_series.css?v=1791929064">
 </head><body>
 <div id="toast"></div>
+<!-- === KOP NETFLIX INTRO START === -->
+<style>
+#kop-nf-intro {
+  position: fixed; inset: 0; z-index: 999999; background: #040302 !important; opacity: 1;
+  display: none; align-items: center; justify-content: center;
+  overflow: hidden; perspective: 900px; user-select: none;
+}
+#kop-nf-intro::before {
+  content: ""; position: absolute; inset: -20%;
+  background: radial-gradient(circle, rgba(180,83,9,0.28) 0%, transparent 68%);
+  animation: kBg 3.6s ease-out forwards;
+}
+.knf-stage {
+  position: relative; display: flex; flex-direction: column;
+  align-items: center; transform-style: preserve-3d;
+  animation: kCam 3.6s cubic-bezier(0.7,0,0.2,1) forwards;
+}
+.knf-logo {
+  font-family: 'Cinzel Decorative', serif; font-weight: 900;
+  font-size: clamp(2.8rem, 12vw, 6rem); letter-spacing: 0.14em;
+  color: transparent; white-space: nowrap;
+  background: linear-gradient(180deg, #fffbeb 0%, #fde68a 30%, #f59e0b 68%, #92400e 100%);
+  -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(0 0 25px rgba(245,158,11,0.6));
+  animation: kLogo 3.6s cubic-bezier(0.22,1,0.36,1) forwards;
+}
+.knf-sub {
+  font-family: 'Plus Jakarta Sans', sans-serif; font-weight: 800;
+  font-size: clamp(0.85rem, 3vw, 1.3rem); letter-spacing: 0.65em;
+  color: #fde68a; margin: 8px -0.65em 0 0;
+  text-shadow: 0 0 16px rgba(251,191,36,0.8);
+  animation: kSub 3.6s ease-out forwards;
+}
+.knf-flare {
+  position: absolute; top: 50%; left: 50%; width: 140vw; height: 3px;
+  background: linear-gradient(90deg, transparent, #f59e0b, #fffbeb, #f59e0b, transparent);
+  box-shadow: 0 0 25px 4px rgba(251,191,36,0.9); z-index: 4;
+  animation: kFlare 3.6s cubic-bezier(0.16,1,0.3,1) forwards;
+}
+.knf-ribbons {
+  position: absolute; inset: -30%; display: flex; justify-content: center;
+  align-items: center; gap: 0.9vw; pointer-events: none; z-index: 10;
+  animation: kRib 3.6s cubic-bezier(0.65,0,0.15,1) forwards;
+}
+.knf-bar { width: clamp(3px, 1vw, 9px); height: 140vh; border-radius: 99px; filter: blur(1px); }
+.knf-skip {
+  position: absolute; bottom: 26px; right: 22px; z-index: 30;
+  background: rgba(20,16,10,0.75); border: 1px solid rgba(253,230,138,0.3);
+  color: #fde68a; font-size: 0.75rem; font-weight: 700; padding: 6px 14px; border-radius: 20px;
+}
+@keyframes kBg { 0%,100%{opacity:0} 30%,75%{opacity:1} }
+@keyframes kLogo {
+  0%{opacity:0;transform:scale(0.6) translateZ(-180px);filter:blur(8px)}
+  20%,35%{opacity:1;transform:scale(1) translateZ(0);filter:drop-shadow(0 0 30px #fbbf24)}
+  64%{opacity:1;transform:scale(1.06) translateZ(30px)}
+  100%{opacity:0;transform:scale(13) translateZ(550px);filter:brightness(2.5) blur(6px)}
+}
+@keyframes kSub { 0%,18%{opacity:0;transform:translateY(12px)} 30%,60%{opacity:1;transform:none} 76%,100%{opacity:0;transform:scale(1.7)} }
+@keyframes kFlare { 0%,12%,65%,100%{opacity:0;transform:translate(-50%,-50%) scaleX(0)} 24%{opacity:1;transform:translate(-50%,-50%) scaleX(1)} }
+@keyframes kRib { 0%,58%{opacity:0;transform:scaleX(0.15) scaleY(0.4)} 74%{opacity:1;transform:scaleX(0.95) scaleY(1.1)} 100%{opacity:0;transform:scaleX(4.5) scaleY(1.5)} }
+@keyframes kCam { 0%,62%{transform:scale(1)} 100%{transform:scale(1.3)} }
+</style>
+<div id="kop-nf-intro" onclick="playKopTudum()">
+  <div class="knf-flare"></div>
+  <div class="knf-stage">
+    <div class="knf-logo">THE KOP</div>
+    <div class="knf-sub">CINEMA</div>
+  </div>
+  <div class="knf-ribbons" id="knf-ribbons"></div>
+  <button type="button" class="knf-skip" onclick="endKopIntro(event)">SALTAR ✕</button>
+</div>
+<script>
+(function(){
+  var sndOk = false, timer = null;
+  function makeBars(){
+    var box = document.getElementById('knf-ribbons');
+    if(!box || box.children.length) return;
+    var cols = ['#fef3c7','#fde68a','#fbbf24','#f59e0b','#d97706','#b45309','#e11d48','#fffbeb'];
+    for(var i=0; i<36; i++){
+      var b = document.createElement('div');
+      b.className = 'knf-bar';
+      var c = cols[i % cols.length];
+      b.style.background = 'linear-gradient(180deg,transparent,'+c+',#fffbeb,'+c+',transparent)';
+      b.style.boxShadow = '0 0 16px '+c;
+      b.style.transform = 'scaleY('+(0.6+(i%5)*0.15)+')';
+      box.appendChild(b);
+    }
+  }
+  window.playKopTudum = function(){
+    if(sndOk) return;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return;
+      var ctx = new AC(); if(ctx.state === 'suspended') ctx.resume();
+      sndOk = true; var t = ctx.currentTime;
+      function hit(f1, f2, start, dur, vol, type){
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = type; o.frequency.setValueAtTime(f1, start);
+        o.frequency.exponentialRampToValueAtTime(f2, start + dur*0.4);
+        g.gain.setValueAtTime(vol, start);
+        g.gain.exponentialRampToValueAtTime(0.001, start + dur);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(start); o.stop(start + dur);
+      }
+      hit(115, 38, t, 0.19, 0.9, 'sine');
+      hit(145, 42, t+0.20, 1.8, 1.0, 'triangle');
+      [220, 329.6, 440, 659.2].forEach(function(f){
+        hit(f*0.99, f, t+0.24, 2.3, 0.08, 'sawtooth');
+      });
+    } catch(e){}
+  };
+  window.endKopIntro = function(e){
+    if(e) e.stopPropagation();
+    clearTimeout(timer);
+    var el = document.getElementById('kop-nf-intro');
+    if(el){ el.style.transition='opacity 0.35s'; el.style.opacity='0'; setTimeout(function(){el.style.display='none';},350); }
+    sessionStorage.setItem('kop_intro_seen','1');
+  };
+  window.startKopIntro = function(force){
+    var el = document.getElementById('kop-nf-intro');
+    if(!el) return;
+    if(!force && (location.search.indexOf('q=')!==-1)) return;
+    makeBars(); sndOk = false;
+    el.style.opacity = '1'; el.style.display = 'flex';
+    playKopTudum();
+    clearTimeout(timer);
+    timer = setTimeout(function(){ endKopIntro(); }, 3550);
+  };
+  document.addEventListener('DOMContentLoaded', function(){ startKopIntro(false); });
+})();
+</script>
+<!-- === KOP NETFLIX INTRO END === -->
+
 
 <div id="search-progress-bar" class="search-progress-bar"></div>
 
