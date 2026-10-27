@@ -1366,7 +1366,7 @@ form.search-bar button.s {
 
     // 4. Convertir cualquier contenedor con fondo azul/morado antiguo (Ficha, barra magnet, cajón de actores) a cristal Imperial Gold con Blur
     document.querySelectorAll('div, section, article').forEach(function(el){
-      if (el.classList.contains('container') || el === document.body || el.closest('#kop-modal')) return;
+      if (el.classList.contains('container') || el === document.body || el.closest('#kop-modal') || el.closest('#kop-vault-backdrop')) return;
       var st = el.getAttribute('style') || '';
       var compBg = window.getComputedStyle(el).backgroundColor || '';
       if (oldBlueBgRegex.test(st) || oldBlueBgRegex.test(compBg)) {
@@ -3963,7 +3963,7 @@ form.search-bar button.s {
 
     // 4. Convertir cualquier contenedor con fondo azul/morado antiguo (Ficha, barra magnet, cajón de actores) a cristal Imperial Gold con Blur
     document.querySelectorAll('div, section, article').forEach(function(el){
-      if (el.classList.contains('container') || el === document.body || el.closest('#kop-modal')) return;
+      if (el.classList.contains('container') || el === document.body || el.closest('#kop-modal') || el.closest('#kop-vault-backdrop')) return;
       var st = el.getAttribute('style') || '';
       var compBg = window.getComputedStyle(el).backgroundColor || '';
       if (oldBlueBgRegex.test(st) || oldBlueBgRegex.test(compBg)) {
@@ -7389,6 +7389,338 @@ window.toggleFilter = function(type, scopeId) {
 })();
 </script>
 <!-- === KOP LUXURY PREVIEW MODAL END === -->
+
+
+
+
+<!-- === KOP VAULT DRAWER START === -->
+<style>
+.kop-vault-trigger-btn {
+ background: linear-gradient(135deg, #d97706 0%, #92400e 100%) !important;
+ border: 1.5px solid #fcd34d !important;
+ color: #fffbeb !important;
+ -webkit-text-fill-color: #fffbeb !important;
+ padding: 7px 13px !important;
+ border-radius: 12px !important;
+ font-family: 'Plus Jakarta Sans', sans-serif !important;
+ font-size: 0.8rem !important;
+ font-weight: 800 !important;
+ display: inline-flex !important;
+ align-items: center !important;
+ gap: 6px !important;
+ cursor: pointer !important;
+ z-index: 150 !important;
+}
+.kop-vault-edge-tab {
+ position: fixed !important;
+ right: 0 !important;
+ top: 48% !important;
+ transform: translate3d(0, -50%, 0) !important;
+ z-index: 10040 !important;
+ background: linear-gradient(180deg, #b45309, #78350f) !important;
+ border: 1.5px solid #fbbf24 !important;
+ border-right: none !important;
+ border-radius: 14px 0 0 14px !important;
+ padding: 10px 7px !important;
+ color: #fffbeb !important;
+ font-size: 0.78rem !important;
+ font-weight: 900 !important;
+ cursor: pointer !important;
+ writing-mode: vertical-rl;
+ text-orientation: mixed;
+ letter-spacing: 1px;
+ backface-visibility: hidden;
+}
+.kop-vault-backdrop {
+ position: fixed !important;
+ inset: 0 !important;
+ background: rgba(4, 3, 2, 0.82) !important;
+ backdrop-filter: none !important;
+ -webkit-backdrop-filter: none !important;
+ z-index: 10080 !important;
+ opacity: 0;
+ pointer-events: none;
+ will-change: opacity;
+ transition: opacity 0.22s ease-out !important;
+}
+.kop-vault-backdrop.open {
+ opacity: 1 !important;
+ pointer-events: auto !important;
+}
+.kop-vault-drawer {
+ position: fixed !important;
+ top: 0 !important;
+ right: 0 !important;
+ bottom: 0 !important;
+ width: 92vw !important;
+ max-width: 430px !important;
+ background: #110d08 !important;
+ border-left: 1.5px solid rgba(252, 211, 77, 0.42) !important;
+ box-shadow: none !important;
+ z-index: 10085 !important;
+ display: flex !important;
+ flex-direction: column !important;
+ contain: layout paint style !important;
+ will-change: transform;
+ backface-visibility: hidden;
+ transform: translate3d(101%, 0, 0);
+ transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+.kop-vault-backdrop.open .kop-vault-drawer {
+ transform: translate3d(0, 0, 0) !important;
+}
+.kv-hdr { padding: 14px 14px 10px 14px; border-bottom: 1px solid rgba(253, 230, 138, 0.16); background: #0d0a06; }
+.kv-hdr-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.kv-title { font-family: 'Cinzel Decorative', serif !important; font-size: 1.02rem !important; font-weight: 900 !important; color: #fde68a !important; }
+.kv-close { background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(253,230,138,0.3) !important; color: #fde68a !important; border-radius: 10px !important; padding: 5px 12px !important; font-weight: 800 !important; cursor: pointer; }
+.kv-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.kv-tabs::-webkit-scrollbar { display: none; }
+.kv-tab { flex-shrink: 0; padding: 7px 12px; border-radius: 11px; background: #1c150d !important; border: 1px solid rgba(253, 230, 138, 0.2) !important; color: #d6d3d1 !important; font-family: 'Plus Jakarta Sans', sans-serif !important; font-size: 0.76rem !important; font-weight: 700 !important; cursor: pointer; }
+.kv-tab.active { background: linear-gradient(135deg, #b45309, #78350f) !important; border-color: #fbbf24 !important; color: #fffbeb !important; -webkit-text-fill-color: #fffbeb !important; }
+.kv-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 12px; display: flex; flex-direction: column; gap: 10px; contain: layout style !important; }
+.kv-card { display: flex; gap: 11px; background: #18130c !important; border: 1px solid rgba(253, 230, 138, 0.2) !important; border-radius: 15px !important; padding: 10px; contain: layout paint style !important; content-visibility: auto; contain-intrinsic-size: 320px 138px; backface-visibility: hidden; transform: translateZ(0); }
+.kv-poster { width: 76px; height: 114px; border-radius: 10px; object-fit: cover; background: #1c160e; flex-shrink: 0; border: 1px solid rgba(252, 211, 77, 0.28); }
+.kv-info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+.kv-item-title { font-family: 'Plus Jakarta Sans', sans-serif !important; font-size: 0.88rem !important; font-weight: 800 !important; color: #fde68a !important; line-height: 1.22; }
+.kv-badges { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0; }
+.kv-badge { font-size: 0.65rem; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: #2b1605; border: 1px solid rgba(252, 211, 77, 0.32); color: #fef3c7; }
+.kv-syn { font-family: 'Plus Jakarta Sans', sans-serif !important; font-size: 0.73rem !important; color: #d6d3d1 !important; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 7px; }
+.kv-actions { display: flex; gap: 6px; }
+
+.kv-top-line { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+.kv-btn-del {
+ flex-shrink: 0; width: 24px; height: 24px; border-radius: 7px !important;
+ background: rgba(127, 29, 29, 0.35) !important;
+ border: 1px solid rgba(248, 113, 113, 0.4) !important;
+ color: #fca5a5 !important; -webkit-text-fill-color: #fca5a5 !important;
+ font-size: 0.72rem !important; font-weight: 900 !important;
+ display: inline-flex !important; align-items: center !important; justify-content: center !important;
+ cursor: pointer !important; padding: 0 !important;
+ transition: transform 0.14s ease, background 0.14s ease !important;
+}
+.kv-btn-del:active { transform: scale(0.9) !important; background: #991b1b !important; }
+
+.kv-btn-trailer, .kv-btn-search { flex: 1; padding: 7px 8px !important; border-radius: 9px !important; font-family: 'Plus Jakarta Sans', sans-serif !important; font-size: 0.73rem !important; font-weight: 800 !important; cursor: pointer; text-align: center; }
+.kv-btn-trailer { background: #361804 !important; border: 1px solid rgba(252, 211, 77, 0.42) !important; color: #fde68a !important; }
+.kv-btn-search { background: linear-gradient(135deg, #d97706, #92400e) !important; border: 1px solid #fcd34d !important; color: #fffbeb !important; -webkit-text-fill-color: #fffbeb !important; }
+</style>
+
+<button type="button" class="kop-vault-edge-tab" onclick="openKopVault()" title="Abrir Películas Para Ver">🎥 NOTAS</button>
+
+<div id="kop-vault-backdrop" class="kop-vault-backdrop" onclick="if(event.target===this)closeKopVault()">
+ <div class="kop-vault-drawer" id="kop-vault-drawer">
+  <div class="kv-hdr">
+   <div class="kv-hdr-top">
+    <div class="kv-title" id="kv-main-title">🎥 PELÍCULAS PARA VER</div>
+    <button type="button" class="kv-close" onclick="closeKopVault()">✕</button>
+   </div>
+   <input type="text" id="kv-search-inp" placeholder="🔍 Buscar título en tu nota..." oninput="window.filterKopVaultSearch()" style="width:100%;margin-bottom:9px;padding:8px 12px;border-radius:10px;border:1px solid rgba(253,230,138,0.28);background:#18120b;color:#fffbeb;font-size:0.8rem;outline:none;" />
+   <div class="kv-tabs">
+    <button type="button" class="kv-tab active" onclick="filterKopVault('all', this)">✨ Todo</button>
+    <button type="button" class="kv-tab" onclick="filterKopVault('peliculas', this)">🎬 Películas</button>
+    <button type="button" class="kv-tab" onclick="filterKopVault('series', this)">📺 Series</button>
+    <button type="button" class="kv-tab" onclick="filterKopVault('novelas', this)">🌹 Novelas</button>
+    <button type="button" class="kv-tab" onclick="filterKopVault('anime', this)">🎌 Anime</button>
+   </div>
+  </div>
+  <div class="kv-list" id="kop-vault-list"></div>
+ </div>
+</div>
+
+<script>
+(function(){
+ var vaultData = [];
+ var filteredData = [];
+ var renderedCount = 0;
+ var PAGE_SIZE = 18;
+ var currentCat = 'all';
+
+ function escAttr(s){
+  return String(s || '').split('&').join('&amp;').split('"').join('&quot;').split("'").join('&#39;').split('<').join('&lt;').split('>').join('&gt;');
+ }
+
+ function injectTopBtn(){
+  var topRow = document.querySelector('.kop-modal-header-top');
+  if(topRow && !document.getElementById('kop-vault-btn')){
+   var btn = document.createElement('button');
+   btn.type = 'button';
+   btn.id = 'kop-vault-btn';
+   btn.className = 'kop-vault-trigger-btn';
+   btn.innerHTML = '🎥 Para Ver';
+   btn.onclick = function(){ window.openKopVault(); };
+   topRow.appendChild(btn);
+  }
+ }
+ injectTopBtn();
+
+ // Pre-cargar datos en segundo plano para que al tocar la pestaña abra en 0ms
+ function prefetchVault(){
+  if(vaultData.length > 0) return;
+  fetch('/api/kop/vault').then(function(r){ return r.json(); }).then(function(d){
+   vaultData = d.items || [];
+   var tEl = document.getElementById('kv-main-title');
+   if(tEl && vaultData.length) tEl.textContent = '🎥 PELÍCULAS PARA VER (' + vaultData.length + ')';
+  }).catch(function(){});
+ }
+ document.addEventListener('DOMContentLoaded', function(){
+  injectTopBtn();
+  setTimeout(prefetchVault, 3500);
+ });
+
+ function buildCardHtml(it){
+  var safeT = escAttr(it.title || '');
+  var safeOrig = escAttr(it.orig || it.title || '');
+  var safeSub = escAttr(it.sub || '');
+  var safeSyn = escAttr(it.overview || '');
+  var poster = it.poster || 'https://placehold.co/200x300/14100a/fde68a?text=Cine';
+  return '<div class="kv-card">' +
+   '<img class="kv-poster" src="' + poster + '" loading="lazy" decoding="async" />' +
+   '<div class="kv-info">' +
+    '<div>' +
+     '<div class="kv-top-line"><div class="kv-item-title">' + safeT + '</div><button type="button" class="kv-btn-del" data-title="' + safeT + '" data-orig="' + safeOrig + '" title="Quitar de la lista">✕</button></div>' +
+     '<div class="kv-badges">' +
+      '<span class="kv-badge">' + safeSub + '</span>' +
+      (it.year ? '<span class="kv-badge">' + it.year + '</span>' : '') +
+      '<span class="kv-badge">★ ' + (it.rating || '8.0') + '</span>' +
+     '</div>' +
+     '<div class="kv-syn">' + safeSyn + '</div>' +
+    '</div>' +
+    '<div class="kv-actions">' +
+     '<button type="button" class="kv-btn-trailer" data-id="' + (it.id || 0) + '" data-type="' + (it.type || 'movie') + '" data-title="' + safeT + '">▶️ Tráiler & Ficha</button>' +
+     '<button type="button" class="kv-btn-search" data-id="' + (it.id || '') + '" data-type="' + (it.type || 'movie') + '" data-orig="' + safeOrig + '">🔍 Buscar</button>' +
+    '</div>' +
+   '</div>' +
+  '</div>';
+ }
+
+ function appendNextBatch(){
+  var listEl = document.getElementById('kop-vault-list');
+  if(!listEl || renderedCount >= filteredData.length) return;
+  var slice = filteredData.slice(renderedCount, renderedCount + PAGE_SIZE);
+  renderedCount += slice.length;
+  var html = '';
+  for(var i = 0; i < slice.length; i++){
+   html += buildCardHtml(slice[i]);
+  }
+  listEl.insertAdjacentHTML('beforeend', html);
+ }
+
+ function renderVaultList(){
+  var listEl = document.getElementById('kop-vault-list');
+  if(!listEl) return;
+  var inp = document.getElementById('kv-search-inp');
+  var qVal = (inp ? inp.value : '').toLowerCase().trim();
+  filteredData = vaultData.filter(function(x){
+   var mCat = (currentCat === 'all' || x.cat === currentCat);
+   var mQ = !qVal || (x.title||'').toLowerCase().indexOf(qVal) !== -1 || (x.orig||'').toLowerCase().indexOf(qVal) !== -1 || (x.sub||'').toLowerCase().indexOf(qVal) !== -1;
+   return mCat && mQ;
+  });
+  renderedCount = 0;
+  listEl.scrollTop = 0;
+  if(filteredData.length === 0){
+   listEl.innerHTML = '<div style="text-align:center;padding:30px;color:#9ca3af;">No se encontraron resultados.</div>';
+   return;
+  }
+  listEl.innerHTML = '';
+  appendNextBatch();
+ }
+
+ // Scroll infinito ligero dentro del menú lateral (carga de 18 en 18 sin lag)
+ var listBox = document.getElementById('kop-vault-list');
+ if(listBox){
+  var scrollTick = false;
+  listBox.addEventListener('scroll', function(){
+   if(!scrollTick){
+    window.requestAnimationFrame(function(){
+     if(listBox.scrollTop + listBox.clientHeight >= listBox.scrollHeight - 320){
+      appendNextBatch();
+     }
+     scrollTick = false;
+    });
+    scrollTick = true;
+   }
+  }, {passive: true});
+ }
+
+ window.openKopVault = function(){
+  var vb = document.getElementById('kop-vault-backdrop');
+  if(!vb) return;
+  vb.classList.add('open');
+  var listEl = document.getElementById('kop-vault-list');
+  if(vaultData.length > 0){
+   if(listEl && listEl.children.length === 0){
+    setTimeout(renderVaultList, 180);
+   }
+   return;
+  }
+  if(listEl) listEl.innerHTML = '<div style="text-align:center;padding:35px;color:#fde68a;">⏳ Cargando colección...</div>';
+  fetch('/api/kop/vault').then(function(r){ return r.json(); }).then(function(d){
+   vaultData = d.items || [];
+   setTimeout(renderVaultList, 120);
+  }).catch(function(){});
+ };
+
+ window.closeKopVault = function(){
+  var vb = document.getElementById('kop-vault-backdrop');
+  if(vb) vb.classList.remove('open');
+ };
+
+ window.filterKopVaultSearch = function(){ renderVaultList(); };
+
+ window.filterKopVault = function(cat, btnEl){
+  currentCat = cat;
+  document.querySelectorAll('.kv-tab').forEach(function(t){ t.classList.remove('active'); });
+  if(btnEl) btnEl.classList.add('active');
+  renderVaultList();
+ };
+
+ document.addEventListener('click', function(e){
+  var dBtn = e.target.closest('.kv-btn-del');
+  if(dBtn){
+   e.preventDefault(); e.stopPropagation();
+   var tDel = (dBtn.getAttribute('data-title') || '').toLowerCase();
+   var oDel = (dBtn.getAttribute('data-orig') || '').toLowerCase();
+   var cardEl = dBtn.closest('.kv-card');
+   if(cardEl){
+    cardEl.style.transition = 'transform 0.2s ease, opacity 0.2s ease';
+    cardEl.style.transform = 'translate3d(45px, 0, 0)';
+    cardEl.style.opacity = '0';
+    setTimeout(function(){ cardEl.remove(); appendNextBatch(); }, 200);
+   }
+   vaultData = vaultData.filter(function(x){
+    return (x.title||'').toLowerCase() !== tDel && (x.orig||'').toLowerCase() !== oDel;
+   });
+   filteredData = filteredData.filter(function(x){
+    return (x.title||'').toLowerCase() !== tDel && (x.orig||'').toLowerCase() !== oDel;
+   });
+   var tEl = document.getElementById('kv-main-title');
+   if(tEl) tEl.textContent = '🎥 PELÍCULAS PARA VER (' + vaultData.length + ')';
+   fetch('/api/kop/vault/remove', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({title: tDel, orig: oDel})
+   }).catch(function(){});
+   return;
+  }
+  var tBtn = e.target.closest('.kv-btn-trailer');
+  if(tBtn){
+   e.preventDefault(); e.stopPropagation();
+   openKopPreview(tBtn.getAttribute('data-id') || 0, tBtn.getAttribute('data-type') || 'movie', tBtn.getAttribute('data-title') || '');
+   return;
+  }
+  var sBtn = e.target.closest('.kv-btn-search');
+  if(sBtn){
+   e.preventDefault(); e.stopPropagation();
+   window.closeKopVault();
+   window.kopTargetType = sBtn.getAttribute('data-type') || 'movie';
+   window.kopTargetId = sBtn.getAttribute('data-id') || '';
+   executeKopSearch(sBtn.getAttribute('data-orig') || '');
+   return;
+  }
+ });
+})();
+</script>
+<!-- === KOP VAULT DRAWER END === -->
 </body></html>"""
 
 DIRECT_CARD_TEMPLATE = """
@@ -9016,7 +9348,7 @@ form.search-bar button.s {
 
     // 4. Convertir cualquier contenedor con fondo azul/morado antiguo (Ficha, barra magnet, cajón de actores) a cristal Imperial Gold con Blur
     document.querySelectorAll('div, section, article').forEach(function(el){
-      if (el.classList.contains('container') || el === document.body || el.closest('#kop-modal')) return;
+      if (el.classList.contains('container') || el === document.body || el.closest('#kop-modal') || el.closest('#kop-vault-backdrop')) return;
       var st = el.getAttribute('style') || '';
       var compBg = window.getComputedStyle(el).backgroundColor || '';
       if (oldBlueBgRegex.test(st) || oldBlueBgRegex.test(compBg)) {
@@ -9362,6 +9694,99 @@ def actor_page(person_id):
         movies_count=movies_count,
         series_count=series_count
     )
+
+
+
+
+VAULT_CACHE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kop_vault_cache_full.json")
+VAULT_SEEDS_FILE = os.path.expanduser("~/kop_vault_seeds.json")
+VAULT_MEM_LIST = []
+
+def _init_vault_mem():
+ global VAULT_MEM_LIST
+ if os.path.exists(VAULT_CACHE_FILE):
+  try:
+   VAULT_MEM_LIST = json.load(open(VAULT_CACHE_FILE, "r", encoding="utf-8"))
+   if len(VAULT_MEM_LIST) > 200: return
+  except Exception: pass
+ if os.path.exists(VAULT_SEEDS_FILE):
+  seeds = json.load(open(VAULT_SEEDS_FILE, "r", encoding="utf-8"))
+  VAULT_MEM_LIST = [{
+   "id": 0, "title": s["q"], "orig": s["q"], "year": "", "rating": 8.0,
+   "poster": "", "overview": "Cargando sinopsis oficial de TMDB...",
+   "cat": s["cat"], "sub": s["sub"], "type": s.get("type", "movie")
+  } for s in seeds]
+
+def _resolve_one_vault(idx_seed):
+ idx, seed = idx_seed
+ q = seed["q"]
+ pref_type = seed.get("type", "movie")
+ try:
+  r = SESSION.get(f"https://api.themoviedb.org/3/search/multi?api_key={TMDB_API_KEY}&language=es-MX&query={urllib.parse.quote(q)}", headers=HEADERS, timeout=4.5)
+  res = [x for x in (r.json().get("results", []) if r.status_code == 200 else []) if x.get("media_type") in ("movie", "tv")]
+  if res:
+   typed = [x for x in res if x.get("media_type") == pref_type]
+   it = typed[0] if typed else res[0]
+   mt = it.get("media_type", pref_type)
+   p = it.get("poster_path")
+   dt = it.get("release_date") or it.get("first_air_date") or ""
+   VAULT_MEM_LIST[idx] = {
+    "id": it.get("id") or 0,
+    "title": it.get("title") or it.get("name") or q,
+    "orig": it.get("original_title") or it.get("original_name") or q,
+    "year": dt[:4] if dt else "",
+    "rating": round(it.get("vote_average") or 7.8, 1),
+    "poster": f"https://image.tmdb.org/t/p/w342{p}" if p else "",
+    "overview": it.get("overview") or "Toca en Tráiler & Ficha para ver más detalles.",
+    "cat": seed["cat"],
+    "sub": seed["sub"],
+    "type": mt
+   }
+ except Exception:
+  pass
+
+def _warm_vault_bg():
+ _init_vault_mem()
+ if os.path.exists(VAULT_CACHE_FILE) and len(VAULT_MEM_LIST) > 200 and VAULT_MEM_LIST[0].get("poster"):
+  return
+ if not os.path.exists(VAULT_SEEDS_FILE): return
+ seeds = json.load(open(VAULT_SEEDS_FILE, "r", encoding="utf-8"))
+ list(GLOBAL_EXECUTOR.map(_resolve_one_vault, enumerate(seeds)))
+ try:
+  json.dump(VAULT_MEM_LIST, open(VAULT_CACHE_FILE, "w", encoding="utf-8"), ensure_ascii=False)
+ except Exception: pass
+
+threading.Thread(target=_warm_vault_bg, daemon=True).start()
+
+@app.route("/api/kop/vault")
+def api_kop_vault():
+ if not VAULT_MEM_LIST: _init_vault_mem()
+ return jsonify({"items": VAULT_MEM_LIST})
+
+
+@app.route("/api/kop/vault/remove", methods=["POST"])
+def api_kop_vault_remove():
+ global VAULT_MEM_LIST
+ d = request.get_json(silent=True) or {}
+ t = (d.get("title") or "").strip().lower()
+ orig = (d.get("orig") or "").strip().lower()
+ if not t and not orig:
+  return jsonify({"ok": False})
+ VAULT_MEM_LIST = [
+  x for x in VAULT_MEM_LIST
+  if (x.get("title") or "").strip().lower() != t
+  and (x.get("orig") or "").strip().lower() != orig
+ ]
+ try:
+  json.dump(VAULT_MEM_LIST, open(VAULT_CACHE_FILE, "w", encoding="utf-8"), ensure_ascii=False)
+ except Exception: pass
+ try:
+  if os.path.exists(VAULT_SEEDS_FILE):
+   seeds = json.load(open(VAULT_SEEDS_FILE, "r", encoding="utf-8"))
+   seeds = [s for s in seeds if s.get("q", "").strip().lower() not in (t, orig)]
+   json.dump(seeds, open(VAULT_SEEDS_FILE, "w", encoding="utf-8"), ensure_ascii=False)
+ except Exception: pass
+ return jsonify({"ok": True, "count": len(VAULT_MEM_LIST)})
 
 @app.route('/api/kop/discover')
 def api_kop_discover():
@@ -10820,8 +11245,17 @@ def serve_kop_player_pro_js():
 
 @app.route("/raw/app.py")
 def raw_app_py():
-    with open(__file__, "r", encoding="utf-8") as f:
-        return Response(f.read(), mimetype="text/plain; charset=utf-8")
+    with open(__file__, "rb") as f:
+        data = f.read()
+    return Response(
+        data,
+        mimetype="application/octet-stream",
+        headers={
+            "Content-Disposition": 'attachment; filename="app.py"',
+            "Content-Length": str(len(data)),
+            "Cache-Control": "no-store"
+        }
+    )
 
 @app.route("/raw/server.js")
 def raw_server_js():

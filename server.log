@@ -2,7 +2,7 @@
   var oldBlueBgRegex = /#131b2e|#0f172a|#1e293b|#162032|#1a2333|#111827|#1e1b4b|#312e81|rgb\\(\\s*(19,\s*27,\s*46|15,\s*23,\s*42|30,\s*41,\s*59|17,\s*24,\s*39|22,\s*32,\s*50|30,\s*27,\s*75)/i;
 /data/data/com.termux/files/home/kopstream/app.py:3895: SyntaxWarning: "\s" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\s"? A raw string is also an option.
   var oldBlueBgRegex = /#131b2e|#0f172a|#1e293b|#162032|#1a2333|#111827|#1e1b4b|#312e81|rgb\\(\\s*(19,\s*27,\s*46|15,\s*23,\s*42|30,\s*41,\s*59|17,\s*24,\s*39|22,\s*32,\s*50|30,\s*27,\s*75)/i;
-/data/data/com.termux/files/home/kopstream/app.py:8948: SyntaxWarning: "\s" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\s"? A raw string is also an option.
+/data/data/com.termux/files/home/kopstream/app.py:9280: SyntaxWarning: "\s" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\s"? A raw string is also an option.
   var oldBlueBgRegex = /#131b2e|#0f172a|#1e293b|#162032|#1a2333|#111827|#1e1b4b|#312e81|rgb\\(\\s*(19,\s*27,\s*46|15,\s*23,\s*42|30,\s*41,\s*59|17,\s*24,\s*39|22,\s*32,\s*50|30,\s*27,\s*75)/i;
 
 Servidor activo en http://localhost:5000
@@ -13,56 +13,36 @@ Servidor activo en http://localhost:5000
  * Running on http://127.0.0.1:5000
  * Running on http://192.168.0.101:5000
 [33mPress CTRL+C to quit[0m
-127.0.0.1 - - [27/Oct/2026 01:13:41] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:13:41] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:13:43] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:13:44] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:13:45] "GET /?q=Obsession HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:13:45] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:13:45] "GET /kop_series.js?v=202605 HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:13:45] "GET /kop_player_pro.js?v=202725 HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:13:46] "GET /manifest.json?v=lfc_gold_hd HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:13:46] "GET /icon-192.png?v=lfc_gold_hd HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:13:46] "GET /icon-192.png?v=lfc_gold_hd HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:13:46] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:13:47] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:13:48] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:13:49] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:13:50] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:13:52] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:13:52] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:13:53] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:13:54] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:13:55] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:13:56] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:13:57] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:13:58] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:13:59] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:00] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:01] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:01] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:02] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:02] "GET /tv_probe?u=https://stream.lat-add.lzid.me/media/ngmovfile_rtIEs9Z1cO3mGSnc/video.mkv?sig%3DmWK6gNYYsfvS8wsNTwFxZ_P7tUSBvqv6RWeGiBoJLU8%26exp%3D1793103223%26uid%3D9a1c423a88e97b0e HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:02] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:03] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:04] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:05] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:06] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:06] "GET /tv_direct_sub?u=https://stream.lat-add.lzid.me/media/ngmovfile_rtIEs9Z1cO3mGSnc/video.mkv?sig%3DmWK6gNYYsfvS8wsNTwFxZ_P7tUSBvqv6RWeGiBoJLU8%26exp%3D1793103223%26uid%3D9a1c423a88e97b0e&s=2&ss=0&t=1793081646381 HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:07] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:08] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:08] "GET /tv_remux?u=https://stream.lat-add.lzid.me/media/ngmovfile_rtIEs9Z1cO3mGSnc/video.mkv?sig%3DmWK6gNYYsfvS8wsNTwFxZ_P7tUSBvqv6RWeGiBoJLU8%26exp%3D1793103223%26uid%3D9a1c423a88e97b0e&a=0&ss=0&t=1793081642129 HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:09] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:10] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:11] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:12] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:14] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:15] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:16] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:16] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:17] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:18] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:19] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:20] "GET /tv_live_state HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:21] "POST /api/kop/log HTTP/1.1" 200 -
-127.0.0.1 - - [27/Oct/2026 01:14:21] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:23] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:24] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:25] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:26] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:27] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:28] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:29] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:30] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:32] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:32] "GET /?q=Abismo%20de%20Pasión%20S01E01&type=tv&tmdb_id=42280 HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:32] "GET /kop_series.css?v=1791929064 HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:32] "GET /kop_series.js?v=202605 HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:32] "GET /kop_player_pro.js?v=202725 HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:32] "GET /manifest.json?v=lfc_gold_hd HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:32] "GET /icon-192.png?v=lfc_gold_hd HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:32] "GET /icon-192.png?v=lfc_gold_hd HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:33] "GET /api/kop/tv_seasons?tmdb_id=42280&imdb_id=tt2170701&q=Abismo%20de%20pasión HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:33] "GET /api/kop/tv_episodes?tmdb_id=42280&imdb_id=tt2170701&season=1 HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:33] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:35] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:35] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:35] "GET /api/kop/vault HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:36] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:37] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:38] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:39] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:39] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:39] "POST /api/kop/vault/remove HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:40] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:41] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:42] "POST /api/kop/log HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:42] "GET /tv_live_state HTTP/1.1" 200 -
+127.0.0.1 - - [27/Oct/2026 03:03:43] "GET /tv_live_state HTTP/1.1" 200 -
