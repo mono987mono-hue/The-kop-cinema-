@@ -1585,8 +1585,19 @@ def _background_dmca_check(items):
                 DMCA_BG_HASHES.discard(h)
     if changed: save_cache()
 
+
+_EXCLUDE_4K_3D_RE = re.compile(r"(?:^|[\s\.\-_\[\]\(\)/\|,:])(4k|2160p|3d)(?:$|[\s\.\-_\[\]\(\)/\|,:])|2160p|4k", re.I)
+
+def _is_excluded_4k_3d(title="", quality=""):
+    if str(quality).upper() == "4K":
+        return True
+    return bool(_EXCLUDE_4K_3D_RE.search(str(title or "")))
+
 def filter_clean_results(items, max_to_check=15):
-    if not items or not REAL_DEBRID_API_KEY:
+    if not items:
+        return items
+    items = [it for it in items if not _is_excluded_4k_3d(it.get('title', ''), it.get('quality', ''))]
+    if not REAL_DEBRID_API_KEY:
         return items
 
     clean_items = []
@@ -1882,7 +1893,7 @@ def search_debrid_media_manager(imdb_id, title_orig="", media_type='movie', seas
         if not isinstance(torrents, list) or not torrents:
             return results
 
-        t1080 = [t for t in torrents if t.get("hash")]
+        t1080 = [t for t in torrents if t.get("hash") and not _is_excluded_4k_3d(t.get("title", ""))]
         if not t1080:
             return results
         t1080.sort(key=lambda x: (0 if "1080" in x.get("title", "").lower() else 1, -(x.get("fileSize") or 0)))
@@ -2024,6 +2035,67 @@ def get_active_dontorrent():
         DMCA_EXECUTOR.submit(_refresh_dontorrent_bg)
     return _active_dontorrent["domain"]
 
+
+
+LAT_ADD_BASE = "https://lat-add.lzid.me/7HXUx2Nb0XQQpj0REIGDO31qHYQzBD1A"
+
+def search_lat_add(imdb_id, title_display="", media_type="movie", season=None, episode=None, tmdb_id=""):
+    results = []
+    endpoint_type = "series" if media_type == "tv" else "movie"
+    s_n, e_n = (season or 1), (episode or 1)
+    ep_tag = f" S{int(s_n):02d}E{int(e_n):02d}" if media_type == "tv" else ""
+
+    id_candidates = []
+    if imdb_id:
+        id_candidates.append(f"{imdb_id}:{s_n}:{e_n}" if media_type == "tv" else imdb_id)
+    if tmdb_id:
+        id_candidates.append(f"tmdb:{tmdb_id}:{s_n}:{e_n}" if media_type == "tv" else f"tmdb:{tmdb_id}")
+
+    for q_id in id_candidates:
+        url = f"{LAT_ADD_BASE}/stream/{endpoint_type}/{urllib.parse.quote(str(q_id))}.json"
+        try:
+            resp = SESSION.get(url, headers=HEADERS, timeout=7.5)
+            if resp.status_code != 200:
+                resp = scraper.get(url, headers=HEADERS, timeout=7.5)
+            if resp.status_code == 200:
+                streams = resp.json().get("streams") or []
+                for st in streams:
+                    s_url = (st.get("url") or st.get("externalUrl") or "").strip()
+                    ih = (st.get("infoHash") or "").strip().lower()
+                    name_raw = (st.get("name") or "").replace("\n", " ").strip()
+                    desc_raw = (st.get("title") or st.get("description") or "").replace("\n", " · ").strip()
+                    blob = f"{name_raw} {desc_raw}".lower()
+
+                    quality = "4K" if ("2160" in blob or "4k" in blob) else ("1080p" if "1080" in blob else ("720p" if "720" in blob else "HD"))
+                    if ih:
+                        target = f"magnet:?xt=urn:btih:{ih}&dn={urllib.parse.quote(title_display + ep_tag)}{TRACKERS}"
+                    elif s_url:
+                        target = s_url
+                    else:
+                        continue
+
+                    label_parts = [p for p in (name_raw, desc_raw) if p]
+                    card_title = f"{title_display}{ep_tag} — {' | '.join(label_parts)}" if label_parts else f"{title_display}{ep_tag} [{quality}]"
+
+                    results.append({
+                        'title': card_title,
+                        'detail_url': target,
+                        'hash': ih,
+                        'size': 'Stream Directo',
+                        'seeds': 'Activo',
+                        'source': 'Lat-Add',
+                        'quality': quality,
+                        'audio': 'Latino / Directo',
+                        'is_multi': ('multi' in blob or 'dual' in blob),
+                        'is_latino': True,
+                        'instant_rd': True,
+                        'priority': 1
+                    })
+                if results:
+                    break
+        except Exception as e:
+            print(f"[Lat-Add Error] {e}")
+    return results
 
 ADDON_LATAM_BASE = "https://addonlatam.duckdns.org/A0wrYOb7z4LiG5vrhQwcb-g4"
 
@@ -6516,7 +6588,7 @@ function kopTvClose(fromPop) {
 function closeStreamModal() { document.getElementById('stream-modal').style.display = 'none'; }
 async function startStreamAndOpen(player) {
   const st = document.getElementById('stream-modal-status');
-  const isDirectVideo = /\.(mkv|mp4|avi|m3u8)($|\?)|\/rd_proxy\/|addonlatam|:5000\//i.test(streamMagnet);
+  const isDirectVideo = /\.(mkv|mp4|avi|m3u8)($|\?)|\/rd_proxy\/|addonlatam|lzid\.me|lat-add|:5000\//i.test(streamMagnet);
   if ((streamMagnet.startsWith('http://') || streamMagnet.startsWith('https://')) && !isDirectVideo) {
     st.textContent = 'Extrayendo enlace magnet del portal...';
     st.style.color = '#fbbf24';
@@ -7116,6 +7188,207 @@ window.toggleFilter = function(type, scopeId) {
 </script>
 <!-- === KOP MULTI FILTER 10BIT & BLURAY END === -->
 
+
+
+<!-- === KOP LUXURY PREVIEW MODAL START === -->
+<style>
+/* Efecto táctil al mantener presionada una película (3D Touch) */
+.kop-card {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease !important;
+}
+.kop-card.kop-holding {
+  transform: scale3d(0.92, 0.92, 1) !important;
+  border-color: #fbbf24 !important;
+}
+
+/* Fondo oscuro fluido sin blur pesado que trabe la apertura */
+#kop-preview.kop-preview-backdrop {
+  background: rgba(5, 4, 3, 0.86) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  opacity: 0;
+  transition: opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+#kop-preview.kop-preview-backdrop.open {
+  opacity: 1 !important;
+}
+
+/* Tarjeta principal de vista previa en Obsidiana y Oro Imperial */
+#kop-preview .kop-preview-dialog {
+  background: linear-gradient(175deg, #1d160f 0%, #110d09 55%, #090705 100%) !important;
+  border: 1.5px solid rgba(252, 211, 77, 0.42) !important;
+  border-radius: 24px !important;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.95), 0 0 35px rgba(180, 83, 9, 0.22), inset 0 1px 1px rgba(254, 243, 199, 0.25) !important;
+  will-change: transform, opacity;
+  transform: scale3d(0.86, 0.86, 1) translate3d(0, 24px, 0) !important;
+  opacity: 0;
+  transition:
+    transform 0.34s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.24s ease !important;
+  font-family: 'Plus Jakarta Sans', 'Outfit', sans-serif !important;
+}
+#kop-preview.open .kop-preview-dialog {
+  transform: scale3d(1, 1, 1) translate3d(0, 0, 0) !important;
+  opacity: 1 !important;
+}
+
+/* Contenedor de video con marco inferior dorado sutil */
+#kop-preview .kop-preview-video-container {
+  background: #050403 !important;
+  border-bottom: 1px solid rgba(253, 230, 138, 0.2) !important;
+}
+#kop-preview .kop-preview-video-container a[href*="youtube"] {
+  background: rgba(20, 15, 9, 0.9) !important;
+  color: #fde68a !important;
+  border: 1px solid rgba(252, 211, 77, 0.45) !important;
+  border-radius: 8px !important;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+}
+
+/* Título, insignias y sinopsis */
+#kop-preview .kop-preview-title {
+  font-family: 'Cinzel Decorative', 'Plus Jakarta Sans', serif !important;
+  font-size: 1.28rem !important;
+  font-weight: 900 !important;
+  color: #fde68a !important;
+  letter-spacing: 0.02em !important;
+  text-shadow: 0 2px 12px rgba(180, 83, 9, 0.35) !important;
+}
+#kop-preview .kop-preview-badge {
+  background: rgba(69, 26, 3, 0.65) !important;
+  border: 1px solid rgba(252, 211, 77, 0.32) !important;
+  color: #fef3c7 !important;
+  border-radius: 8px !important;
+  padding: 4px 10px !important;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-size: 0.74rem !important;
+  font-weight: 700 !important;
+}
+#kop-preview .kop-preview-synopsis {
+  font-family: 'Plus Jakarta Sans', -apple-system, sans-serif !important;
+  font-size: 0.86rem !important;
+  color: #e7e5e4 !important;
+  line-height: 1.58 !important;
+}
+
+/* Pastillas de Actores, Sagas y botón Guardar dentro de la sinopsis */
+#kop-preview .kop-preview-synopsis a[href^="/actor/"] {
+  background: linear-gradient(180deg, rgba(42, 33, 21, 0.92), rgba(22, 17, 11, 0.96)) !important;
+  border: 1px solid rgba(252, 211, 77, 0.35) !important;
+  color: #fef3c7 !important;
+  border-radius: 20px !important;
+  padding: 4px 11px 4px 4px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5) !important;
+}
+#kop-preview .kop-preview-synopsis a[href^="/actor/"] img {
+  border: 1.5px solid #fbbf24 !important;
+}
+#kop-preview .kop-preview-synopsis a[href^="/?q="] {
+  background: rgba(69, 26, 3, 0.75) !important;
+  border: 1px solid rgba(252, 211, 77, 0.45) !important;
+  color: #fde68a !important;
+  border-radius: 8px !important;
+  font-weight: 700 !important;
+}
+#kop-preview .kop-preview-synopsis button {
+  margin-top: 12px !important;
+  padding: 10px 14px !important;
+  border-radius: 12px !important;
+  background: rgba(45, 32, 18, 0.85) !important;
+  border: 1px solid rgba(252, 211, 77, 0.4) !important;
+  color: #fde68a !important;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-weight: 800 !important;
+  font-size: 0.82rem !important;
+  transition: transform 0.14s ease !important;
+}
+#kop-preview .kop-preview-synopsis button:active {
+  transform: scale3d(0.97, 0.97, 1) !important;
+}
+
+/* Botones principales inferiores: Buscar Torrents Ahora + Cerrar */
+#kop-preview .kop-preview-btn-search {
+  background: linear-gradient(135deg, #d97706 0%, #b45309 55%, #78350f 100%) !important;
+  border: 1.5px solid #fcd34d !important;
+  color: #fffbeb !important;
+  -webkit-text-fill-color: #fffbeb !important;
+  border-radius: 14px !important;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-weight: 800 !important;
+  font-size: 0.9rem !important;
+  box-shadow: 0 6px 20px rgba(180, 83, 9, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.35) !important;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+#kop-preview .kop-preview-btn-search:active {
+  transform: scale3d(0.96, 0.96, 1) !important;
+}
+#kop-preview .kop-preview-btn-close {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(253, 230, 138, 0.28) !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  border-radius: 14px !important;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-weight: 700 !important;
+  transition: transform 0.15s ease !important;
+}
+#kop-preview .kop-preview-btn-close:active {
+  transform: scale3d(0.95, 0.95, 1) !important;
+}
+</style>
+
+<script>
+(function(){
+  var holdVisualTimer = null;
+  var heldCard = null;
+
+  function clearHoldVisual(){
+    if(holdVisualTimer) { clearTimeout(holdVisualTimer); holdVisualTimer = null; }
+    if(heldCard) { heldCard.classList.remove('kop-holding'); heldCard = null; }
+  }
+
+  document.addEventListener('touchstart', function(e){
+    var card = e.target.closest('.kop-card');
+    if(!card) return;
+    clearHoldVisual();
+    heldCard = card;
+    holdVisualTimer = setTimeout(function(){
+      if(heldCard) heldCard.classList.add('kop-holding');
+    }, 85);
+  }, {passive: true});
+
+  document.addEventListener('touchmove', clearHoldVisual, {passive: true});
+  document.addEventListener('touchend', clearHoldVisual, {passive: true});
+  document.addEventListener('touchcancel', clearHoldVisual, {passive: true});
+
+  // Retrasar el iframe pesado de YouTube 220ms para que la animación de apertura vaya a 120 FPS
+  var vBox = document.getElementById('kop-preview-video-box');
+  if(vBox && Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML')){
+    var origDesc = Object.getOwnPropertyDescriptor(Element.prototype, 'innerHTML');
+    Object.defineProperty(vBox, 'innerHTML', {
+      set: function(val){
+        if(typeof val === 'string' && val.indexOf('<iframe') !== -1){
+          origDesc.set.call(this, '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#fde68a;font-size:0.82rem;font-weight:700;">🎬 Abriendo tráiler...</div>');
+          var self = this;
+          setTimeout(function(){
+            var p = document.getElementById('kop-preview');
+            if(p && p.classList.contains('open')){
+              origDesc.set.call(self, val);
+            }
+          }, 220);
+        } else {
+          origDesc.set.call(this, val);
+        }
+      },
+      get: function(){
+        return origDesc.get.call(this);
+      }
+    });
+  }
+})();
+</script>
+<!-- === KOP LUXURY PREVIEW MODAL END === -->
 </body></html>"""
 
 DIRECT_CARD_TEMPLATE = """
@@ -9731,7 +10004,8 @@ def home():
         fut_nyaa = GLOBAL_EXECUTOR.submit(search_nyaa, q, target_es if not re.search(r'[a-zA-Z]', target_en or '') else target_en)
 
         fut_tio = GLOBAL_EXECUTOR.submit(search_torrentio, imdb_id, media_type, s_num, e_num)
-        direct_map = {'tio': fut_tio, 'latam': fut_latam, 'yts': fut_yts, 'tpb': fut_tpb, 'cine': fut_cine}
+        fut_latadd = GLOBAL_EXECUTOR.submit(search_lat_add, imdb_id, target_es, media_type, s_num, e_num, meta.get('tmdb_id', ''))
+        direct_map = {'latadd': fut_latadd, 'latam': fut_latam, 'tio': fut_tio, 'yts': fut_yts, 'tpb': fut_tpb, 'cine': fut_cine}
         all_futures = [fut_dmm, fut_subs, fut_nyaa] + list(direct_map.values())
 
         done, not_done = concurrent.futures.wait(all_futures, timeout=3.5)
@@ -9955,6 +10229,8 @@ def api_extract_magnet():
 def play():
     u = request.args.get('url', '')
     s = request.args.get('source', '')
+    if s in ('Lat-Add', 'Addon Latam') or 'lzid.me' in u or 'addonlatam' in u:
+        return redirect(u)
     m = extract_magnet_from_detail(u, s)
     if m:
         h_match = re.search(r'urn:btih:([a-zA-Z0-9]{32,40})', m, re.I)
