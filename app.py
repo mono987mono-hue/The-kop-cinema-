@@ -93,13 +93,53 @@ TRACKERS = (
     "&tr=udp%3A%2F%2Fexplodie.org%3A6969%2Fannounce"
 )
 
+EXTRA_FAST_TRACKERS = (
+    "&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce"
+    "&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce"
+    "&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce"
+    "&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A6969%2Fannounce"
+    "&tr=udp%3A%2F%2Fopen.demonii.com%3A1337%2Fannounce"
+    "&tr=udp%3A%2F%2Fexodus.desync.com%3A6969%2Fannounce"
+    "&tr=udp%3A%2F%2Fexplodie.org%3A6969%2Fannounce"
+    "&tr=udp%3A%2F%2Ftracker.moeking.me%3A6969%2Fannounce"
+    "&tr=udp%3A%2F%2Fuploads.gamecoast.net%3A6969%2Fannounce"
+    "&tr=udp%3A%2F%2Ftracker.skyts.net%3A6969%2Fannounce"
+    "&tr=http%3A%2F%2Fnyaa.tracker.wf%3A7777%2Fannounce"
+)
+
+def normalize_p2p_magnet(raw_mag):
+    if not raw_mag:
+        return ""
+    s = str(raw_mag).strip().replace("&amp;", "&")
+    # Decodificar si viene con urn%3Abtih%3A
+    if "urn%3A" in s or "urn%3a" in s:
+        s = urllib.parse.unquote(s)
+    m40 = re.search(r"(?:urn:btih:|^)([a-fA-F0-9]{40})(?:[^a-fA-F0-9]|$)", s)
+    h_hex = ""
+    if m40:
+        h_hex = m40.group(1).lower()
+    else:
+        m32 = re.search(r"(?:urn:btih:|^)([a-zA-Z2-7]{32})(?:[^a-zA-Z2-7]|$)", s)
+        if m32:
+            try:
+                h_hex = base64.b32decode(m32.group(1).upper()).hex().lower()
+            except Exception:
+                pass
+    if not h_hex:
+        return s + EXTRA_FAST_TRACKERS
+    dn_m = re.search(r"[?&]dn=([^&]+)", s)
+    dn_part = f"&dn={dn_m.group(1)}" if dn_m else ""
+    # Conservar trackers UDP/HTTP validos que ya traiga y sumar siempre todos los trackers rapidos
+    existing_trs = re.findall(r"[?&]tr=([^&]+)", s)
+    tr_keep = "".join(f"&tr={t}" for t in existing_trs[:6])
+    return f"magnet:?xt=urn:btih:{h_hex}{dn_part}{EXTRA_FAST_TRACKERS}{tr_keep}"
+
 def sanitize_magnet(mag_or_hash, title=""):
     if not mag_or_hash:
         return ""
     text = str(mag_or_hash).strip()
     if text.startswith("magnet:?"):
-        if "&tr=" not in text:
-            text += TRACKERS
+        text += TRACKERS
         return text
     m = re.search(r"([a-fA-F0-9]{40}|[a-zA-Z2-7]{32})", text)
     if m:
@@ -1671,45 +1711,61 @@ def _extract_tmdb_extra(d):
 
 TMDB_META_CACHE = {}
 def _fetch_tmdb_metadata_uncached(q_lower, force_type="", force_id=""):
-    meta = {'found':False,'tmdb_id':'','title_latino':q_lower,'title_orig':q_lower,'year':'','overview':'','poster_url':'','imdb_id':'','media_type':'movie','person_id':None,'trailer_key':'','alt_type':'','alt_id':'','alt_title':''}
+    meta = {'found':False,'tmdb_id':'','title_latino':q_lower,'title_orig':q_lower,'year':'','overview':'','poster_url':'','imdb_id':'','media_type':'movie','person_id':None,'trailer_key':'','alt_type':'','alt_id':'','alt_title':'','alt_list':[]}
     try:
         q_clean = re.sub(r"\bs\d+e\d+\b", "", q_lower, flags=re.I).strip() or q_lower
         has_ep = bool(re.search(r"\b(s\d+e\d+|temporada|season|episodio|capitulo|anime)\b", q_lower, re.I))
         qs = re.sub(r"\b(anime|serie|pelicula|película)\b", "", q_clean, flags=re.I).strip() or q_clean
-        item, alt_item = None, None
+        item = None
         if force_id and force_type in ('movie', 'tv'):
             r_id = SESSION.get(f"https://api.themoviedb.org/3/{force_type}/{force_id}?api_key={TMDB_API_KEY}&language=es-MX", headers=HEADERS, timeout=4)
             if r_id.status_code == 200:
                 item = r_id.json(); item['media_type'] = force_type
         resp = SESSION.get(f"https://api.themoviedb.org/3/search/multi?api_key={TMDB_API_KEY}&language=es-MX&query={urllib.parse.quote(qs)}", headers=HEADERS, timeout=4)
         res_list = [r for r in (resp.json().get('results', []) if resp.status_code == 200 else []) if r.get('media_type') in ('movie', 'tv', 'person')]
+        # Si no hay resultados o escribió con typo (ej: "seint seiya"), buscar también en inglés
+        if len(res_list) < 3:
+            resp_en = SESSION.get(f"https://api.themoviedb.org/3/search/multi?api_key={TMDB_API_KEY}&language=en-US&query={urllib.parse.quote(qs)}", headers=HEADERS, timeout=4)
+            for r_en in (resp_en.json().get('results', []) if resp_en.status_code == 200 else []):
+                if r_en.get('media_type') in ('movie', 'tv') and r_en.get('id') not in [x.get('id') for x in res_list]:
+                    res_list.append(r_en)
+
         if not item and res_list:
+            media_candidates = [r for r in res_list if r.get('media_type') in ('movie', 'tv')]
             if force_type in ('movie', 'tv'):
-                t_m = [r for r in res_list if r.get('media_type') == force_type]
-                item = t_m[0] if t_m else res_list[0]
+                t_m = [r for r in media_candidates if r.get('media_type') == force_type]
+                item = t_m[0] if t_m else (media_candidates[0] if media_candidates else res_list[0])
             elif has_ep:
-                tvs = [r for r in res_list if r.get('media_type') == 'tv']
-                item = tvs[0] if tvs else res_list[0]
+                tvs = [r for r in media_candidates if r.get('media_type') == 'tv']
+                item = tvs[0] if tvs else (media_candidates[0] if media_candidates else res_list[0])
             else:
-                first = res_list[0]
-                if first.get('media_type') == 'movie':
-                    for c in res_list[1:6]:
-                        if c.get('media_type') == 'tv':
-                            nms = [(c.get('name') or '').lower().strip(), (c.get('original_name') or '').lower().strip()]
-                            if qs in nms and ((16 in (c.get('genre_ids') or [])) or (c.get('vote_average') or 0) >= 7.8) and (c.get('vote_average') or 0) > (first.get('vote_average') or 0):
-                                item, alt_item = c, first; break
-                if not item: item = first
+                # Si hay una serie clásica mucho más votada (ej: Saint Seiya 1986 con >500 votos vs spin-off), priorizar la más votada
+                top_candidates = media_candidates[:6]
+                best_voted = max(top_candidates, key=lambda x: (x.get('vote_count') or 0)) if top_candidates else None
+                first = media_candidates[0] if media_candidates else res_list[0]
+                if best_voted and (best_voted.get('vote_count') or 0) > (first.get('vote_count') or 0) * 2.5 and (best_voted.get('vote_count') or 0) > 200:
+                    item = best_voted
+                else:
+                    item = first
+
         if item:
             ct = item.get('media_type', 'movie')
-            if not alt_item and ct in ('movie', 'tv'):
-                ot = 'tv' if ct == 'movie' else 'movie'
-                for c in res_list[:6]:
-                    if c.get('media_type') == ot and c.get('id') != item.get('id'): alt_item = c; break
-            if alt_item:
-                meta['alt_type'] = alt_item.get('media_type', '')
-                meta['alt_id'] = str(alt_item.get('id', ''))
-                meta['alt_title'] = (alt_item.get('title') or alt_item.get('name') or '') + (f" ({(alt_item.get('release_date') or alt_item.get('first_air_date') or '')[:4]})" if (alt_item.get('release_date') or alt_item.get('first_air_date')) else "")
-            meta['found'] = True; meta['media_type'] = ct; tid = item.get('id'); meta['tmdb_id'] = str(tid or '')
+            tid = item.get('id')
+            # Guardar hasta 5 versiones alternativas (con su año) para poder cambiar con 1 toque (ej: 1986 vs 2009 vs 2019)
+            alts = []
+            for c in res_list[:8]:
+                if c.get('media_type') in ('movie', 'tv') and c.get('id') != tid:
+                    cy = (c.get('release_date') or c.get('first_air_date') or '')[:4]
+                    ctitle = c.get('title') or c.get('name') or ''
+                    if ctitle:
+                        alts.append({'type': c['media_type'], 'id': str(c['id']), 'title': f"{ctitle} ({cy})" if cy else ctitle})
+            meta['alt_list'] = alts[:5]
+            if alts:
+                meta['alt_type'] = alts[0]['type']
+                meta['alt_id'] = alts[0]['id']
+                meta['alt_title'] = alts[0]['title']
+
+            meta['found'] = True; meta['media_type'] = ct; meta['tmdb_id'] = str(tid or '')
             if ct == 'person':
                 meta['person_id'] = tid; meta['title_latino'] = meta['title_orig'] = item.get('name') or q_lower
                 meta['poster_url'] = f"https://image.tmdb.org/t/p/w500{item['profile_path']}" if item.get('profile_path') else ''; return meta
@@ -1719,16 +1775,32 @@ def _fetch_tmdb_metadata_uncached(q_lower, force_type="", force_id=""):
             meta['year'] = dt[:4] if dt else ''; meta['overview'] = item.get('overview', '')
             meta['poster_url'] = f"https://image.tmdb.org/t/p/w500{item['poster_path']}" if item.get('poster_path') else ''
             if tid:
-                dr = SESSION.get(f"https://api.themoviedb.org/3/{ct}/{tid}?api_key={TMDB_API_KEY}&language=es-MX&append_to_response=credits,external_ids,videos,translations&include_video_language=es,en,null", headers=HEADERS, timeout=4.5)
+                dr = SESSION.get(f"https://api.themoviedb.org/3/{ct}/{tid}?api_key={TMDB_API_KEY}&language=es-MX&append_to_response=credits,external_ids,videos,translations,alternative_titles&include_video_language=es,en,null", headers=HEADERS, timeout=4.5)
                 if dr.status_code == 200:
                     dj = dr.json()
                     if not meta['overview'] and dj.get('overview'): meta['overview'] = dj.get('overview')
                     meta["imdb_id"] = dj.get("imdb_id") or dj.get("external_ids", {}).get("imdb_id", "")
+                    # Si el título original está en japonés/coreano/chino, buscar primero el título Romaji internacional (ej: Saint Seiya)
                     if not re.search(r"[a-zA-Z]{2,}", meta.get("title_orig", "")):
-                        for tr in dj.get("translations", {}).get("translations", []):
-                            if tr.get("iso_639_1") == "en":
-                                ent = tr.get("data", {}).get("title") or tr.get("data", {}).get("name")
-                                if ent and re.search(r"[a-zA-Z]{2,}", ent): meta["title_orig"] = ent; break
+                        alt_arr = dj.get("alternative_titles", {}).get("results") or dj.get("alternative_titles", {}).get("titles") or []
+                        romaji = ""
+                        for at in alt_arr:
+                            t_cand = (at.get("title") or "").strip()
+                            if t_cand and re.match(r"^[a-zA-Z0-9\s:\-\'!]+$", t_cand):
+                                if any(w in t_cand.lower() for w in qs.split() if len(w) >= 3):
+                                    romaji = t_cand; break
+                                if not romaji: romaji = t_cand
+                        if romaji:
+                            if ":" in romaji:
+                                lp, rp = [x.strip() for x in romaji.split(":", 1)]
+                                if len(lp) >= 4 and any(w in rp.lower().split() for w in ("los", "las", "del", "el", "la", "caballeros")):
+                                    romaji = lp
+                            meta["title_orig"] = romaji
+                        else:
+                            for tr in dj.get("translations", {}).get("translations", []):
+                                if tr.get("iso_639_1") == "en":
+                                    ent = tr.get("data", {}).get("title") or tr.get("data", {}).get("name")
+                                    if ent and re.search(r"[a-zA-Z]{2,}", ent): meta["title_orig"] = ent; break
                         if not re.search(r"[a-zA-Z]{2,}", meta.get("title_orig", "")): meta["title_orig"] = meta.get("title_latino") or q_lower
                     meta["cast"], meta["saga"] = _extract_tmdb_extra(dj)
                     vids = [v for v in dj.get("videos", {}).get("results", []) if v.get("site") == "YouTube" and v.get("key")]
@@ -2221,17 +2293,28 @@ def search_nyaa(query_en, *args):
     except Exception:
         pass
 
-    q_words = [w for w in re.findall(r'[a-z0-9]{2,}', search_title.lower()) if w not in ('the', 'season', 'part')]
+    # Si el título tiene ":" con traducción en español pegada (ej: "Saint Seiya: Los Caballeros del Zodiaco"), quedarse solo con "Saint Seiya"
+    if ":" in search_title:
+        left_p, right_p = [x.strip() for x in search_title.split(":", 1)]
+        if len(left_p) >= 4 and any(w in right_p.lower().split() for w in ("los", "las", "del", "el", "la", "caballeros", "guerreros")):
+            search_title = left_p
+
+    q_words = [w for w in re.findall(r'[a-z0-9]{2,}', search_title.lower()) if w not in ('the', 'season', 'part', 'los', 'las', 'del', 'caballeros', 'zodiaco')]
+    if not q_words:
+        q_words = [w for w in re.findall(r'[a-z0-9]{2,}', base_q.lower()) if len(w) >= 2]
     compact_title = re.sub(r'[^a-z0-9]+', '', search_title.lower())
 
+    # Detectar spin-offs que NO deben mezclarse si el usuario no los pidió en su búsqueda
+    spinoff_kws = ["battle for sanctuary", "soul of gold", "lost canvas", "saintia sho", "saint seiya omega", "knights of the zodiac"]
+    q_low_full = (raw_q + " " + search_title).lower()
+    forbidden_spinoffs = [sp for sp in spinoff_kws if sp not in q_low_full]
+
     raw_items = []
+    # Siempre traer los resultados principales de la serie (donde están los Packs 1986 001-114) + búsqueda de episodio
+    raw_items.extend(_nyaa_fetch_rss(search_title))
     if req_s is not None and req_e is not None:
         ep_query = f"{search_title} {req_e:02d}" if req_s == 1 else f"{search_title} {req_s} {req_e:02d}"
         raw_items.extend(_nyaa_fetch_rss(ep_query))
-        if len(raw_items) < 20:
-            raw_items.extend(_nyaa_fetch_rss(search_title))
-    else:
-        raw_items.extend(_nyaa_fetch_rss(search_title))
 
     seen_hashes = set()
     nyaa_trackers = "&tr=http%3A%2F%2Fnyaa.tracker.wf%3A7777%2Fannounce&tr=udp%3A%2F%2Ftracker.doko.moe%3A6969%2Fannounce"
@@ -2255,13 +2338,18 @@ def search_nyaa(query_en, *args):
             nl = title.lower()
             nl_compact = re.sub(r'[^a-z0-9]+', '', nl)
 
+            # Excluir spin-offs distintos (como Battle for Sanctuary, Soul of Gold, Lost Canvas) cuando se busca la serie clásica
+            if any(sp in nl for sp in forbidden_spinoffs):
+                continue
+
             if q_words:
                 if sum(1 for w in q_words if w in nl) < max(1, (len(q_words) + 1) // 2) and (len(compact_title) < 4 or compact_title not in nl_compact):
                     continue
 
             seen_hashes.add(h)
 
-            is_batch = any(k in nl for k in ('batch', 'complete', 'completa', 'collection', '01-12', '01-13', '01-24', '01-25', '001-'))
+            is_film = bool(re.search(r'\b(film|movie|ova|pelicula|tenkai|abel|lucifer|eris|asgard)\s*\d*\b', nl))
+            is_batch = any(k in nl for k in ('batch', 'complete', 'completa', 'collection', 'season', '1986', '01-', '001-', '1-114', '01-114', '001-114', 's01', 'box', 'bdrip', 'bluray', 'blu-ray')) and not is_film
 
             match_tier = 1
             if req_s is not None and req_e is not None:
@@ -2271,17 +2359,23 @@ def search_nyaa(query_en, *args):
                     other_season = not bool(re.search(rf'\b(s0*{req_s}|season\s*0*{req_s}|{req_s}(?:nd|rd|th)\s+season)\b', nl))
 
                 has_ep = bool(re.search(rf'(?:s0*{req_s}[.\s_-]*e0*{req_e}\b|-\s*0*{req_e}\b|\bep(?:isode)?\s*0*{req_e}\b|\[\s*0*{req_e}\s*\]|\b0*{req_e}\s*\[)', nl))
+                has_other_single_ep = bool(re.search(r'(?:-\s*\d{2,3}\b|\bs\d+e\d+\b|\bep(?:isode)?\s*\d{1,3}\b)', nl)) and not has_ep and not re.search(r'\d+\s*-\s*\d+', nl)
 
-                if not other_season and has_ep and not is_batch:
+                if is_film or other_season or has_other_single_ep:
+                    continue
+                elif has_ep and not is_batch:
                     match_tier = 0
-                elif not other_season and is_batch:
+                elif is_batch:
                     match_tier = 1
-                elif not other_season:
-                    match_tier = 2
                 else:
-                    match_tier = 3
+                    match_tier = 2
             else:
-                match_tier = 0 if is_batch else 1
+                if is_film:
+                    match_tier = 2
+                elif is_batch:
+                    match_tier = 0
+                else:
+                    match_tier = 1
 
             sz_m = re.search(r'<nyaa:size>(.*?)</nyaa:size>', item)
             sz_str = sz_m.group(1) if sz_m else 'N/D'
@@ -2292,11 +2386,12 @@ def search_nyaa(query_en, *args):
             except Exception:
                 seeds_int = 0
 
-            multi_kws = ["multi", "dual", "multisub", "multiple sub", "multi-sub", "multi-audio", "dublado", "latino", "castellano", "spanish", "español", "spa", "esp"]
+            multi_kws = ["dual", "multisub", "multiple sub", "multi-sub", "multi-audio", "latino", "castellano", "spanish", "español", "spa", "esp"]
             multi_groups = ["erai-raws", "toonshub", "varyg", "dkb"]
             cjk_only = bool(re.search(r'(\[cht\]|\[chs\]|\[baha\]|\[big5\]|\[gb\]|\braw\b)', nl))
+            french_only = bool(re.search(r'\b(vostfr|multi-french|vf|french)\b', nl)) and not any(w in nl for w in ("spa", "esp", "latino", "english", "multi-sub", "multi-audio"))
 
-            if any(k in nl for k in multi_kws) or any(g in nl for g in multi_groups):
+            if not french_only and (any(k in nl for k in multi_kws) or any(g in nl for g in multi_groups)):
                 is_multi = True
                 priority = 1
                 if "dual" in nl or "multi-audio" in nl:
@@ -2305,7 +2400,7 @@ def search_nyaa(query_en, *args):
                     audio = "Español / Multi-Subs"
                 else:
                     audio = "Multi (Audio/Subs)"
-            elif not cjk_only:
+            elif not cjk_only and not french_only:
                 is_multi = False
                 priority = 2
                 audio = "Japonés / Subs EN"
@@ -2315,7 +2410,7 @@ def search_nyaa(query_en, *args):
                 audio = "Japonés / Otros Subs"
 
             if is_batch:
-                audio = f"📦 Pack · {audio}"
+                audio = f"📦 Pack Serie · {audio}"
 
             quality = '1080p' if '1080' in nl else ('4K' if '2160' in nl or '4k' in nl else ('720p' if '720' in nl else 'HD'))
             mag = f"magnet:?xt=urn:btih:{h}&dn={urllib.parse.quote(title)}{TRACKERS}" + nyaa_trackers
@@ -2346,19 +2441,16 @@ def search_nyaa(query_en, *args):
         x.get('priority', 3),
         -x.get('seeds_int', 0)
     ))
-    try:
-        _kop_log_event("nyaa_ok", {"q": raw_q, "title_used": search_title, "count": len(results)})
-    except Exception:
-        pass
     return results[:60]
 
 def search_thepiratebay(query, media_type='movie'):
     results = []
     try:
-        category = '205' if media_type == 'tv' else '200'
+        category = '0' if media_type == 'all' else ('205' if media_type == 'tv' else '200')
         url = f"https://apibay.org/q.php?q={urllib.parse.quote(query)}&cat={category}"
         resp = scraper.get(url, headers=HEADERS, timeout=6)
         if resp.status_code == 200 and resp.text.strip() != 'no results':
+            ep_m_tpb = re.search(r's0*(\d+)e0*(\d+)', query, re.I)
             for item in resp.json()[:45]:
                 name = item.get('name', '')
                 h = item.get('info_hash', '').lower()
@@ -2430,7 +2522,7 @@ def search_yts(query, imdb_id=""):
             resp = SESSION.get(url, headers=HEADERS, timeout=4.0)
             if resp.status_code == 200:
                 movies = (resp.json().get("data") or {}).get("movies") or []
-                for mv in movies[:4]:
+                for mv in movies[:10]:
                     m_title = mv.get("title") or query
                     m_year = mv.get("year") or ""
                     for tor in mv.get("torrents") or []:
@@ -4293,7 +4385,7 @@ function handleKopMagnetOrSearch(e) {
     const sBox = document.getElementById('suggest-box');
     if (sBox) sBox.style.display = 'none';
     let mag = val;
-    if (mag.indexOf('&tr=') < 0) {
+    if (true) {
       mag += '&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A6969%2Fannounce&tr=udp%3A%2F%2Fopen.demonii.com%3A1337%2Fannounce';
     }
     let title = 'Enlace Magnet Directo';
@@ -4302,7 +4394,7 @@ function handleKopMagnetOrSearch(e) {
       const dn = new URLSearchParams(qStr).get('dn');
       if (dn) title = decodeURIComponent(dn.replace(/[+]/g, ' '));
     } catch(err) {}
-    openStreamMenu(mag, title, true, true);
+    openStreamMenu(mag, title, false, true);
     return false;
   }
   triggerSearchLoading(val);
@@ -4379,7 +4471,10 @@ function selectSuggestion(idx) {
   if (inp) inp.value = target;
   document.getElementById('suggest-box').style.display = 'none';
   triggerSearchLoading(target);
-  document.getElementById('search-form').submit();
+  let u = '/?q=' + encodeURIComponent(target) + '&picked=1';
+  if (item.raw_type) u += '&type=' + encodeURIComponent(item.raw_type);
+  if (item.tmdb_id) u += '&tmdb_id=' + encodeURIComponent(item.tmdb_id);
+  location.href = u;
 }
 
 function fillSuggestion(e, idx) {
@@ -5588,7 +5683,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <iframe id="trailer-iframe" {% if meta.trailer_key %}src="https://www.youtube.com/embed/{{ meta.trailer_key }}?rel=0"{% endif %} referrerpolicy="strict-origin-when-cross-origin" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
         </div>
     </div>
-    {% if meta.alt_type and meta.alt_id %}<div style="margin:-4px 0 12px 0;"><a href="/?q={{ query | urlencode }}&type={{ meta.alt_type }}&tmdb_id={{ meta.alt_id }}" class="kop-amber-btn" style="display:inline-flex;padding:7px 12px;font-size:0.78rem;text-decoration:none;border-radius:10px;">{% if meta.alt_type == 'tv' %}📺 Ver Serie / Anime: {{ meta.alt_title }} →{% else %}🎬 Ver Película: {{ meta.alt_title }} →{% endif %}</a></div>{% endif %}<div id="series-explorer" data-media-type="{{ meta.media_type or 'movie' }}" data-tmdb-id="{{ meta.tmdb_id or '' }}" data-imdb-id="{{ meta.imdb_id or '' }}" data-series-title="{{ meta.title_orig or meta.title_latino or query }}" style="display: none;">
+    {% if meta.alt_list %}<div style="margin:-2px 0 14px 0;display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;">{% for al in meta.alt_list %}<a href="/?q={{ query | urlencode }}&type={{ al.type }}&tmdb_id={{ al.id }}&picked=1" class="kop-amber-btn" style="flex-shrink:0;display:inline-flex;padding:7px 11px;font-size:0.75rem;text-decoration:none;border-radius:10px;">{% if al.type == 'tv' %}📺 {{ al.title }}{% else %}🎬 {{ al.title }}{% endif %}</a>{% endfor %}</div>{% endif %}<div id="series-explorer" data-media-type="{{ meta.media_type or 'movie' }}" data-tmdb-id="{{ meta.tmdb_id or '' }}" data-imdb-id="{{ meta.imdb_id or '' }}" data-series-title="{{ meta.title_orig or meta.title_latino or query }}" style="display: none;">
         <h3 style="color: white; font-size: 1.1rem; margin-bottom: 12px; font-family: 'Bebas Neue', sans-serif; letter-spacing: 1px;">Temporadas</h3>
         <div id="seasons-carousel" class="carousel-container"></div>
         <h3 id="episodes-title" style="color: white; font-size: 1.1rem; margin: 15px 0 12px 0; display: none; font-family: 'Bebas Neue', sans-serif; letter-spacing: 1px;">Episodios</h3>
@@ -5683,7 +5778,7 @@ document.addEventListener('DOMContentLoaded', () => {
     <button type="button" id="portal-magnet-clear" class="search-clear-btn" onclick="const i=document.getElementById('portal-magnet-inp');if(i){i.value='';i.focus();}this.style.display='none';" title="Borrar texto">✕</button>
   </div>
   <button type="button" onclick="pasteAndOpenPortalMagnet()" style="padding:10px 14px;border-radius:10px;border:1px solid #38bdf8;background:#162035;color:#38bdf8;font-weight:bold;font-size:0.86rem;cursor:pointer;flex-shrink:0;">📋 Pegar</button>
-  <button type="submit" class="s">Ver</button>
+  <button type="button" class="s" onclick="openPortalMagnetBar(event)">Ver</button>
 </form>
 <script>
 async function pasteAndOpenPortalMagnet() {
@@ -5715,15 +5810,13 @@ function openPortalMagnetBar(e) {
     }
     return false;
   }
-  let mag = val.indexOf('&tr=') < 0
-    ? val + '&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A6969%2Fannounce'
-    : val;
+  let mag = val + '&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337%2Fannounce&tr=udp%3A%2F%2Fopen.stealth.si%3A80%2Fannounce&tr=udp%3A%2F%2Ftracker.torrent.eu.org%3A451%2Fannounce&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A6969%2Fannounce&tr=udp%3A%2F%2Fopen.demonii.com%3A1337%2Fannounce';
   let title = 'Enlace Magnet Directo';
   try {
     const dn = new URLSearchParams(mag.split('?')[1] || '').get('dn');
     if (dn) title = decodeURIComponent(dn.replace(/[+]/g, ' '));
   } catch(err) {}
-  openStreamMenu(mag, title, true, true);
+  openStreamMenu(mag, title, false, true);
   return false;
 }
 </script>
@@ -6344,7 +6437,7 @@ function kopOpenTvPlayer(rawUrl, title) {
     var t = document.getElementById('toast');
     if (t) { t.innerText = '⏪ Reanudando en ' + kopFmtTime(kopTvOffset); t.style.display = 'block'; setTimeout(function(){ t.style.display = 'none'; }, 3000); }
   }
-  kopTvRemux = !(/\.mp4($|\?)/i.test(rawUrl));
+  kopTvRemux = !(/\.mp4($|\?)/i.test(rawUrl)) || (/:\d{4,5}\//.test(rawUrl) && rawUrl.indexOf(':5000/') === -1);
   kopLog('player_open', {title: title, url: rawUrl, initial_mode: kopTvRemux ? 'ffmpeg' : 'direct'});
   var m = document.getElementById('kop-tv-modal'), t = document.getElementById('kop-tv-title');
   if (t) t.textContent = title || 'The Kop Cinema';
@@ -6620,7 +6713,7 @@ async function startStreamAndOpen(player) {
     if (player === 'vlc') {
       it = 'intent://' + urlWithoutScheme + '#Intent;action=android.intent.action.VIEW;scheme=' + scheme + ';type=video/*;S.title=' + safeTitle + ';package=org.videolan.vlc;' + (window.kopGetSubIntent ? window.kopGetSubIntent() : '') + 'end';
     } else if (player === 'just') {
-      it = 'intent://' + urlWithoutScheme + '#Intent;action=android.intent.action.VIEW;scheme=' + scheme + ';type=video/*;S.title=' + safeTitle + ';package=com.brouken.player;' + (window.kopGetSubIntent ? window.kopGetSubIntent() : '') + 'end';
+      it = 'intent://' + urlWithoutScheme + '#Intent;action=android.intent.action.VIEW;scheme=' + scheme + ';type=video/*;S.title=' + safeTitle + ';S.mime_type=video/mkv;package=com.brouken.player;' + (window.kopGetSubIntent ? window.kopGetSubIntent() : '') + 'end';
     } else if (player === 'mx') {
       it = 'intent://' + urlWithoutScheme + '#Intent;action=android.intent.action.VIEW;scheme=' + scheme + ';type=video/*;S.title=' + safeTitle + ';package=com.mxtech.videoplayer.ad;' + (window.kopGetSubIntent ? window.kopGetSubIntent() : '') + 'end';
     }
@@ -6655,7 +6748,7 @@ async function startStreamAndOpen(player) {
         if (player === 'vlc') {
           it = 'intent://' + u + '#Intent;action=android.intent.action.VIEW;scheme=http;type=video/*;' + sb + 'package=org.videolan.vlc;end';
         } else if (player === 'just') {
-          it = 'intent://' + u + '#Intent;action=android.intent.action.VIEW;scheme=http;type=video/*;' + sb + 'package=com.brouken.player;end';
+          it = 'intent://' + u + '#Intent;action=android.intent.action.VIEW;scheme=http;type=video/*;' + sb + 'S.mime_type=video/mkv;S.mime_type=video/mkv;package=com.brouken.player;end';
         } else if (player === 'mx') {
           it = 'intent://' + u + '#Intent;action=android.intent.action.VIEW;scheme=http;type=video/*;' + sb + 'package=com.mxtech.videoplayer.ad;end';
         }
@@ -6665,7 +6758,7 @@ async function startStreamAndOpen(player) {
         setTimeout(function() {
           st.innerHTML = 'No se abrio? <a href="' + d.url + '" target="_blank" style="color:#38bdf8;">Abrir en navegador</a>';
         }, 5000);
-      }, streamUseRD ? 500 : (player === 'just' ? 18000 : 8000));
+      }, streamUseRD ? 500 : 4000);
     })
     .catch(e => { st.textContent = 'Error: ' + e.message; st.style.color = '#f87171'; });
 }
@@ -7804,7 +7897,9 @@ def _fetch_tmdb_suggest_cached(q_lower):
                     'year': date.split('-')[0] if date else '',
                     'known_for': '',
                     'poster': f"https://image.tmdb.org/t/p/w92{p}" if p else None,
-                    'media_type': 'Serie' if i.get('media_type') == 'tv' else 'Película'
+                    'media_type': 'Serie' if i.get('media_type') == 'tv' else 'Película',
+                    'tmdb_id': i.get('id'),
+                    'raw_type': i.get('media_type', 'movie')
                 })
 
         person_url = f"https://api.themoviedb.org/3/search/person?api_key={TMDB_API_KEY}&query={urllib.parse.quote(q_lower)}&language=es-MX"
@@ -9975,7 +10070,7 @@ def api_kop_tv_seasons():
             r = SESSION.get(f"https://api.themoviedb.org/3/tv/{tid}?api_key={TMDB_API_KEY}&language=es-MX", headers=HEADERS, timeout=4.5)
             if r.status_code == 200:
                 d = r.json()
-                sname = d.get('name') or d.get('original_name') or q
+                sname = q if (q and re.search(r'[a-zA-Z]', q)) else (d.get('name') or d.get('original_name') or q)
                 if d.get('poster_path'): mposter = f"https://image.tmdb.org/t/p/w342{d['poster_path']}"
                 for s in d.get('seasons') or []:
                     sn, ec = s.get('season_number'), s.get('episode_count') or 0
@@ -10362,14 +10457,14 @@ def home():
     meta = {}
     subtitles = []
     target_es = q
-    target_en = q
+    target_en = meta.get('title_orig') if (meta.get('found') and re.search(r'[a-zA-Z]', meta.get('title_orig',''))) else q
     sub_query = q
     pending_search_id = ""
 
     if q:
         req_type = request.args.get('type', '').strip().lower()
         req_id = request.args.get('tmdb_id', '').strip()
-        cache_key = f"{q.lower().strip()}|{req_type}|{req_id}"
+        cache_key = f"{q.lower().strip()}|{req_type}|{req_id}|{request.args.get('picked','')}"
         now = time.time()
 
         with pending_searches_lock:
@@ -10395,14 +10490,30 @@ def home():
                 active_dontorrent=get_active_dontorrent()
             )
 
+        is_picked = bool(req_id or request.args.get('picked') == '1')
         meta = get_movie_metadata(q, req_type, req_id)
-        if meta.get('media_type') == 'person' and meta.get('person_id'):
+        if is_picked and meta.get('media_type') == 'person' and meta.get('person_id'):
             return redirect(f"/actor/{meta['person_id']}")
-        if meta.get('found'):
+
+        # Verificar si la ficha de TMDB realmente se llama como lo que escribió el usuario
+        q_clean_low = re.sub(r'\bs\d+e\d+\b', '', q, flags=re.I).strip().lower()
+        meta_names = {
+            (meta.get('title_latino') or '').lower().strip(),
+            (meta.get('title_orig') or '').lower().strip()
+        }
+        is_exact_meta = (q_clean_low in meta_names)
+
+        if is_picked and meta.get('found'):
             target_es = meta.get('title_latino') or q
             target_en = meta.get('title_orig') or q
             year = meta.get('year', '')
             sub_query = f"{target_en} {year}".strip() if year else target_en
+        else:
+            # Búsqueda manual directa: mantener EXACTAMENTE el nombre que puso el usuario
+            target_es = q
+            target_en = meta.get('title_orig') if (meta.get('found') and re.search(r'[a-zA-Z]', meta.get('title_orig',''))) else q
+            sub_query = q
+            pass
 
         imdb_id = meta.get('imdb_id', '')
         media_type = meta.get('media_type', 'movie')
@@ -10411,7 +10522,12 @@ def home():
         e_num0 = int(ep_match0.group(2)) if ep_match0 else None
 
         fut_dmm = GLOBAL_EXECUTOR.submit(search_debrid_media_manager, imdb_id, target_en, media_type, s_num0, e_num0)
-        if media_type == 'tv':
+        if not is_picked:
+            # Buscar en TODOS los motores exactamente por el nombre escrito (q) sin filtrar por un solo IMDb ID
+            fut_subs = GLOBAL_EXECUTOR.submit(fetch_yts_subtitles, imdb_id, q, media_type, s_num0, e_num0)
+            fut_tpb = GLOBAL_EXECUTOR.submit(search_thepiratebay, q, 'all')
+            fut_yts = GLOBAL_EXECUTOR.submit(search_yts, q, "")
+        elif media_type == 'tv':
             fut_subs = GLOBAL_EXECUTOR.submit(fetch_yts_subtitles, imdb_id, target_en, 'tv', s_num0, e_num0)
             ep_m0 = re.search(r"s(\d+)e(\d+)", q, re.I)
             ep_q = f"{target_en} S{int(ep_m0.group(1)):02d}E{int(ep_m0.group(2)):02d}" if ep_m0 else target_en
@@ -10426,7 +10542,7 @@ def home():
         e_num = int(ep_match.group(2)) if ep_match else None
         fut_latam = GLOBAL_EXECUTOR.submit(search_addon_latam, imdb_id, target_es, media_type, s_num, e_num)
         fut_cine = GLOBAL_EXECUTOR.submit(search_cinecalidad, target_es)
-        fut_nyaa = GLOBAL_EXECUTOR.submit(search_nyaa, q, target_es if not re.search(r'[a-zA-Z]', target_en or '') else target_en)
+        fut_nyaa = GLOBAL_EXECUTOR.submit(search_nyaa, q, target_en, 'EXACT' if not is_picked else '')
 
         fut_tio = GLOBAL_EXECUTOR.submit(search_torrentio, imdb_id, media_type, s_num, e_num)
         fut_latadd = GLOBAL_EXECUTOR.submit(search_lat_add, imdb_id, target_es, media_type, s_num, e_num, meta.get('tmdb_id', ''))
@@ -10831,7 +10947,8 @@ def _cleanup_idle_node_streams():
 
 @app.route("/stream/start")
 def stream_start():
-    magnet = request.args.get("magnet", "").strip()
+    raw_mag = request.args.get("magnet", "").strip()
+    magnet = sanitize_magnet(raw_mag)
     if not magnet.startswith("magnet:"):
         return jsonify({"error": "Magnet invalido"}), 400
     script_path = get_node_script_path()
@@ -10854,7 +10971,7 @@ def stream_start():
     sid = "st_%d" % int(time.time() * 1000)
     try:
         proc = subprocess.Popen(
-            ["node", script_path, magnet, str(port)],
+            ["node", script_path, magnet, str(port), request.args.get("ep", "").strip()],
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
             stdin=subprocess.DEVNULL, start_new_session=True, text=True, bufsize=1
         )
@@ -10883,7 +11000,7 @@ def stream_start():
             break
         if proc.poll() is not None:
             return jsonify({"error": "Streaming P2P termino"}), 500
-        time.sleep(0.25)
+        time.sleep(0.2)
 
     if not file_url:
         try:
@@ -10917,7 +11034,7 @@ def rd_stream():
     rk = f"{h}_f{f_idx}" if f_idx >= 0 else (f"{h}_{ep}" if ep else h)
     host_base = f"http://{request.host}" if request.host else "http://127.0.0.1:5000"
     if not list_only and rk in RD_STREAMS:
-        return jsonify({"url": f"{host_base}/rd_proxy/{rk}.mkv"})
+        return jsonify({"url": f"{host_base}/rd_proxy/{rk}.mkv", "direct_url": RD_STREAMS[rk]["url"]})
     with cache_lock:
         if h in BLOCKED_HASHES:
             return jsonify({"error": "Bloqueado por DMCA"}), 403
@@ -10984,7 +11101,7 @@ def rd_stream():
         return jsonify({"error": "RD no disponible en cache"}), 504
     if len(RD_STREAMS) > 100: RD_STREAMS.pop(next(iter(RD_STREAMS)), None)
     RD_STREAMS[rk] = {"url": fu, "started": time.time()}
-    return jsonify({"url": f"{host_base}/rd_proxy/{rk}.mkv"})
+    return jsonify({"url": f"{host_base}/rd_proxy/{rk}.mkv", "direct_url": RD_STREAMS[rk]["url"]})
 
 
 @app.route("/rd_proxy/<path:filename>")
@@ -11010,7 +11127,7 @@ def rd_proxy(filename):
         return "Error RD: " + str(ex), 500
     def gen():
         try:
-            for chunk in r.iter_content(chunk_size=524288):
+            for chunk in r.iter_content(chunk_size=65536):
                 if chunk: yield chunk
         except Exception: pass
         finally:
@@ -11029,6 +11146,11 @@ LIVE_PROBE = {"url": "", "duration": 0, "audios": 1, "tracks": [], "mkv_subs": [
 
 def _resolve_mkv_url(u):
     if not u: return ""
+    if "/latam_stream/video.mp4?u=" in u:
+        try:
+            return urllib.parse.unquote(u.split("?u=", 1)[1].split("&")[0])
+        except Exception:
+            pass
     m = re.search(r"/rd_proxy/([a-z0-9_]+)\.mkv", u, re.I)
     if m:
         rk = m.group(1).lower()
@@ -11116,6 +11238,8 @@ def tv_live_state():
 @app.route("/tv_direct_sub")
 def tv_direct_sub():
     u = _resolve_mkv_url(request.args.get("u", "").strip())
+    if ("127.0.0.1:" in u or "localhost:" in u) and ":5000" not in u:
+        return jsonify({"ok": True, "skipped_p2p": True})
     s_idx = int(request.args.get("s", 0))
     ss = float(request.args.get("ss", 0))
     if not u: return jsonify({"ok": False})
@@ -11155,13 +11279,19 @@ def tv_audio():
     if TV_AUD_PROC[0] and TV_AUD_PROC[0].poll() is None:
         try: TV_AUD_PROC[0].kill(); TV_AUD_PROC[0].wait(timeout=1)
         except Exception: pass
-    cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "4", "-analyzeduration", "4M", "-probesize", "5M"]
+    is_local_p2p = ("127.0.0.1:" in u or "localhost:" in u) and ":5000" not in u
+    cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-user_agent", HEADERS["User-Agent"]]
+    if is_local_p2p and ss <= 0:
+        cmd += ["-seekable", "0"]
+    else:
+        cmd += ["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "4"]
+    cmd += ["-analyzeduration", "1000000", "-probesize", "1500000", "-fflags", "+genpts+discardcorrupt+nobuffer"]
     if ss > 0: cmd += ["-ss", f"{ss:.3f}"]
-    cmd += ["-i", u, "-vn", "-map", f"0:a:{a_idx}", "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k", "-f", "adts", "pipe:1"]
+    cmd += ["-i", u, "-vn", "-map", f"0:a:{a_idx}?", "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k", "-f", "adts", "pipe:1"]
     try:
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=65536)
         TV_AUD_PROC[0] = proc
-        first_chunk = proc.stdout.read(12288)
+        first_chunk = proc.stdout.read(8192)
     except Exception as ex:
         return "Err: " + str(ex), 500
     def gen():
@@ -11197,50 +11327,62 @@ def tv_remux():
         LIVE_PROBE["active_s"] = s_idx
         LIVE_PROBE["sub_ss"] = ss
 
-    base = ["ffmpeg", "-hide_banner", "-loglevel", "info", "-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_at_eof", "1", "-reconnect_delay_max", "4", "-analyzeduration", "4M", "-probesize", "5M", "-fflags", "+genpts+discardcorrupt"]
-    if ss > 0: base += ["-noaccurate_seek", "-ss", f"{ss:.2f}"]
+    is_local_p2p = ("127.0.0.1:" in u or "localhost:" in u) and ":5000" not in u
+    base = ["ffmpeg", "-hide_banner", "-loglevel", "info", "-user_agent", HEADERS["User-Agent"]]
+    if is_local_p2p and ss <= 0:
+        base += ["-seekable", "0"]
+    else:
+        base += ["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "4"]
+    base += ["-analyzeduration", "1200000", "-probesize", "1500000", "-fflags", "+genpts+discardcorrupt+nobuffer"]
+    if ss > 0: base += ["-ss", f"{ss:.2f}"]
     base += ["-i", u]
-    va = ["-map", "0:v:0", "-map", f"0:a:{a_idx}", "-c:v", "copy", "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k", "-af", "aresample=async=1", "-avoid_negative_ts", "make_zero", "-max_muxing_queue_size", "4096", "-f", "mp4", "-movflags", "frag_keyframe+empty_moov+default_base_moof", "pipe:1"]
+    va = ["-map", "0:V:0", "-map", f"0:a:{a_idx}?", "-c:v", "copy", "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k", "-af", "aresample=async=1", "-avoid_negative_ts", "make_zero", "-max_muxing_queue_size", "4096", "-f", "mp4", "-movflags", "frag_keyframe+empty_moov+default_base_moof", "pipe:1"]
 
     proc = None
     if s_idx >= 0:
         sub_r, sub_w = os.pipe()
-        sub = ["-map", f"0:s:{s_idx}", "-c:s", "webvtt", "-avoid_negative_ts", "disabled", "-muxdelay", "0", "-muxpreload", "0", "-flush_packets", "1", "-f", "webvtt", f"pipe:{sub_w}"]
-        proc = subprocess.Popen(base + va + sub, stdout=subprocess.PIPE, stderr=subprocess.PIPE, pass_fds=(sub_w,), bufsize=131072)
+        sub = ["-map", f"0:s:{s_idx}?", "-c:s", "webvtt", "-avoid_negative_ts", "disabled", "-muxdelay", "0", "-muxpreload", "0", "-flush_packets", "1", "-f", "webvtt", f"pipe:{sub_w}"]
+        proc = subprocess.Popen(base + va + sub, stdout=subprocess.PIPE, stderr=subprocess.PIPE, pass_fds=(sub_w,), bufsize=65536)
         os.close(sub_w)
         threading.Thread(target=_read_sub_pipe, args=(sub_r,), daemon=True).start()
     else:
-        proc = subprocess.Popen(base + va, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=131072)
+        proc = subprocess.Popen(base + va, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=65536)
 
     TV_FF_PROC[0] = proc
     threading.Thread(target=_parse_ffmpeg_stderr, args=(proc, u, s_idx), daemon=True).start()
-    first_chunk = proc.stdout.read(32768)
-    if not first_chunk and s_idx >= 0:
+    first_chunk = proc.stdout.read(8192)
+    out_mime = "video/mp4"
+
+    # Si MP4 falla (por ejemplo video HEVC sin hvc1 o XviD), reintentar con contenedor Matroska universal
+    if not first_chunk:
         try: proc.kill(); proc.wait(timeout=1)
         except Exception: pass
         LIVE_PROBE["active_s"] = -1
-        proc = subprocess.Popen(base + va, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=131072)
+        va_mkv = ["-map", "0:V:0", "-map", f"0:a:{a_idx}?", "-c:v", "copy", "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k", "-f", "matroska", "-flush_packets", "1", "pipe:1"]
+        proc = subprocess.Popen(base + va_mkv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=65536)
         TV_FF_PROC[0] = proc
         threading.Thread(target=_parse_ffmpeg_stderr, args=(proc, u, -1), daemon=True).start()
-        first_chunk = proc.stdout.read(32768)
+        first_chunk = proc.stdout.read(8192)
+        out_mime = "video/x-matroska"
+
     def gen():
         try:
             if first_chunk: yield first_chunk
             while True:
-                c = proc.stdout.read(131072)
+                c = proc.stdout.read(65536)
                 if not c: break
                 yield c
         finally:
             try: proc.kill(); proc.wait(timeout=1)
             except Exception: pass
-    return Response(gen(), mimetype="video/mp4", headers={"Cache-Control": "no-store"}, direct_passthrough=True)
+    return Response(gen(), mimetype=out_mime, headers={"Cache-Control": "no-store"}, direct_passthrough=True)
 
 @app.route("/kop_player_pro.js")
 def serve_kop_player_pro_js():
     p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kop_player_pro.js")
     if os.path.exists(p):
         with open(p, "r", encoding="utf-8") as f:
-            return Response(f.read(), mimetype="application/javascript", headers={"Cache-Control": "no-store"})
+            return Response(f.read(), mimetype="application/javascript", headers={"Cache-Control": "no-store", "Accept-Ranges": "none"})
     return Response("", mimetype="application/javascript")
 
 @app.route("/raw/app.py")
