@@ -79,7 +79,7 @@ HEADERS = {
     'Accept-Language': 'es-ES,es;q=0.9,en;q=0.8'
 }
 TMDB_API_KEY = "15d2ea6d0dc1d476efbca3eba2b9bbfb"
-REAL_DEBRID_API_KEY = os.environ.get("REAL_DEBRID_API_KEY", "ADXLYJ2XLR5ZHLTYC2PBYSXKZS5FOYS7BN53YYDOJHQXTX5U347Q")
+REAL_DEBRID_API_KEY = "ADXLYJ2XLR5ZHLTYC2PBYSXKZS5FOYS7BN53YYDOJHQXTX5U347Q"
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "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")
 GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b")
 
@@ -203,7 +203,7 @@ def save_cache():
         pass
 
 load_cache()
-ERROR_BLOCKED_HTML = """<!DOCTYPE html>
+rERROR_BLOCKED_HTML = """<!DOCTYPE html>
 <html>
 <head>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1331,12 +1331,15 @@ form.search-bar button.s {
   color: #fde68a;
 }
 
+
+
+
 </style>
 <link id="kop-google-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
 <script id="kop-logo-enhancer">
 (function(){
-  var oldBlueBgRegex = /#131b2e|#0f172a|#1e293b|#162032|#1a2333|#111827|#1e1b4b|#312e81|rgb\\(\\s*(19,\s*27,\s*46|15,\s*23,\s*42|30,\s*41,\s*59|17,\s*24,\s*39|22,\s*32,\s*50|30,\s*27,\s*75)/i;
-  var oldPurpleBtnRegex = /#6d28d9|#7c3aed|#8b5cf6|#9333ea|#4f46e5|#6366f1|#3b82f6|#2563eb|rgb\\(\\s*(109,\s*40,\s*217|124,\s*58,\s*237|139,\s*92,\s*246|99,\s*102,\s*241|59,\s*130,\s*246|37,\s*99,\s*235)/i;
+  var oldBlueBgRegex = /#131b2e|#0f172a|#1e293b|#162032|#1a2333|#111827|#1e1b4b|#312e81|rgb\\(\\s*(19,\\s*27,\\s*46|15,\\s*23,\\s*42|30,\\s*41,\\s*59|17,\\s*24,\\s*39|22,\\s*32,\\s*50|30,\\s*27,\\s*75)/i;
+  var oldPurpleBtnRegex = /#6d28d9|#7c3aed|#8b5cf6|#9333ea|#4f46e5|#6366f1|#3b82f6|#2563eb|rgb\\(\\s*(109,\\s*40,\\s*217|124,\\s*58,\\s*237|139,\\s*92,\\s*246|99,\\s*102,\\s*241|59,\\s*130,\\s*246|37,\\s*99,\\s*235)/i;
 
   function unifyKopTheme(){
     // 0. Asegurar que .container nunca tenga borde dorado ni fondo sólido
@@ -1626,7 +1629,7 @@ def _background_dmca_check(items):
     if changed: save_cache()
 
 
-_EXCLUDE_4K_3D_RE = re.compile(r"(?:^|[\s\.\-_\[\]\(\)/\|,:])(4k|2160p|3d)(?:$|[\s\.\-_\[\]\(\)/\|,:])|2160p|4k", re.I)
+_EXCLUDE_4K_3D_RE = re.compile(r"(?:^|[\s\.\-_\[\]\(\)/\|,:])(4k|2160p|3d|dv|dovi|hdr|hdr10|hdr10\+)(?:$|[\s\.\-_\[\]\(\)/\|,:])|2160p|4k|dolby[\s\.\-_]*vision", re.I)
 
 def _is_excluded_4k_3d(title="", quality=""):
     if str(quality).upper() == "4K":
@@ -1669,8 +1672,7 @@ def filter_clean_results(items, max_to_check=15):
 
     clean_items.extend(items[max_to_check:])
 
-    if uncached:
-        DMCA_EXECUTOR.submit(_background_dmca_check, list(uncached))
+    pass
 
     return clean_items
 def _pick_rd_link(info, ep_hint="", idx=-1):
@@ -1922,148 +1924,178 @@ def fetch_yts_subtitles(imdb_id, movie_title="", media_type="movie", season=None
 
     return subtitles[:16]
 
+import re, json, time, urllib.parse
+
+def _check_rd_instant_cache(hashes_list):
+    """Consulta directamente a la API de Real-Debrid qué hashes están en caché real."""
+    if not hashes_list or not REAL_DEBRID_API_KEY:
+        return set()
+    valid_hashes = set()
+    # RD permite consultar múltiples hashes separados por barra /hash1/hash2/...
+    chunk_size = 40
+    clean_hashes = [h.lower().strip() for h in hashes_list if re.match(r'^[a-f0-9]{40}$', h.lower().strip())]
+    
+    for i in range(0, len(clean_hashes), chunk_size):
+        batch = clean_hashes[i:i + chunk_size]
+        url = "https://api.real-debrid.com/rest/1.0/torrents/instantAvailability/" + "/".join(batch)
+        try:
+            r = SESSION.get(url, headers={"Authorization": f"Bearer {REAL_DEBRID_API_KEY}"}, timeout=7)
+            if r.status_code == 200:
+                data = r.json()
+                for h, info in data.items():
+                    if isinstance(info, dict) and info.get("rd"):
+                        # Si tiene variantes de descarga en 'rd', está en caché listo para reproducir
+                        if len(info["rd"]) > 0:
+                            valid_hashes.add(h.lower())
+        except Exception:
+            pass
+    return valid_hashes
+
 def search_debrid_media_manager(imdb_id, title_orig="", media_type='movie', season=None, episode=None):
     results = []
     if not imdb_id:
         return results
-    try:
-        chal_resp = SESSION.get("https://debridmediamanager.com/api/challenge", headers=HEADERS, timeout=6)
-        if chal_resp.status_code != 200:
-            return results
-        chal = chal_resp.json()
-        token = chal.get("token")
-        chash = chal.get("hash")
-        if not token or not chash:
-            return results
 
-        if media_type == 'tv':
-            d_resp = None
-            data = {}
-            for media_endpoint in ('tv', 'series'):
-                try:
-                    dmm_url = f"https://debridmediamanager.com/api/torrents/{media_endpoint}?imdbId={imdb_id}&dmmProblemKey={token}&solution={chash}"
-                    candidate = SESSION.get(dmm_url, headers=HEADERS, timeout=7)
-                    if candidate.status_code == 200:
-                        candidate_data = candidate.json()
-                        candidate_torrents = candidate_data.get('results', [])
-                        if isinstance(candidate_torrents, list) and candidate_torrents:
-                            d_resp = candidate
-                            data = candidate_data
-                            break
-                except Exception:
-                    continue
-            if d_resp is None:
-                return results
-        else:
-            dmm_url = f"https://debridmediamanager.com/api/torrents/movie?imdbId={imdb_id}&dmmProblemKey={token}&solution={chash}"
-            d_resp = SESSION.get(dmm_url, headers=HEADERS, timeout=7)
-            if d_resp.status_code != 200:
-                return results
-            data = d_resp.json()
+    s_n = int(season) if season else 1
+    e_n = int(episode) if episode else 1
+    st_type = "series" if media_type == "tv" else "movie"
+    q_id = f"{imdb_id}:{s_n}:{e_n}" if media_type == "tv" else imdb_id
 
-        torrents = data.get("results", [])
-        if not isinstance(torrents, list) or not torrents:
-            return results
+    # 1. CONSULTAR TORRENTIO RD CON TU CLAVE DE REAL-DEBRID (IGUAL QUE STREMIO)
+    # Esto garantiza exactamente los mismos torrents [RD+] de tu captura
+    if REAL_DEBRID_API_KEY:
+        t_url = f"https://torrentio.strem.fun/realdebrid={REAL_DEBRID_API_KEY}/stream/{st_type}/{q_id}.json"
+        try:
+            r = SESSION.get(t_url, headers=HEADERS, timeout=6.5)
+            if r.status_code == 200:
+                streams = r.json().get("streams") or []
+                for st in streams:
+                    raw_title = st.get("title") or ""
+                    name_tag = st.get("name") or ""
+                    blob = f"{name_tag} {raw_title}".lower()
+                    
+                    # Si no es [RD+], saltar
+                    if "[rd+]" not in blob and "rd+" not in blob and not st.get("url"):
+                        continue
+                        
+                    lines = [ln.strip() for ln in raw_title.split("\n") if ln.strip()]
+                    t_name = lines[0] if lines else title_orig
+                    
+                    ih = (st.get("infoHash") or "").lower().strip()
+                    s_url = (st.get("url") or "").strip()
+                    
+                    if not ih and s_url:
+                        m_hash = re.search(r"/d/[a-zA-Z0-9]+/(.+)", s_url)
+                        # Si es link directo de RD, extraer o generar target
+                        target = s_url
+                    elif ih:
+                        target = f"magnet:?xt=urn:btih:{ih}&dn={urllib.parse.quote(t_name)}{TRACKERS}"
+                    else:
+                        continue
 
-        t1080 = [t for t in torrents if t.get("hash") and not _is_excluded_4k_3d(t.get("title", ""))]
-        if not t1080:
-            return results
-        t1080.sort(key=lambda x: (0 if "1080" in x.get("title", "").lower() else 1, -(x.get("fileSize") or 0)))
+                    # Tamaño
+                    m_size = re.search(r"💾\s*([\d\.]+\s*(?:GB|MB|GiB|MiB))", raw_title, re.I)
+                    size_str = m_size.group(1) if m_size else "1080p"
 
-        hashes = [t["hash"].lower() for t in t1080][:100]
-        avail_resp = SESSION.post(
-            "https://debridmediamanager.com/api/availability/check",
-            headers={**HEADERS, "Content-Type": "application/json"},
-            json={"dmmProblemKey": token, "solution": chash, "imdbId": imdb_id, "hashes": hashes},
-            timeout=7
-        )
-        avail_set = set()
-        if avail_resp.status_code == 200:
-            for item in avail_resp.json().get("available", []):
-                if item.get("hash"):
-                    avail_set.add(item["hash"].lower())
+                    # Detección de idiomas
+                    has_lat = ("🇲🇽" in raw_title) or bool(re.search(r"\b(latino|lat|dual-lat)\b", blob))
+                    has_es = ("🇪🇸" in raw_title) or bool(re.search(r"\b(castellano|spanish|español|spa)\b", blob))
+                    has_multi = ("multi" in blob) or ("dual" in blob) or (has_lat and "🇬🇧" in raw_title)
 
-        for idx_t, t in enumerate(t1080):
-            h = t["hash"].lower()
-            is_inst = (h in avail_set) if avail_set else (idx_t < 30)
-            if avail_set and not is_inst and idx_t >= 25:
-                continue
+                    if has_lat and has_multi:
+                        audio, is_lat, is_mul, prio = "Multi (Latino)", True, True, 1
+                    elif has_lat:
+                        audio, is_lat, is_mul, prio = "Latino", True, False, 1
+                    elif has_multi:
+                        audio, is_lat, is_mul, prio = "Multi (Dual)", False, True, 2
+                    elif has_es:
+                        audio, is_lat, is_mul, prio = "Castellano", False, False, 3
+                    else:
+                        audio, is_lat, is_mul, prio = "Original / VOSE", False, False, 4
 
-            name = t.get("title") or title_orig
-            nl = name.lower()
+                    qual = "1080p" if "1080" in blob else ("4K" if "2160" in blob or "4k" in blob else ("720p" if "720" in blob else "HD"))
+                    
+                    # Descartar 4K si está filtrado
+                    if _is_excluded_4k_3d(t_name, qual):
+                        continue
 
-            is_multi = False
-            is_latino = False
-            priority = 4
+                    results.append({
+                        "title": t_name,
+                        "detail_url": target,
+                        "hash": ih,
+                        "size": size_str,
+                        "seeds": "En Caché [RD+]",
+                        "source": "Debrid Media Manager",
+                        "quality": qual,
+                        "audio": audio,
+                        "is_multi": is_mul,
+                        "is_latino": is_lat,
+                        "instant_rd": True,
+                        "priority": prio
+                    })
+        except Exception as e:
+            print(f"[Torrentio RD Error] {e}")
 
-            multi_kws = ["multi", "dual", "multi-audio", "multisubs", "multi-subs", "mvo", "dublado"]
-            latino_kws = ["latino", "lat", "audio latino", "latin"]
-            castellano_kws = ["castellano", "spanish", "cast", "español", "spa"]
+    # 2. RESPALDO DMM CON COMPROBACIÓN REAL DE CACHÉ EN REAL-DEBRID
+    if len(results) < 5:
+        try:
+            chal_resp = SESSION.get("https://debridmediamanager.com/api/challenge", headers=HEADERS, timeout=4)
+            if chal_resp.status_code == 200:
+                chal = chal_resp.json()
+                token, chash = chal.get("token"), chal.get("hash")
+                if token and chash:
+                    endpoint = "series" if media_type == 'tv' else "movie"
+                    dmm_url = f"https://debridmediamanager.com/api/torrents/{endpoint}?imdbId={imdb_id}&dmmProblemKey={token}&solution={chash}"
+                    d_resp = SESSION.get(dmm_url, headers=HEADERS, timeout=5)
+                    if d_resp.status_code == 200:
+                        torrents = d_resp.json().get("results", []) or []
+                        dmm_valid = [t for t in torrents if t.get("hash") and not _is_excluded_4k_3d(t.get("title", ""))]
+                        
+                        # Consultar caché directo de RD
+                        hashes = [t["hash"].lower() for t in dmm_valid[:30]]
+                        if hashes and REAL_DEBRID_API_KEY:
+                            url_chk = "https://api.real-debrid.com/rest/1.0/torrents/instantAvailability/" + "/".join(hashes)
+                            r_chk = SESSION.get(url_chk, headers={"Authorization": f"Bearer {REAL_DEBRID_API_KEY}"}, timeout=6)
+                            cached_set = set()
+                            if r_chk.status_code == 200:
+                                for h_k, info in r_chk.json().items():
+                                    if isinstance(info, dict) and info.get("rd") and len(info["rd"]) > 0:
+                                        cached_set.add(h_k.lower())
 
-            has_multi = any(k in nl for k in multi_kws)
-            has_latino = any(re.search(rf"(^|[^a-z0-9])({re.escape(k)})([^a-z0-9]|$)", nl) for k in latino_kws)
-            has_cast = any(re.search(rf"(^|[^a-z0-9])({re.escape(k)})([^a-z0-9]|$)", nl) for k in castellano_kws)
+                            for t in dmm_valid:
+                                h = t["hash"].lower()
+                                is_inst = h in cached_set
+                                name = t.get("title") or title_orig
+                                sz_mb = t.get("fileSize") or 0
+                                sz_str = f"{sz_mb/1024:.2f} GB" if sz_mb >= 1024 else f"{sz_mb:.0f} MB"
+                                mag = f"magnet:?xt=urn:btih:{h}&dn={urllib.parse.quote(name)}{TRACKERS}"
+                                nl = name.lower()
+                                qual = "1080p" if "1080" in nl else ("720p" if "720" in nl else "HD")
+                                
+                                results.append({
+                                    "title": name,
+                                    "detail_url": mag,
+                                    "hash": h,
+                                    "size": sz_str,
+                                    "seeds": "En Caché [RD+]" if is_inst else "No Cacheado",
+                                    "source": "Debrid Media Manager",
+                                    "quality": qual,
+                                    "audio": "Original / VOSE",
+                                    "is_multi": "multi" in nl or "dual" in nl,
+                                    "is_latino": "latino" in nl or "lat" in nl,
+                                    "instant_rd": is_inst,
+                                    "priority": 1 if is_inst else 4
+                                })
+        except Exception:
+            pass
 
-            if has_multi and has_latino:
-                audio = "Multi (Latino)"
-                is_multi = True
-                is_latino = True
-                priority = 1
-            elif has_multi:
-                audio = "Multi (Dual)"
-                is_multi = True
-                priority = 1
-            elif has_latino:
-                audio = "Latino"
-                is_latino = True
-                priority = 2
-            elif has_cast:
-                audio = "Castellano"
-                priority = 3
-            else:
-                audio = "Original / VOSE"
-                priority = 4
-
-            sz_mb = t.get("fileSize") or 0
-            sz_str = f"{sz_mb/1024:.2f} GB" if sz_mb >= 1024 else f"{sz_mb:.0f} MB"
-            mag = f"magnet:?xt=urn:btih:{h}&dn={urllib.parse.quote(name)}{TRACKERS}"
-
-            results.append({
-                "title": name,
-                "detail_url": mag,
-                "hash": h,
-                "size": sz_str,
-                "seeds": "Instant RD",
-                "source": "Debrid Media Manager",
-                "quality": ("1080p" if "1080" in nl else ("4K" if "2160" in nl or "4k" in nl else ("720p" if "720" in nl else "1080p"))),
-                "audio": audio,
-                "is_multi": is_multi,
-                "is_latino": is_latino,
-                "instant_rd": is_inst,
-                "priority": priority
-            })
-
-        if media_type == 'tv' and season is not None:
-            s_i = int(season)
-            e_i = int(episode) if episode is not None else None
-            filtered_tv = []
-            for r_item in results:
-                tl = r_item['title'].lower()
-                if e_i is not None and re.search(rf'(?:s0*{s_i}[.\s_-]*e0*{e_i}\b|\b0*{s_i}x0*{e_i}\b)', tl):
-                    r_item['match_tier'] = 0
-                    filtered_tv.append(r_item)
-                elif re.search(rf'(?:\bs0*{s_i}\b|\bseason\s*0*{s_i}\b|\btemporada\s*0*{s_i}\b)', tl) and not re.search(r'e\d{1,3}\b', tl):
-                    r_item['match_tier'] = 1
-                    filtered_tv.append(r_item)
-                elif not re.search(r'\b(?:s\d{1,2}|season\s*\d{1,2})\b', tl):
-                    r_item['match_tier'] = 2
-                    filtered_tv.append(r_item)
-            if filtered_tv:
-                results = filtered_tv
-        results.sort(key=lambda x: (x.get("match_tier", 0), x.get("priority", 4)))
-    except Exception as e:
-        print(f"[DMM Error] {e}")
+    # Ordenar primero los que sí están en caché [RD+]
+    results.sort(key=lambda x: (
+        0 if x.get("instant_rd") else 1,
+        x.get("priority", 4)
+    ))
     return results
+
 CINECALIDAD_MIRRORS = [
     "https://cinecalidad.am",
     "https://cinecalidad.ro",
@@ -2641,7 +2673,7 @@ HTML = """<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name=
 <style>
 * { box-sizing: border-box; }
 html,body{max-width:100%;overflow-x:hidden;}.hc-btns{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap;}.hc-btns button{background:#1e293b;color:#fff;border:1px solid #334155;border-radius:7px;padding:5px 9px;font-size:0.73rem;font-weight:700;cursor:pointer;}.hc-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}.hc-item{display:flex;align-items:center;gap:6px;background:#131b2e;border:1px solid #1e293b;border-radius:8px;padding:5px 7px;text-decoration:none;color:#e2e8f0;font-size:0.73rem;min-width:0;overflow:hidden;}.hc-item img{width:26px;height:26px;border-radius:50%;object-fit:cover;flex-shrink:0;}.hc-item span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.hc-saga{display:block;margin-top:5px;background:rgba(230,26,56,0.14);border:1px solid rgba(230,26,56,0.35);color:#fecdd3;border-radius:7px;padding:6px 9px;font-size:0.72rem;font-weight:700;text-decoration:none;} #rd-files-btn{display:none;margin-top:8px;width:100%;padding:7px;background:#162035;border:1px solid #3b82f6;color:#93c5fd;border-radius:8px;font-size:0.75rem;font-weight:700;cursor:pointer;}#rd-files-box{display:none;max-height:150px;overflow-y:auto;margin-top:6px;background:#090d16;border:1px solid #1e293b;border-radius:8px;padding:6px;}.rdf-it{padding:6px 8px;margin-bottom:4px;background:#131b2e;border-radius:6px;color:#e2e8f0;font-size:0.72rem;cursor:pointer;display:flex;justify-content:space-between;gap:6px;} 
-.wp-modal{display:none;position:fixed;inset:0;background:rgba(4,7,15,0.98);z-index:10500;flex-direction:column;justify-content:space-between;backdrop-filter:blur(10px);}
+.wp-modal{display:none;position:fixed;inset:0;background:#000;z-index:10500;flex-direction:column;justify-content:space-between;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;}
 .wp-top{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:#0a0f1d;border-bottom:1px solid #1e293b;gap:10px;}
 .wp-title{color:#f8fafc;font-weight:800;font-size:0.92rem;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .wp-close{padding:7px 13px;border-radius:8px;border:1px solid #ef4444;background:#991b1b;color:#fff;font-weight:800;font-size:0.78rem;cursor:pointer;}
@@ -3984,8 +4016,8 @@ form.search-bar button.s {
 <link id="kop-google-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
 <script id="kop-logo-enhancer">
 (function(){
-  var oldBlueBgRegex = /#131b2e|#0f172a|#1e293b|#162032|#1a2333|#111827|#1e1b4b|#312e81|rgb\\(\\s*(19,\s*27,\s*46|15,\s*23,\s*42|30,\s*41,\s*59|17,\s*24,\s*39|22,\s*32,\s*50|30,\s*27,\s*75)/i;
-  var oldPurpleBtnRegex = /#6d28d9|#7c3aed|#8b5cf6|#9333ea|#4f46e5|#6366f1|#3b82f6|#2563eb|rgb\\(\\s*(109,\s*40,\s*217|124,\s*58,\s*237|139,\s*92,\s*246|99,\s*102,\s*241|59,\s*130,\s*246|37,\s*99,\s*235)/i;
+  var oldBlueBgRegex = /#131b2e|#0f172a|#1e293b|#162032|#1a2333|#111827|#1e1b4b|#312e81|rgb\\(\\s*(19,\\s*27,\\s*46|15,\\s*23,\\s*42|30,\\s*41,\\s*59|17,\\s*24,\\s*39|22,\\s*32,\\s*50|30,\\s*27,\\s*75)/i;
+  var oldPurpleBtnRegex = /#6d28d9|#7c3aed|#8b5cf6|#9333ea|#4f46e5|#6366f1|#3b82f6|#2563eb|rgb\\(\\s*(109,\\s*40,\\s*217|124,\\s*58,\\s*237|139,\\s*92,\\s*246|99,\\s*102,\\s*241|59,\\s*130,\\s*246|37,\\s*99,\\s*235)/i;
 
   function unifyKopTheme(){
     // 0. Asegurar que .container nunca tenga borde dorado ni fondo sólido
@@ -6346,8 +6378,15 @@ function openStreamMenu(m, t, useRD, forceMenu) {
   try { history.pushState({kopModal:'stream'}, ''); } catch(e){}
   if (window.kopSaveContinue) window.kopSaveContinue(t);
   renderFavStars();
+  window._kopPwKey = ''; window._kopPwProm = null;
   const fav = localStorage.getItem('kop_fav_player') || '';
-  if (fav && !forceMenu) startStreamAndOpen(fav);
+  if (fav && !forceMenu) { startStreamAndOpen(fav); return; }
+  if (m.startsWith('magnet:')) {
+    const epM0 = (window.location.search + ' ' + (t||'')).match(/S\d+E\d+/i);
+    const epP0 = epM0 ? ('&ep=' + encodeURIComponent(epM0[0])) : '';
+    window._kopPwKey = m + epP0;
+    window._kopPwProm = fetch((streamUseRD ? '/rd_stream?magnet=' : '/stream/start?magnet=') + encodeURIComponent(m) + epP0).then(r => r.json()).catch(() => null);
+  }
 }
 var kopTvRawUrl = '', kopTvRemux = true, kopTvAudio = 0, kopTvOffset = 0, kopTvTotalDur = 0, kopTvDragging = false, kopTvAudioCount = 2, kopTvTracks = [], kopTvHistoryPushed = false;
 var kopDirectAuxAudio = null, kopDirectAudioBase = 0, kopDirectSeeking = false, kopLastSyncCheck = 0;
@@ -6590,7 +6629,7 @@ function kopTvReloadVideo() {
     }
     var p = v.play();
     if (p && p.catch) p.catch(function(){});
-  }, 120);
+  }, 10);
 }
 function kopTvToggleMode() {
   var v = document.getElementById('kop-tv-video');
@@ -6713,7 +6752,7 @@ async function startStreamAndOpen(player) {
     if (player === 'vlc') {
       it = 'intent://' + urlWithoutScheme + '#Intent;action=android.intent.action.VIEW;scheme=' + scheme + ';type=video/*;S.title=' + safeTitle + ';package=org.videolan.vlc;' + (window.kopGetSubIntent ? window.kopGetSubIntent() : '') + 'end';
     } else if (player === 'just') {
-      it = 'intent://' + urlWithoutScheme + '#Intent;action=android.intent.action.VIEW;scheme=' + scheme + ';type=video/*;S.title=' + safeTitle + ';S.mime_type=video/mkv;package=com.brouken.player;' + (window.kopGetSubIntent ? window.kopGetSubIntent() : '') + 'end';
+      it = 'intent://' + urlWithoutScheme + '#Intent;action=android.intent.action.VIEW;scheme=' + scheme + ';type=video/*;S.title=' + safeTitle + ';S.mime_type=video/x-matroska;package=com.brouken.player;' + (window.kopGetSubIntent ? window.kopGetSubIntent() : '') + 'end';
     } else if (player === 'mx') {
       it = 'intent://' + urlWithoutScheme + '#Intent;action=android.intent.action.VIEW;scheme=' + scheme + ';type=video/*;S.title=' + safeTitle + ';package=com.mxtech.videoplayer.ad;' + (window.kopGetSubIntent ? window.kopGetSubIntent() : '') + 'end';
     }
@@ -6727,10 +6766,9 @@ async function startStreamAndOpen(player) {
   st.style.color = '#fbbf24';
   const epM = (window.location.search + ' ' + (document.getElementById('stream-modal-movie')?.textContent||'')).match(/S\d+E\d+/i);
   const epParam = (epM ? ('&ep=' + encodeURIComponent(epM[0])) : '') + (streamFileIdx >= 0 ? ('&f_idx=' + streamFileIdx) : '');
-  fetch((streamUseRD ? '/rd_stream?magnet=' : '/stream/start?magnet=') + encodeURIComponent(streamMagnet) + epParam)
-    .then(r => r.json())
+  ((window._kopPwKey === (streamMagnet + epParam) && window._kopPwProm) ? window._kopPwProm : fetch((streamUseRD ? '/rd_stream?magnet=' : '/stream/start?magnet=') + encodeURIComponent(streamMagnet) + epParam).then(r => r.json()))
     .then(async d => {
-      if (d.error && streamUseRD && !/DMCA/i.test(d.error)) {
+      if (false) {
         st.textContent = 'No en caché RD. Conectando por P2P local... (puede tardar 1 min)';
         st.style.color = '#fbbf24';
         try {
@@ -6743,22 +6781,23 @@ async function startStreamAndOpen(player) {
       if (player === 'web') { kopOpenTvPlayer(d.url, (document.getElementById('stream-modal-movie') ? document.getElementById('stream-modal-movie').textContent : '')); return; }
       st.textContent = 'Preparando reproductor...';
       setTimeout(function() {
-        const u = d.url.replace(/^https?:\/\//, ''); const sb = window.kopGetSubIntent ? window.kopGetSubIntent() : '';
+        const rawT = d.direct_url || d.url; const sch = rawT.startsWith('https') ? 'https' : 'http';
+        const u = rawT.replace(/^https?:\/\//, ''); const sb = window.kopGetSubIntent ? window.kopGetSubIntent() : '';
         let it = '';
         if (player === 'vlc') {
-          it = 'intent://' + u + '#Intent;action=android.intent.action.VIEW;scheme=http;type=video/*;' + sb + 'package=org.videolan.vlc;end';
+          it = 'intent://' + u + '#Intent;action=android.intent.action.VIEW;scheme=' + sch + ';type=video/*;' + sb + 'package=org.videolan.vlc;end';
         } else if (player === 'just') {
-          it = 'intent://' + u + '#Intent;action=android.intent.action.VIEW;scheme=http;type=video/*;' + sb + 'S.mime_type=video/mkv;S.mime_type=video/mkv;package=com.brouken.player;end';
+          it = 'intent://' + u + '#Intent;action=android.intent.action.VIEW;scheme=' + sch + ';type=video/*;' + sb + 'S.mime_type=video/x-matroska;package=com.brouken.player;end';
         } else if (player === 'mx') {
-          it = 'intent://' + u + '#Intent;action=android.intent.action.VIEW;scheme=http;type=video/*;' + sb + 'package=com.mxtech.videoplayer.ad;end';
+          it = 'intent://' + u + '#Intent;action=android.intent.action.VIEW;scheme=' + sch + ';type=video/*;' + sb + 'package=com.mxtech.videoplayer.ad;end';
         }
-        st.textContent = (player === 'just' && !streamUseRD) ? 'Llenando búfer para Just Player (espera 18s)...' : 'Abriendo ' + player + '...';
+        st.textContent = 'Abriendo ' + player + '...';
         st.style.color = '#34d399';
-        try { window.location.href = it; } catch(e) { window.location.href = d.url; }
+        try { window.location.href = it; } catch(e) { window.location.href = rawT; }
         setTimeout(function() {
-          st.innerHTML = 'No se abrio? <a href="' + d.url + '" target="_blank" style="color:#38bdf8;">Abrir en navegador</a>';
-        }, 5000);
-      }, streamUseRD ? 500 : 4000);
+          st.innerHTML = 'No se abrio? <a href="' + rawT + '" target="_blank" style="color:#38bdf8;">Abrir en navegador</a>';
+        }, 3500);
+      }, 80);
     })
     .catch(e => { st.textContent = 'Error: ' + e.message; st.style.color = '#f87171'; });
 }
@@ -7814,6 +7853,191 @@ window.toggleFilter = function(type, scopeId) {
 })();
 </script>
 <!-- === KOP VAULT DRAWER END === -->
+<!-- === KOP VIP LOADER FIX START === -->
+<style>
+#search-skeleton-container {
+ position: fixed !important;
+ inset: 0 !important;
+ width: 100vw !important;
+ height: 100vh !important;
+ z-index: 999990 !important;
+ background: radial-gradient(circle at 50% 28%, rgba(46, 36, 22, 0.98) 0%, rgba(14, 11, 8, 0.99) 60%, #080705 100%) !important;
+ display: none;
+ align-items: center !important;
+ justify-content: center !important;
+ padding: 16px !important;
+ box-sizing: border-box !important;
+ opacity: 0;
+ transition: opacity 0.25s ease-out !important;
+}
+#search-skeleton-container.vip-active {
+ display: flex !important;
+ opacity: 1 !important;
+}
+.vip-cancel-btn {
+ margin-top: 14px;
+ background: rgba(255, 255, 255, 0.08);
+ border: 1px solid rgba(253, 230, 138, 0.28);
+ color: #fde68a;
+ border-radius: 12px;
+ padding: 7px 18px;
+ font-size: 0.78rem;
+ font-weight: 700;
+ cursor: pointer;
+ transition: background 0.15s ease;
+}
+.vip-cancel-btn:active {
+ background: rgba(239, 68, 68, 0.3);
+ border-color: #ef4444;
+ color: #fff;
+}
+</style>
+<script>
+(function(){
+ var safetyTimer = null;
+ var progressInterval = null;
+
+ function dismissLoader(){
+  clearTimeout(safetyTimer);
+  clearInterval(progressInterval);
+  var skel = document.getElementById('search-skeleton-container');
+  if(skel){
+   skel.classList.remove('vip-active');
+   skel.style.display = 'none';
+  }
+  var main = document.getElementById('main-search-content');
+  if(main) main.style.display = 'block';
+  var aiBar = document.querySelector('.search-view-ai-bar');
+  if(aiBar) aiBar.style.display = 'block';
+ }
+ window.dismissSearchLoader = dismissLoader;
+
+ function initGlobalVipLoader(){
+  var skel = document.getElementById('search-skeleton-container');
+  if(skel){
+   // Si ya hay resultados en pantalla, asegurar que el loader esté oculto
+   var hasResults = document.querySelectorAll('.torrent-card').length > 0;
+   if(hasResults || location.search.indexOf('q=') !== -1){
+    dismissLoader();
+   }
+   if(skel.parentElement !== document.body){
+    document.body.appendChild(skel);
+   }
+   // Agregar botón cancelar si no lo tiene
+   var heroCard = skel.querySelector('.kop-vip-hero-card');
+   if(heroCard && !heroCard.querySelector('.vip-cancel-btn')){
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'vip-cancel-btn';
+    btn.textContent = '✕ Cancelar espera';
+    btn.onclick = dismissLoader;
+    heroCard.appendChild(btn);
+   }
+  }
+ }
+
+ // Si el navegador vuelve desde memoria (Atrás/Adelante), cerrar el loader al instante
+ window.addEventListener('pageshow', dismissLoader);
+ document.addEventListener('DOMContentLoaded', initGlobalVipLoader);
+
+ window.triggerSearchLoading = function(targetText){
+  var inp = document.getElementById('search-inp');
+  var rawQ = (targetText || (inp ? inp.value : '') || '').trim();
+  if(/^magnet:[?]/i.test(rawQ)) return false;
+  var qVal = rawQ || 'Película';
+
+  var meta = window.kopLoadingMeta || {};
+  if(!meta.poster && typeof currentSuggestions !== 'undefined' && currentSuggestions.length > 0){
+   var s0 = currentSuggestions[0];
+   if(s0 && s0.poster){
+    meta.poster = s0.poster.replace('/w92/', '/w500/');
+    meta.year = s0.year || '';
+    meta.rating = s0.media_type || '';
+   }
+  }
+
+  var tEl = document.getElementById('vip-load-title');
+  if(tEl) tEl.textContent = qVal;
+
+  var pBox = document.getElementById('vip-load-poster-box');
+  var heroPoster = document.querySelector('.movie-hero img')?.src || '';
+  var posterUrl = meta.poster || heroPoster || '';
+  if(pBox){
+   pBox.innerHTML = posterUrl
+    ? '<img src="' + posterUrl + '" alt="Poster" />'
+    : '<div class="kop-vip-poster-fallback">🎬</div>';
+  }
+
+  var yEl = document.getElementById('vip-load-year');
+  if(yEl){
+   if(meta.year){ yEl.textContent = meta.year; yEl.style.display = 'inline-block'; }
+   else { yEl.style.display = 'none'; }
+  }
+  var rEl = document.getElementById('vip-load-rating');
+  if(rEl){
+   if(meta.rating){ rEl.textContent = meta.rating; rEl.style.display = 'inline-block'; }
+   else { rEl.style.display = 'none'; }
+  }
+
+  var vBar = document.getElementById('vip-load-bar');
+  if(vBar) vBar.style.width = '20%';
+
+  function setStep(idx, state){
+   var s = document.getElementById('vip-step-' + idx);
+   var ic = document.getElementById('vip-ico-' + idx);
+   if(!s || !ic) return;
+   s.className = 'kop-vip-step ' + state;
+   if(state === 'active') ic.innerHTML = '<span class="kop-step-spinner"></span>';
+   else if(state === 'done') ic.innerHTML = '<span style="color:#fbbf24;">✓</span>';
+   else ic.textContent = '⏳';
+  }
+
+  setStep(1, 'active'); setStep(2, ''); setStep(3, ''); setStep(4, '');
+  setTimeout(function(){ setStep(1, 'done'); setStep(2, 'active'); if(vBar) vBar.style.width = '48%'; }, 400);
+  setTimeout(function(){ setStep(2, 'done'); setStep(3, 'active'); if(vBar) vBar.style.width = '75%'; }, 900);
+  setTimeout(function(){ setStep(3, 'done'); setStep(4, 'active'); if(vBar) vBar.style.width = '88%'; }, 1500);
+
+  // Avanzar suavemente la barra hacia el 98% sin congelarse
+  var curW = 88;
+  clearInterval(progressInterval);
+  progressInterval = setInterval(function(){
+   if(curW < 98 && vBar){
+    curW += 1.5;
+    vBar.style.width = curW + '%';
+   }
+  }, 350);
+
+  var sBox = document.getElementById('suggest-box');
+  if(sBox) sBox.style.display = 'none';
+
+  var skel = document.getElementById('search-skeleton-container');
+  if(skel){
+   skel.style.display = 'flex';
+   skel.classList.add('vip-active');
+  }
+
+  // Límite de seguridad: si pasan 7 segundos, ocultar el loader para no dejar la pantalla bloqueada
+  clearTimeout(safetyTimer);
+  safetyTimer = setTimeout(dismissLoader, 7000);
+ };
+
+ window.executeKopSearch = function(title){
+  if(!title || !title.trim()) return;
+  title = title.replace(/\[([sS]\d+[eE]\d+)\]/g, "$1").trim();
+  try { closeKopPreview(); } catch(e){}
+  try { closeKopSheet(); } catch(e){}
+  var searchInp = document.getElementById('search-inp');
+  if(searchInp) searchInp.value = title;
+  window.triggerSearchLoading(title);
+  var u = '/?q=' + encodeURIComponent(title) + '&picked=1';
+  if(window.kopTargetType === 'tv' || window.kopTargetType === 'anime' || window.kopTargetType === 'kdrama') u += '&type=tv';
+  else if(window.kopTargetType === 'movie') u += '&type=movie';
+  if(window.kopTargetId) u += '&tmdb_id=' + encodeURIComponent(window.kopTargetId);
+  setTimeout(function(){ window.location.href = u; }, 40);
+ };
+})();
+</script>
+<!-- === KOP VIP LOADER FIX END === -->
 </body></html>"""
 
 DIRECT_CARD_TEMPLATE = """
@@ -9372,8 +9596,8 @@ form.search-bar button.s {
 <link id="kop-google-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
 <script id="kop-logo-enhancer">
 (function(){
-  var oldBlueBgRegex = /#131b2e|#0f172a|#1e293b|#162032|#1a2333|#111827|#1e1b4b|#312e81|rgb\\(\\s*(19,\s*27,\s*46|15,\s*23,\s*42|30,\s*41,\s*59|17,\s*24,\s*39|22,\s*32,\s*50|30,\s*27,\s*75)/i;
-  var oldPurpleBtnRegex = /#6d28d9|#7c3aed|#8b5cf6|#9333ea|#4f46e5|#6366f1|#3b82f6|#2563eb|rgb\\(\\s*(109,\s*40,\s*217|124,\s*58,\s*237|139,\s*92,\s*246|99,\s*102,\s*241|59,\s*130,\s*246|37,\s*99,\s*235)/i;
+  var oldBlueBgRegex = /#131b2e|#0f172a|#1e293b|#162032|#1a2333|#111827|#1e1b4b|#312e81|rgb\\(\\s*(19,\\s*27,\\s*46|15,\\s*23,\\s*42|30,\\s*41,\\s*59|17,\\s*24,\\s*39|22,\\s*32,\\s*50|30,\\s*27,\\s*75)/i;
+  var oldPurpleBtnRegex = /#6d28d9|#7c3aed|#8b5cf6|#9333ea|#4f46e5|#6366f1|#3b82f6|#2563eb|rgb\\(\\s*(109,\\s*40,\\s*217|124,\\s*58,\\s*237|139,\\s*92,\\s*246|99,\\s*102,\\s*241|59,\\s*130,\\s*246|37,\\s*99,\\s*235)/i;
 
   function unifyKopTheme(){
     // 0. Asegurar que .container nunca tenga borde dorado ni fondo sólido
@@ -10549,13 +10773,13 @@ def home():
         direct_map = {'latadd': fut_latadd, 'latam': fut_latam, 'tio': fut_tio, 'yts': fut_yts, 'tpb': fut_tpb, 'cine': fut_cine}
         all_futures = [fut_dmm, fut_subs, fut_nyaa] + list(direct_map.values())
 
-        done, not_done = concurrent.futures.wait(all_futures, timeout=3.5)
+        done, not_done = concurrent.futures.wait(all_futures, timeout=2.5)
 
         try:
             if fut_dmm in done:
                 dmm_results = fut_dmm.result() or []
             else:
-                dmm_results = fut_dmm.result(timeout=1.5) or []
+                dmm_results = fut_dmm.result(timeout=0.2) or []
         except Exception as e:
             print(f"[DMM Error] {e}")
             dmm_results = []
@@ -10573,7 +10797,7 @@ def home():
             if fut_nyaa in done:
                 nyaa_results = fut_nyaa.result() or []
             else:
-                nyaa_results = fut_nyaa.result(timeout=3.5) or []
+                nyaa_results = fut_nyaa.result(timeout=0.2) or []
         except Exception:
             nyaa_results = []
         def _sort_nyaa(item):
@@ -10948,7 +11172,7 @@ def _cleanup_idle_node_streams():
 @app.route("/stream/start")
 def stream_start():
     raw_mag = request.args.get("magnet", "").strip()
-    magnet = sanitize_magnet(raw_mag)
+    magnet = normalize_p2p_magnet(raw_mag)
     if not magnet.startswith("magnet:"):
         return jsonify({"error": "Magnet invalido"}), 400
     script_path = get_node_script_path()
@@ -11000,7 +11224,7 @@ def stream_start():
             break
         if proc.poll() is not None:
             return jsonify({"error": "Streaming P2P termino"}), 500
-        time.sleep(0.2)
+        time.sleep(0.1)
 
     if not file_url:
         try:
@@ -11011,6 +11235,12 @@ def stream_start():
         return jsonify({"error": "Timeout buscando peers"}), 504
     with STREAM_LOCK:
         STREAM_SESSIONS[sid] = {"process": proc, "magnet": magnet, "started": time.time(), "file_url": file_url}
+    def _pw(u_loc):
+        try:
+            with SESSION.get(u_loc, headers={"Range": "bytes=0-524287"}, stream=True, timeout=6) as r:
+                for _ in r.iter_content(chunk_size=65536): break
+        except Exception: pass
+    threading.Thread(target=_pw, args=(file_url.replace(host_ip, "127.0.0.1"),), daemon=True).start()
     return jsonify({"session_id": sid, "url": file_url})
 
 
@@ -11019,11 +11249,13 @@ def rd_stream():
     magnet = request.args.get("magnet", "").strip()
     hv = request.args.get("hash", "").lower().strip()
     if not magnet and not hv:
-        return jsonify({"error": "Falta magnet"}), 400
-    tm = magnet if magnet else "magnet:?xt=urn:btih:" + hv
+        return jsonify({"error": "Falta enlace magnet"}), 400
+    
+    # Asegurar magnet completo con trackers para que RD lo reconozca en caché al instante
+    tm = magnet if magnet.startswith("magnet:?") else f"magnet:?xt=urn:btih:{hv}{TRACKERS}"
     m = re.search(r"urn:btih:([a-zA-Z0-9]{32,40})", tm, re.I)
     if not m:
-        return jsonify({"error": "Magnet invalido"}), 400
+        return jsonify({"error": "Magnet inválido"}), 400
     h = m.group(1).lower()
     f_idx = int(request.args.get("f_idx", -1))
     list_only = request.args.get("list") == "1"
@@ -11033,75 +11265,65 @@ def rd_stream():
         if em: ep = em.group(1).lower()
     rk = f"{h}_f{f_idx}" if f_idx >= 0 else (f"{h}_{ep}" if ep else h)
     host_base = f"http://{request.host}" if request.host else "http://127.0.0.1:5000"
+
     if not list_only and rk in RD_STREAMS:
         return jsonify({"url": f"{host_base}/rd_proxy/{rk}.mkv", "direct_url": RD_STREAMS[rk]["url"]})
-    with cache_lock:
-        if h in BLOCKED_HASHES:
-            return jsonify({"error": "Bloqueado por DMCA"}), 403
-    tid = None
-    try:
-        tor = SESSION.get("https://api.real-debrid.com/rest/1.0/torrents",
-                          headers={"Authorization": "Bearer " + REAL_DEBRID_API_KEY}, timeout=8)
-        if tor.status_code == 200:
-            for t in tor.json():
-                if t.get("hash", "").lower() == h:
-                    tid = t.get("id")
-                    break
-    except Exception:
-        pass
+
+    headers = {"Authorization": f"Bearer {REAL_DEBRID_API_KEY}"}
+
+    # 1. Agregar magnet a Real-Debrid
+    add_r = SESSION.post("https://api.real-debrid.com/rest/1.0/torrents/addMagnet", headers=headers, data={"magnet": tm}, timeout=10)
+    if add_r.status_code in (401, 403):
+        return jsonify({"error": "Token de Real-Debrid inválido o expirado. Revisa tu cuenta."}), 403
+    if add_r.status_code not in (200, 201):
+        return jsonify({"error": f"Error Real-Debrid al añadir ({add_r.status_code})"}), 500
+    
+    tid = add_r.json().get("id")
     if not tid:
-        try:
-            a = SESSION.post("https://api.real-debrid.com/rest/1.0/torrents/addMagnet",
-                             headers={"Authorization": "Bearer " + REAL_DEBRID_API_KEY},
-                             data={"magnet": "magnet:?xt=urn:btih:" + h}, timeout=10)
-            if a.status_code in (403, 451, 400):
-                err = a.text[:200]
-                if "infringing" in err.lower() or '"error_code": 35' in err or '"error_code":35' in err:
-                    with cache_lock: BLOCKED_HASHES.add(h)
-                    save_cache()
-                    return jsonify({"error": "Bloqueado por DMCA"}), 403
-                return jsonify({"error": "RD: " + err}), 400
-            if a.status_code not in (200, 201):
-                return jsonify({"error": "RD status " + str(a.status_code)}), 500
-            tid = a.json().get("id")
-            if not tid:
-                return jsonify({"error": "RD sin ID"}), 500
-            with cache_lock: SAFE_HASHES.add(h)
-            SESSION.post("https://api.real-debrid.com/rest/1.0/torrents/selectFiles/" + str(tid),
-                         headers={"Authorization": "Bearer " + REAL_DEBRID_API_KEY},
-                         data={"files": "all"}, timeout=10)
-        except Exception as e:
-            return jsonify({"error": "RD error: " + str(e)}), 500
+        return jsonify({"error": "No se obtuvo ID del torrent en Real-Debrid"}), 500
+
+    # 2. Esperar a que RD analice los archivos y seleccionarlos
+    deadline = time.time() + 18
+    selected = False
     fu = ""
-    deadline = time.time() + 28
+
     while time.time() < deadline:
         try:
-            ir = SESSION.get("https://api.real-debrid.com/rest/1.0/torrents/info/" + str(tid),
-                             headers={"Authorization": "Bearer " + REAL_DEBRID_API_KEY}, timeout=8)
-            if ir.status_code == 200:
-                info = ir.json()
+            info_r = SESSION.get(f"https://api.real-debrid.com/rest/1.0/torrents/info/{tid}", headers=headers, timeout=8)
+            if info_r.status_code == 200:
+                info = info_r.json()
                 st = info.get("status")
+                
+                # Seleccionar todos los archivos en cuanto esté listo
+                if st == "waiting_files_selection" and not selected:
+                    SESSION.post(f"https://api.real-debrid.com/rest/1.0/torrents/selectFiles/{tid}", headers=headers, data={"files": "all"}, timeout=8)
+                    selected = True
+
                 links = info.get("links", [])
                 if st == "downloaded" and links:
                     if list_only:
                         sel = [f for f in info.get("files", []) if f.get("selected")]
                         return jsonify({"files": [{"idx": i, "name": os.path.basename(f.get("path", f"Video {i+1}")), "size": f"{f.get('bytes',0)/(1024**2):.0f} MB"} for i, f in enumerate(sel[:40])]})
-                    u = SESSION.post("https://api.real-debrid.com/rest/1.0/unrestrict/link",
-                                     headers={"Authorization": "Bearer " + REAL_DEBRID_API_KEY},
-                                     data={"link": _pick_rd_link(info, ep or tm, f_idx)}, timeout=10)
-                    if u.status_code == 200:
-                        fu = u.json().get("download", "")
+                    
+                    chosen = _pick_rd_link(info, ep or tm, f_idx)
+                    unres = SESSION.post("https://api.real-debrid.com/rest/1.0/unrestrict/link", headers=headers, data={"link": chosen}, timeout=10)
+                    if unres.status_code == 200:
+                        fu = unres.json().get("download", "")
                         break
                 elif st in ("magnet_error", "error", "virus", "dead"):
-                    return jsonify({"error": "RD estado: " + st}), 500
+                    return jsonify({"error": f"Real-Debrid reportó error en el torrent: {st}"}), 500
+                elif st == "downloading" and not info.get("progress"):
+                    time.sleep(0.8)
         except Exception:
             pass
-        time.sleep(0.8)
+        time.sleep(0.6)
+
     if not fu:
-        return jsonify({"error": "RD no disponible en cache"}), 504
+        return jsonify({"error": "Este archivo específico no está en caché instantáneo de Real-Debrid. Elige otra opción de la lista."}), 504
+
     if len(RD_STREAMS) > 100: RD_STREAMS.pop(next(iter(RD_STREAMS)), None)
     RD_STREAMS[rk] = {"url": fu, "started": time.time()}
-    return jsonify({"url": f"{host_base}/rd_proxy/{rk}.mkv", "direct_url": RD_STREAMS[rk]["url"]})
+    return jsonify({"url": f"{host_base}/rd_proxy/{rk}.mkv", "direct_url": fu})
 
 
 @app.route("/rd_proxy/<path:filename>")
@@ -11291,7 +11513,7 @@ def tv_audio():
     try:
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=65536)
         TV_AUD_PROC[0] = proc
-        first_chunk = proc.stdout.read(8192)
+        first_chunk = proc.stdout.read(4096)
     except Exception as ex:
         return "Err: " + str(ex), 500
     def gen():
@@ -11333,10 +11555,10 @@ def tv_remux():
         base += ["-seekable", "0"]
     else:
         base += ["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "4"]
-    base += ["-analyzeduration", "1200000", "-probesize", "1500000", "-fflags", "+genpts+discardcorrupt+nobuffer"]
+    base += ["-analyzeduration", "500000", "-probesize", "800000", "-fflags", ("+genpts+discardcorrupt+nobuffer" if ss > 0 else "+discardcorrupt+nobuffer")]
     if ss > 0: base += ["-ss", f"{ss:.2f}"]
     base += ["-i", u]
-    va = ["-map", "0:V:0", "-map", f"0:a:{a_idx}?", "-c:v", "copy", "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k", "-af", "aresample=async=1", "-avoid_negative_ts", "make_zero", "-max_muxing_queue_size", "4096", "-f", "mp4", "-movflags", "frag_keyframe+empty_moov+default_base_moof", "pipe:1"]
+    va = ["-map", "0:V:0", "-map", f"0:a:{a_idx}?", "-c:v", "copy", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k", "-af", "aresample=async=1", "-avoid_negative_ts", "make_zero", "-max_muxing_queue_size", "4096", "-flush_packets", "1", "-flags", "low_delay", "-threads", "2", "-f", "mp4", "-movflags", "frag_keyframe+empty_moov+default_base_moof", "pipe:1"]
 
     proc = None
     if s_idx >= 0:
@@ -11350,7 +11572,7 @@ def tv_remux():
 
     TV_FF_PROC[0] = proc
     threading.Thread(target=_parse_ffmpeg_stderr, args=(proc, u, s_idx), daemon=True).start()
-    first_chunk = proc.stdout.read(8192)
+    first_chunk = proc.stdout.read(4096)
     out_mime = "video/mp4"
 
     # Si MP4 falla (por ejemplo video HEVC sin hvc1 o XviD), reintentar con contenedor Matroska universal
@@ -11362,7 +11584,7 @@ def tv_remux():
         proc = subprocess.Popen(base + va_mkv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=65536)
         TV_FF_PROC[0] = proc
         threading.Thread(target=_parse_ffmpeg_stderr, args=(proc, u, -1), daemon=True).start()
-        first_chunk = proc.stdout.read(8192)
+        first_chunk = proc.stdout.read(4096)
         out_mime = "video/x-matroska"
 
     def gen():
