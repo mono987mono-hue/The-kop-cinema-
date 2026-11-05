@@ -2089,10 +2089,22 @@ def search_debrid_media_manager(imdb_id, title_orig="", media_type='movie', seas
         except Exception:
             pass
 
-    # Ordenar primero los que sí están en caché [RD+]
+    # Incluir también los enlaces BluRay directos de LAT-ADD arriba en la pestaña principal
+    try:
+        lat_items = search_lat_add(imdb_id, title_orig, media_type, season, episode)
+        for li in lat_items:
+            li_copy = dict(li)
+            li_copy["source"] = "Debrid Media Manager (LAT-ADD)"
+            results.insert(0, li_copy)
+    except Exception:
+        pass
+
+    # Ordenar priorizando: 1) En caché, 2) Idioma (Latino/Multi), 3) BluRay y Mayor Peso (GB) primero (antes que webrips ligeros de Cinecalidad)
     results.sort(key=lambda x: (
         0 if x.get("instant_rd") else 1,
-        x.get("priority", 4)
+        x.get("priority", 4),
+        0 if re.search(r"\b(bluray|blu-ray|bdremux|remux|truehd)\b", x.get("title", ""), re.I) else 1,
+        -_parse_size_mb(x.get("size", ""))
     ))
     return results
 
@@ -2143,6 +2155,14 @@ def get_active_dontorrent():
 
 LAT_ADD_BASE = "https://lat-add.lzid.me/7HXUx2Nb0XQQpj0REIGDO31qHYQzBD1A"
 
+def _parse_size_mb(text):
+    m = re.search(r"([\d\.]+)\s*(GB|GiB|MB|MiB)", str(text or ""), re.I)
+    if not m:
+        return 0.0
+    val = float(m.group(1))
+    unit = m.group(2).upper()
+    return val * 1024.0 if ("G" in unit) else val
+
 def search_lat_add(imdb_id, title_display="", media_type="movie", season=None, episode=None, tmdb_id=""):
     results = []
     endpoint_type = "series" if media_type == "tv" else "movie"
@@ -2167,38 +2187,48 @@ def search_lat_add(imdb_id, title_display="", media_type="movie", season=None, e
                     s_url = (st.get("url") or st.get("externalUrl") or "").strip()
                     ih = (st.get("infoHash") or "").strip().lower()
                     name_raw = (st.get("name") or "").replace("\n", " ").strip()
-                    desc_raw = (st.get("title") or st.get("description") or "").replace("\n", " · ").strip()
+                    desc_raw = (st.get("title") or st.get("description") or "").replace("\n", " | ").strip()
                     blob = f"{name_raw} {desc_raw}".lower()
 
-                    quality = "4K" if ("2160" in blob or "4k" in blob) else ("1080p" if "1080" in blob else ("720p" if "720" in blob else "HD"))
-                    if ih:
-                        target = f"magnet:?xt=urn:btih:{ih}&dn={urllib.parse.quote(title_display + ep_tag)}{TRACKERS}"
-                    elif s_url:
+                    quality = "4K" if ("2160" in blob or "4k" in blob) else ("1080p" if "1080" in blob else ("720p" if "720" in blob else "1080p"))
+                    if _is_excluded_4k_3d(f"{name_raw} {desc_raw}", quality):
+                        continue
+
+                    # Priorizar SIEMPRE la URL directa de LAT-ADD (igual que hace Stremio)
+                    if s_url and s_url.startswith(("http://", "https://")):
                         target = s_url
+                    elif ih:
+                        target = f"magnet:?xt=urn:btih:{ih}&dn={urllib.parse.quote(title_display + ep_tag)}{TRACKERS}"
                     else:
                         continue
 
-                    label_parts = [p for p in (name_raw, desc_raw) if p]
-                    card_title = f"{title_display}{ep_tag} — {' | '.join(label_parts)}" if label_parts else f"{title_display}{ep_tag} [{quality}]"
+                    m_sz = re.search(r"([\d\.]+\s*(?:GB|MB|GiB|MiB))", f"{name_raw} {desc_raw}", re.I)
+                    sz_str = m_sz.group(1) if m_sz else "BluRay / Directo"
+                    sz_mb = _parse_size_mb(sz_str)
+
+                    card_title = desc_raw if desc_raw else f"{title_display}{ep_tag} [{quality}]"
 
                     results.append({
                         'title': card_title,
                         'detail_url': target,
                         'hash': ih,
-                        'size': 'Stream Directo',
-                        'seeds': 'Activo',
-                        'source': 'Lat-Add',
+                        'size': sz_str,
+                        'size_mb': sz_mb,
+                        'seeds': 'En Caché [LAT-ADD]',
+                        'source': 'LAT-ADD 1080p',
                         'quality': quality,
-                        'audio': 'Latino / Directo',
+                        'audio': '🇲🇽 Latino (Original)',
                         'is_multi': ('multi' in blob or 'dual' in blob),
                         'is_latino': True,
                         'instant_rd': True,
-                        'priority': 1
+                        'priority': 0
                     })
                 if results:
                     break
         except Exception as e:
             print(f"[Lat-Add Error] {e}")
+    # Ordenar primero el de mayor peso/bitrate (ej: 8.5 GB BluRay primero)
+    results.sort(key=lambda x: -x.get('size_mb', 0))
     return results
 
 ADDON_LATAM_BASE = "https://addonlatam.duckdns.org/A0wrYOb7z4LiG5vrhQwcb-g4"
@@ -6417,26 +6447,28 @@ function kopStopAuxAudio() {
 }
 function kopSyncAuxAudio(forceReload) {
   var v = document.getElementById('kop-tv-video');
-  if (!v || kopTvRemux || kopTvAudio === 0 || (/\.mp4($|\?)/i.test(kopTvRawUrl))) {
+  if (!v || kopTvRemux || (/\.mp4($|\?)/i.test(kopTvRawUrl))) {
     kopStopAuxAudio();
     if (v) v.muted = false;
     return;
   }
-  v.muted = true;
   if (!kopDirectAuxAudio) {
     kopDirectAuxAudio = new Audio();
   }
   var vTime = v.currentTime || 0;
   var aTime = kopDirectAudioBase + (kopDirectAuxAudio.currentTime || 0);
   var drift = +(vTime - aTime).toFixed(3);
-  if (forceReload || !kopDirectAuxAudio.src || Math.abs(drift) > 0.45) {
+  if (forceReload || !kopDirectAuxAudio.src || Math.abs(drift) > 1.8) {
     kopDirectAudioBase = vTime;
-    kopLog('aux_audio_sync', {video_sec: +vTime.toFixed(2), prev_audio_sec: +aTime.toFixed(2), drift_sec: drift, track: kopTvAudio + 1, forced: !!forceReload});
-    kopDirectAuxAudio.src = '/tv_audio?u=' + encodeURIComponent(kopTvRawUrl) + '&a=' + kopTvAudio + '&ss=' + vTime.toFixed(3) + '&t=' + Date.now();
+    kopDirectAuxAudio.src = '/tv_audio?u=' + encodeURIComponent(kopTvRawUrl) + '&a=' + kopTvAudio + '&ss=' + vTime.toFixed(2) + '&t=' + Date.now();
+    kopDirectAuxAudio.onplaying = function() {
+      v.muted = true;
+      kopDirectAudioBase = (v.currentTime || 0) - (kopDirectAuxAudio.currentTime || 0);
+    };
     kopDirectAuxAudio.load();
     if (!v.paused) {
       var p = kopDirectAuxAudio.play();
-      if (p && p.catch) p.catch(function(err){ kopLog('aux_audio_err', {err: String(err)}); });
+      if (p && p.catch) p.catch(function(){});
     }
   }
 }
@@ -6570,7 +6602,7 @@ function kopTvBindVideoEvents() {
       kopLastSyncCheck = now;
       var aTime = kopDirectAudioBase + (kopDirectAuxAudio.currentTime || 0);
       var drift = (v.currentTime || 0) - aTime;
-      if (Math.abs(drift) > 0.45) {
+      if (Math.abs(drift) > 1.8) {
         kopSyncAuxAudio(true);
       }
     }
@@ -6652,10 +6684,6 @@ function kopTvCycleAudio() {
   if (!kopTvRemux) {
     if (!(/\.mp4($|\?)/i.test(kopTvRawUrl))) {
       kopSyncAuxAudio(true);
-    } else if (v.audioTracks && v.audioTracks.length > 1) {
-      for (var i = 0; i < v.audioTracks.length; i++) {
-        v.audioTracks[i].enabled = (i === (kopTvAudio % v.audioTracks.length));
-      }
     }
     return;
   }
@@ -8038,6 +8066,115 @@ window.toggleFilter = function(type, scopeId) {
 })();
 </script>
 <!-- === KOP VIP LOADER FIX END === -->
+<!-- === KOP STREMIO AUDIO & VIDEO ENGINE START === -->
+<svg width="0" height="0" style="position:absolute;pointer-events:none;">
+ <defs>
+  <filter id="kop-stremio-upscale" color-interpolation-filters="sRGB">
+   <feConvolveMatrix order="3" kernelMatrix="0 -0.22 0 -0.22 1.88 -0.22 0 -0.22 0" preserveAlpha="true"/>
+  </filter>
+ </defs>
+</svg>
+<style>
+#kop-tv-video {
+ filter: url(#kop-stremio-upscale) contrast(1.045) saturate(1.04) !important;
+ transform: translateZ(0) !important;
+}
+</style>
+<!-- === KOP STREMIO AUDIO & VIDEO ENGINE END === -->
+<!-- === KOP DIRECT AUDIO OVERRIDE START === -->
+<script>
+(function(){
+ var auxTrackLoaded = -1;
+ var auxLoadTime = 0;
+
+ function startOrResumeAux(v, forceNew) {
+  if (!kopDirectAuxAudio) {
+   kopDirectAuxAudio = new Audio();
+  }
+  kopDirectAuxAudio.muted = false;
+  kopDirectAuxAudio.volume = 1.0;
+
+  var now = Date.now();
+  var vTime = v.currentTime || 0;
+  var aTime = kopDirectAudioBase + (kopDirectAuxAudio.currentTime || 0);
+  var drift = Math.abs(vTime - aTime);
+
+  // Si se pidió cambio de pista/seek o si hay desfase mayor a 2.2s, recargar /tv_audio en el segundo exacto
+  if (forceNew || auxTrackLoaded !== kopTvAudio || !kopDirectAuxAudio.src || (drift > 2.2 && (now - auxLoadTime > 3200))) {
+   auxTrackLoaded = kopTvAudio;
+   auxLoadTime = now;
+   kopDirectAudioBase = vTime;
+   kopDirectAuxAudio.src = '/tv_audio?u=' + encodeURIComponent(kopTvRawUrl) + '&a=' + kopTvAudio + '&ss=' + vTime.toFixed(2) + '&t=' + now;
+   kopDirectAuxAudio.onplaying = function() {
+    v.muted = true;
+    kopDirectAudioBase = (v.currentTime || 0) - (kopDirectAuxAudio.currentTime || 0);
+   };
+   kopDirectAuxAudio.load();
+   var p = kopDirectAuxAudio.play();
+   if (p && p.catch) p.catch(function(){});
+   return;
+  }
+
+  // Si el evento seeking/waiting del video había pausado el audio auxiliar, reanudarlo inmediatamente
+  if (kopDirectAuxAudio.paused && (now - auxLoadTime > 1200)) {
+   v.muted = true;
+   var p2 = kopDirectAuxAudio.play();
+   if (p2 && p2.catch) p2.catch(function(){});
+  }
+ }
+
+ window.kopSyncAuxAudio = function(forceReload) {
+  var v = document.getElementById('kop-tv-video');
+  if (!v || kopTvRemux) {
+   auxTrackLoaded = -1;
+   kopStopAuxAudio();
+   if (v) v.muted = false;
+   return;
+  }
+  if (!v.paused && !v.seeking) {
+   startOrResumeAux(v, !!forceReload);
+  }
+ };
+
+ // Vigilante automático cada 450ms exclusivo para el modo Directo (evita que quede en mute tras hacer seek)
+ setInterval(function(){
+  var modal = document.getElementById('kop-tv-modal');
+  var v = document.getElementById('kop-tv-video');
+  if (!modal || modal.style.display === 'none' || !v) return;
+  if (kopTvRemux) {
+   if (kopDirectAuxAudio && kopDirectAuxAudio.src) {
+    auxTrackLoaded = -1;
+    kopStopAuxAudio();
+   }
+   v.muted = false;
+   return;
+  }
+  // Estamos en modo Directo (!kopTvRemux)
+  if (v.paused || v.seeking || v.readyState < 2) {
+   if (kopDirectAuxAudio && !kopDirectAuxAudio.paused) {
+    try { kopDirectAuxAudio.pause(); } catch(e){}
+   }
+   return;
+  }
+  startOrResumeAux(v, false);
+ }, 450);
+
+ // Desbloquear permiso de audio móvil al tocar los botones de Modo o Pista
+ document.addEventListener('click', function(e){
+  var b = e.target.closest('#kop-tv-mode-btn, #kop-tv-aud-btn, #kop-tv-play-btn');
+  if (b) {
+   if (!kopDirectAuxAudio) kopDirectAuxAudio = new Audio();
+   if (!kopTvRemux && b.id === 'kop-tv-aud-btn') {
+    setTimeout(function(){
+     var v = document.getElementById('kop-tv-video');
+     if (v && !kopTvRemux) startOrResumeAux(v, true);
+    }, 100);
+   }
+  }
+ }, true);
+})();
+</script>
+<!-- === KOP DIRECT AUDIO OVERRIDE END === -->
 </body></html>"""
 
 DIRECT_CARD_TEMPLATE = """
@@ -11443,6 +11580,51 @@ def _parse_ffmpeg_stderr(proc, u, s_idx):
 
 @app.route("/tv_probe")
 def tv_probe():
+    raw_u = request.args.get("u", "").strip()
+    u = _resolve_mkv_url(raw_u) if raw_u else LIVE_PROBE.get("url", "")
+    if u and (LIVE_PROBE.get("url") != u or not LIVE_PROBE.get("tracks")):
+        try:
+            cmd = [
+                "ffprobe", "-v", "quiet", "-user_agent", HEADERS["User-Agent"],
+                "-analyzeduration", "2000000", "-probesize", "2000000",
+                "-print_format", "json", "-show_format", "-show_streams", u
+            ]
+            pr = subprocess.run(cmd, capture_output=True, text=True, timeout=6)
+            if pr.returncode == 0 and pr.stdout:
+                jd = json.loads(pr.stdout)
+                dur = float((jd.get("format") or {}).get("duration") or 0)
+                if dur > 0:
+                    LIVE_PROBE["duration"] = round(dur)
+                tracks = []
+                mkv_subs = []
+                ai = 0
+                si = 0
+                for st in (jd.get("streams") or []):
+                    ctype = st.get("codec_type")
+                    tags = st.get("tags") or {}
+                    lang = (tags.get("language") or tags.get("LANGUAGE") or "und").upper()
+                    title_m = (tags.get("title") or tags.get("TITLE") or "").strip()
+                    codec_n = (st.get("codec_name") or "").upper()
+                    if ctype == "audio":
+                        lbl = f"{lang}"
+                        if title_m:
+                            lbl = f"{title_m[:12]} ({lang})"
+                        elif codec_n:
+                            lbl = f"{lang} · {codec_n}"
+                        tracks.append({"idx": ai, "lang": lbl})
+                        ai += 1
+                    elif ctype == "subtitle":
+                        if codec_n.lower() not in ("hdmv_pgs_subtitle", "dvd_subtitle", "dvb_subtitle", "xsub"):
+                            mkv_subs.append({"idx": si, "lang": lang, "label": f"{title_m[:18] or lang} #{si+1}", "prio": 1 if "SPA" in lang or "ES" in lang else 3})
+                        si += 1
+                if tracks:
+                    LIVE_PROBE["tracks"] = tracks
+                    LIVE_PROBE["audios"] = len(tracks)
+                if mkv_subs:
+                    LIVE_PROBE["mkv_subs"] = mkv_subs
+                LIVE_PROBE["url"] = u
+        except Exception as e:
+            print("[ffprobe warn]", e)
     return jsonify(LIVE_PROBE)
 
 @app.route("/tv_live_state")
@@ -11508,8 +11690,8 @@ def tv_audio():
     else:
         cmd += ["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "4"]
     cmd += ["-analyzeduration", "1000000", "-probesize", "1500000", "-fflags", "+genpts+discardcorrupt+nobuffer"]
-    if ss > 0: cmd += ["-ss", f"{ss:.3f}"]
-    cmd += ["-i", u, "-vn", "-map", f"0:a:{a_idx}?", "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k", "-f", "adts", "pipe:1"]
+    if ss > 0: cmd += ["-noaccurate_seek", "-ss", f"{ss:.3f}"]
+    cmd += ["-i", u, "-vn", "-map", f"0:a:{a_idx}?", "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k", "-af", "volume=1.6", "-f", "mp4", "-movflags", "frag_keyframe+empty_moov+default_base_moof", "pipe:1"]
     try:
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=65536)
         TV_AUD_PROC[0] = proc
@@ -11526,7 +11708,7 @@ def tv_audio():
         finally:
             try: proc.kill(); proc.wait(timeout=1)
             except Exception: pass
-    return Response(gen(), mimetype="audio/aac", headers={"Cache-Control": "no-store"}, direct_passthrough=True)
+    return Response(gen(), mimetype="audio/mp4", headers={"Cache-Control": "no-store", "Accept-Ranges": "none"}, direct_passthrough=True)
 
 @app.route("/tv_remux")
 def tv_remux():
@@ -11556,9 +11738,9 @@ def tv_remux():
     else:
         base += ["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "4"]
     base += ["-analyzeduration", "500000", "-probesize", "800000", "-fflags", ("+genpts+discardcorrupt+nobuffer" if ss > 0 else "+discardcorrupt+nobuffer")]
-    if ss > 0: base += ["-ss", f"{ss:.2f}"]
+    if ss > 0: base += ["-noaccurate_seek", "-ss", f"{ss:.2f}"]
     base += ["-i", u]
-    va = ["-map", "0:V:0", "-map", f"0:a:{a_idx}?", "-c:v", "copy", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k", "-af", "aresample=async=1", "-avoid_negative_ts", "make_zero", "-max_muxing_queue_size", "4096", "-flush_packets", "1", "-flags", "low_delay", "-threads", "2", "-f", "mp4", "-movflags", "frag_keyframe+empty_moov+default_base_moof", "pipe:1"]
+    va = ["-map", "0:V:0", "-map", f"0:a:{a_idx}?", "-c:v", "copy", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k", "-af", "volume=1.6", "-avoid_negative_ts", "make_zero", "-max_muxing_queue_size", "4096", "-flush_packets", "1", "-flags", "low_delay", "-threads", "2", "-f", "matroska", "-flush_packets", "1", "pipe:1"]
 
     proc = None
     if s_idx >= 0:
@@ -11573,7 +11755,7 @@ def tv_remux():
     TV_FF_PROC[0] = proc
     threading.Thread(target=_parse_ffmpeg_stderr, args=(proc, u, s_idx), daemon=True).start()
     first_chunk = proc.stdout.read(4096)
-    out_mime = "video/mp4"
+    out_mime = "video/x-matroska"
 
     # Si MP4 falla (por ejemplo video HEVC sin hvc1 o XviD), reintentar con contenedor Matroska universal
     if not first_chunk:
