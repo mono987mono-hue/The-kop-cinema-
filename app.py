@@ -1961,47 +1961,34 @@ def search_debrid_media_manager(imdb_id, title_orig="", media_type='movie', seas
     st_type = "series" if media_type == "tv" else "movie"
     q_id = f"{imdb_id}:{s_n}:{e_n}" if media_type == "tv" else imdb_id
 
-    # 1. CONSULTAR TORRENTIO RD CON TU CLAVE DE REAL-DEBRID (IGUAL QUE STREMIO)
-    # Esto garantiza exactamente los mismos torrents [RD+] de tu captura
+    # Lanzar EN PARALELO: 1) LAT-ADD (Latino Debrid), 2) Addon Latam, y 3) Torrentio RD
+    fut_la = GLOBAL_EXECUTOR.submit(search_lat_add, imdb_id, title_orig, media_type, season, episode)
+    fut_al = GLOBAL_EXECUTOR.submit(search_addon_latam, imdb_id, title_orig, media_type, season, episode)
+
+    tio_items = []
     if REAL_DEBRID_API_KEY:
         t_url = f"https://torrentio.strem.fun/realdebrid={REAL_DEBRID_API_KEY}/stream/{st_type}/{q_id}.json"
         try:
-            r = SESSION.get(t_url, headers=HEADERS, timeout=6.5)
+            r = SESSION.get(t_url, headers=HEADERS, timeout=5.5)
             if r.status_code == 200:
-                streams = r.json().get("streams") or []
-                for st in streams:
+                for st in (r.json().get("streams") or []):
                     raw_title = st.get("title") or ""
                     name_tag = st.get("name") or ""
                     blob = f"{name_tag} {raw_title}".lower()
-                    
-                    # Si no es [RD+], saltar
                     if "[rd+]" not in blob and "rd+" not in blob and not st.get("url"):
                         continue
-                        
                     lines = [ln.strip() for ln in raw_title.split("\n") if ln.strip()]
-                    t_name = lines[0] if lines else title_orig
-                    
+                    t_name = " | ".join(lines[:2]) if lines else title_orig
                     ih = (st.get("infoHash") or "").lower().strip()
                     s_url = (st.get("url") or "").strip()
-                    
-                    if not ih and s_url:
-                        m_hash = re.search(r"/d/[a-zA-Z0-9]+/(.+)", s_url)
-                        # Si es link directo de RD, extraer o generar target
-                        target = s_url
-                    elif ih:
-                        target = f"magnet:?xt=urn:btih:{ih}&dn={urllib.parse.quote(t_name)}{TRACKERS}"
-                    else:
+                    target = s_url if s_url else (f"magnet:?xt=urn:btih:{ih}&dn={urllib.parse.quote(t_name)}{TRACKERS}" if ih else "")
+                    if not target:
                         continue
-
-                    # Tamaño
                     m_size = re.search(r"💾\s*([\d\.]+\s*(?:GB|MB|GiB|MiB))", raw_title, re.I)
                     size_str = m_size.group(1) if m_size else "1080p"
-
-                    # Detección de idiomas
                     has_lat = ("🇲🇽" in raw_title) or bool(re.search(r"\b(latino|lat|dual-lat)\b", blob))
                     has_es = ("🇪🇸" in raw_title) or bool(re.search(r"\b(castellano|spanish|español|spa)\b", blob))
                     has_multi = ("multi" in blob) or ("dual" in blob) or (has_lat and "🇬🇧" in raw_title)
-
                     if has_lat and has_multi:
                         audio, is_lat, is_mul, prio = "Multi (Latino)", True, True, 1
                     elif has_lat:
@@ -2012,20 +1999,16 @@ def search_debrid_media_manager(imdb_id, title_orig="", media_type='movie', seas
                         audio, is_lat, is_mul, prio = "Castellano", False, False, 3
                     else:
                         audio, is_lat, is_mul, prio = "Original / VOSE", False, False, 4
-
                     qual = "1080p" if "1080" in blob else ("4K" if "2160" in blob or "4k" in blob else ("720p" if "720" in blob else "HD"))
-                    
-                    # Descartar 4K si está filtrado
                     if _is_excluded_4k_3d(t_name, qual):
                         continue
-
-                    results.append({
+                    tio_items.append({
                         "title": t_name,
                         "detail_url": target,
                         "hash": ih,
                         "size": size_str,
                         "seeds": "En Caché [RD+]",
-                        "source": "Debrid Media Manager",
+                        "source": "Torrentio RD",
                         "quality": qual,
                         "audio": audio,
                         "is_multi": is_mul,
@@ -2036,76 +2019,30 @@ def search_debrid_media_manager(imdb_id, title_orig="", media_type='movie', seas
         except Exception as e:
             print(f"[Torrentio RD Error] {e}")
 
-    # 2. RESPALDO DMM CON COMPROBACIÓN REAL DE CACHÉ EN REAL-DEBRID
-    if len(results) < 5:
-        try:
-            chal_resp = SESSION.get("https://debridmediamanager.com/api/challenge", headers=HEADERS, timeout=4)
-            if chal_resp.status_code == 200:
-                chal = chal_resp.json()
-                token, chash = chal.get("token"), chal.get("hash")
-                if token and chash:
-                    endpoint = "series" if media_type == 'tv' else "movie"
-                    dmm_url = f"https://debridmediamanager.com/api/torrents/{endpoint}?imdbId={imdb_id}&dmmProblemKey={token}&solution={chash}"
-                    d_resp = SESSION.get(dmm_url, headers=HEADERS, timeout=5)
-                    if d_resp.status_code == 200:
-                        torrents = d_resp.json().get("results", []) or []
-                        dmm_valid = [t for t in torrents if t.get("hash") and not _is_excluded_4k_3d(t.get("title", ""))]
-                        
-                        # Consultar caché directo de RD
-                        hashes = [t["hash"].lower() for t in dmm_valid[:30]]
-                        if hashes and REAL_DEBRID_API_KEY:
-                            url_chk = "https://api.real-debrid.com/rest/1.0/torrents/instantAvailability/" + "/".join(hashes)
-                            r_chk = SESSION.get(url_chk, headers={"Authorization": f"Bearer {REAL_DEBRID_API_KEY}"}, timeout=6)
-                            cached_set = set()
-                            if r_chk.status_code == 200:
-                                for h_k, info in r_chk.json().items():
-                                    if isinstance(info, dict) and info.get("rd") and len(info["rd"]) > 0:
-                                        cached_set.add(h_k.lower())
-
-                            for t in dmm_valid:
-                                h = t["hash"].lower()
-                                is_inst = h in cached_set
-                                name = t.get("title") or title_orig
-                                sz_mb = t.get("fileSize") or 0
-                                sz_str = f"{sz_mb/1024:.2f} GB" if sz_mb >= 1024 else f"{sz_mb:.0f} MB"
-                                mag = f"magnet:?xt=urn:btih:{h}&dn={urllib.parse.quote(name)}{TRACKERS}"
-                                nl = name.lower()
-                                qual = "1080p" if "1080" in nl else ("720p" if "720" in nl else "HD")
-                                
-                                results.append({
-                                    "title": name,
-                                    "detail_url": mag,
-                                    "hash": h,
-                                    "size": sz_str,
-                                    "seeds": "En Caché [RD+]" if is_inst else "No Cacheado",
-                                    "source": "Debrid Media Manager",
-                                    "quality": qual,
-                                    "audio": "Original / VOSE",
-                                    "is_multi": "multi" in nl or "dual" in nl,
-                                    "is_latino": "latino" in nl or "lat" in nl,
-                                    "instant_rd": is_inst,
-                                    "priority": 1 if is_inst else 4
-                                })
-        except Exception:
-            pass
-
-    # Incluir también los enlaces BluRay directos de LAT-ADD arriba en la pestaña principal
+    # Recoger LAT-ADD (Latino Debrid) y Addon Latam y ponerlos de PRIMEROS
     try:
-        lat_items = search_lat_add(imdb_id, title_orig, media_type, season, episode)
-        for li in lat_items:
-            li_copy = dict(li)
-            li_copy["source"] = "Debrid Media Manager (LAT-ADD)"
-            results.insert(0, li_copy)
+        for li in (fut_la.result(timeout=4.5) or []):
+            c_li = dict(li)
+            c_li["priority"] = 0
+            results.append(c_li)
     except Exception:
         pass
 
-    # Ordenar priorizando: 1) En caché, 2) Idioma (Latino/Multi), 3) BluRay y Mayor Peso (GB) primero (antes que webrips ligeros de Cinecalidad)
-    results.sort(key=lambda x: (
-        0 if x.get("instant_rd") else 1,
+    try:
+        for al in (fut_al.result(timeout=4.5) or []):
+            c_al = dict(al)
+            c_al["instant_rd"] = True
+            c_al["priority"] = 0
+            results.append(c_al)
+    except Exception:
+        pass
+
+    tio_items.sort(key=lambda x: (
         x.get("priority", 4),
         0 if re.search(r"\b(bluray|blu-ray|bdremux|remux|truehd)\b", x.get("title", ""), re.I) else 1,
         -_parse_size_mb(x.get("size", ""))
     ))
+    results.extend(tio_items)
     return results
 
 CINECALIDAD_MIRRORS = [
@@ -2242,20 +2179,43 @@ def search_addon_latam(imdb_id, title_display="", media_type="movie", season=Non
     query_id = f"{imdb_id}:{s_n}:{e_n}" if media_type == "tv" else imdb_id
     url = f"{ADDON_LATAM_BASE}/stream/{endpoint_type}/{query_id}.json"
     try:
-        resp = SESSION.get(url, headers=HEADERS, timeout=4.5)
+        resp = SESSION.get(url, headers=HEADERS, timeout=6.0, verify=False)
+        if resp.status_code != 200:
+            resp = scraper.get(url, headers=HEADERS, timeout=6.0)
         if resp.status_code == 200:
-            for st in resp.json().get("streams", []):
-                s_url = st.get("url", "")
-                ih = st.get("infoHash", "").strip().lower()
-                blob = f"{st.get('name', '')} {st.get('title', '')}".lower()
+            for st in (resp.json().get("streams") or []):
+                s_url = (st.get("url") or st.get("externalUrl") or "").strip()
+                ih = (st.get("infoHash") or "").strip().lower()
+                name_s = (st.get("name") or "").replace("\n", " ").strip()
+                desc_lines = [ln.strip() for ln in (st.get("title") or st.get("description") or "").split("\n") if ln.strip()]
+                desc_s = " | ".join(desc_lines)
+                blob = f"{name_s} {desc_s}".lower()
                 quality = "1080p" if "1080" in blob else ("720p" if "720" in blob else ("4K" if "2160" in blob or "4k" in blob else "HD"))
-                if ih: target = f"magnet:?xt=urn:btih:{ih}&dn={urllib.parse.quote(title_display + ep_tag)}{TRACKERS}"
-                elif s_url: target = s_url
-                else: continue
-                t_tag = st.get("title", "").split("\n")[0].strip()
-                card_title = f"{title_display} - {t_tag}" if t_tag else f"{title_display} [{quality}] Latam"
-                results.append({'title': card_title, 'detail_url': target, 'hash': ih, 'size': 'Stream Directo', 'seeds': 'Activo', 'source': 'Addon Latam', 'quality': quality, 'audio': 'Latino', 'is_multi': False, 'is_latino': True, 'instant_rd': False, 'priority': 1})
-    except Exception: pass
+                if s_url and s_url.startswith(("http://", "https://")):
+                    target = s_url
+                elif ih:
+                    target = f"magnet:?xt=urn:btih:{ih}&dn={urllib.parse.quote(title_display + ep_tag)}{TRACKERS}"
+                else:
+                    continue
+                m_sz = re.search(r"([\d\.]+\s*(?:GB|MB|GiB|MiB))", blob, re.I)
+                sz_str = m_sz.group(1).upper() if m_sz else "Stream Directo"
+                card_title = f"[Addon Latam] {desc_s}" if desc_s else f"[Addon Latam] {title_display}{ep_tag} ({quality})"
+                results.append({
+                    'title': card_title,
+                    'detail_url': target,
+                    'hash': ih,
+                    'size': sz_str,
+                    'seeds': 'En Línea [Latam]',
+                    'source': 'Addon Latam',
+                    'quality': quality,
+                    'audio': '🇲🇽 Latino',
+                    'is_multi': ('dual' in blob or 'multi' in blob),
+                    'is_latino': True,
+                    'instant_rd': True,
+                    'priority': 0
+                })
+    except Exception as e:
+        print(f"[Addon Latam Error] {e}")
     return results
 
 def search_cinecalidad(query):
@@ -6096,7 +6056,7 @@ function openPortalMagnetBar(e) {
           const noMsg = document.getElementById('no-direct-msg');
           if (noMsg) noMsg.remove();
           if (list) {
-            list.insertAdjacentHTML('beforeend', data.html);if(window.initPlayBtns)window.initPlayBtns();
+            list.insertAdjacentHTML('afterbegin', data.html);if(window.applySectionFilters)window.applySectionFilters('section-direct');if(window.initPlayBtns)window.initPlayBtns();
           }
           const tabBadge = document.getElementById('direct-tab-count');
           const titleBadge = document.getElementById('direct-section-title');
@@ -7247,103 +7207,101 @@ body::before, #kop-modal, .kop-modal-backdrop {
 <!-- === KOP MULTI FILTER 10BIT & BLURAY START === -->
 <style>
 .filter-container {
-  display: flex !important;
-  flex-wrap: wrap !important;
-  gap: 7px !important;
-  margin: 10px 0 14px 0 !important;
+ display: flex !important;
+ flex-wrap: wrap !important;
+ gap: 7px !important;
+ margin: 10px 0 14px 0 !important;
 }
 .filter-btn {
-  transition: transform 0.14s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease !important;
+ transition: transform 0.14s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease !important;
 }
 .filter-btn:active {
-  transform: scale(0.94) !important;
+ transform: scale(0.94) !important;
 }
-/* Estado iluminado claro cuando seleccionas 1 o varios filtros a la vez */
 .filter-btn.active {
-  background: linear-gradient(135deg, #b45309 0%, #78350f 100%) !important;
-  border: 1.5px solid #fbbf24 !important;
-  color: #fffbeb !important;
-  -webkit-text-fill-color: #fffbeb !important;
-  box-shadow: 0 0 14px rgba(251, 191, 36, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.3) !important;
+ background: linear-gradient(135deg, #b45309 0%, #78350f 100%) !important;
+ border: 1.5px solid #fbbf24 !important;
+ color: #fffbeb !important;
+ -webkit-text-fill-color: #fffbeb !important;
+ box-shadow: 0 0 14px rgba(251, 191, 36, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.3) !important;
 }
 .kop-empty-combo-msg {
-  background: rgba(24, 19, 12, 0.85);
-  border: 1px dashed rgba(252, 211, 77, 0.4);
-  border-radius: 14px;
-  padding: 18px 14px;
-  text-align: center;
-  color: #fde68a;
-  font-size: 0.83rem;
-  margin: 10px 0;
-  display: none;
+ background: rgba(24, 19, 12, 0.85);
+ border: 1px dashed rgba(252, 211, 77, 0.4);
+ border-radius: 14px;
+ padding: 18px 14px;
+ text-align: center;
+ color: #fde68a;
+ font-size: 0.83rem;
+ margin: 10px 0;
+ display: none;
 }
 </style>
 <script>
 window.applySectionFilters = function(scopeId) {
-  const container = typeof scopeId === 'string' ? document.getElementById(scopeId) : (scopeId || document);
-  if (!container) return;
+ const container = typeof scopeId === 'string' ? document.getElementById(scopeId) : (scopeId || document);
+ if (!container) return;
 
-  const filterTypes = ['instant_rd', '1080', 'multi', 'latino', '10bit', 'bluray'];
-  const activeTypes = filterTypes.filter(t => {
-    const b = container.querySelector('.filter-btn-' + t);
-    return b && b.classList.contains('active');
-  });
+ const filterTypes = ['instant_rd', '1080', 'multi', 'latino', '10bit', 'bluray'];
+ const activeTypes = filterTypes.filter(t => {
+  const b = container.querySelector('.filter-btn-' + t);
+  return b && b.classList.contains('active');
+ });
 
-  const cards = container.querySelectorAll('.torrent-card');
-  let visibleCount = 0;
+ const cards = container.querySelectorAll('.torrent-card');
+ let visibleCount = 0;
 
-  cards.forEach(c => {
-    if (activeTypes.length === 0) {
-      c.style.display = 'block';
-      visibleCount++;
-      return;
-    }
-
-    const titleEl = c.querySelector('.torrent-title');
-    const rawText = ((titleEl ? titleEl.textContent : '') + ' ' + (c.textContent || '')).toLowerCase();
-
-    const matchesAll = activeTypes.every(type => {
-      if (type === 'instant_rd') return c.dataset.instant === 'true';
-      if (type === '1080') return c.dataset.quality === '1080p' || /\b1080p?\b/i.test(rawText);
-      if (type === 'multi') return c.dataset.multi === 'true' || /\b(multi|dual)\b/i.test(rawText);
-      if (type === 'latino') return c.dataset.latino === 'true' || /\b(latino|lat)\b/i.test(rawText);
-      if (type === '10bit') return /(10[\s._-]*bits?|hi10p?|yuv420p10)/i.test(rawText);
-      if (type === 'bluray') return /\b(blu[\s._-]*ray|bd[\s._-]*(rip|remux|r|25|50)|br[\s._-]*rip|bdr|bdremux)\b/i.test(rawText);
-      return true;
-    });
-
-    if (matchesAll) {
-      c.style.display = 'block';
-      visibleCount++;
-    } else {
-      c.style.display = 'none';
-    }
-  });
-
-  let emptyMsg = container.querySelector('.kop-empty-combo-msg');
-  if (cards.length > 0 && visibleCount === 0 && activeTypes.length > 0) {
-    if (!emptyMsg) {
-      emptyMsg = document.createElement('div');
-      emptyMsg.className = 'kop-empty-combo-msg';
-      emptyMsg.innerHTML = '⚠️ Ningún torrent cumple todos los filtros seleccionados a la vez.<br><small style="color:#d6d3d1;">Toca alguno de los botones encendidos para desactivarlo.</small>';
-      const firstCard = cards[0];
-      firstCard.parentNode.insertBefore(emptyMsg, firstCard);
-    }
-    emptyMsg.style.display = 'block';
-  } else if (emptyMsg) {
-    emptyMsg.style.display = 'none';
+ cards.forEach(c => {
+  if (activeTypes.length === 0) {
+   c.style.display = 'block';
+   visibleCount++;
+   return;
   }
+
+  const titleEl = c.querySelector('.torrent-title');
+  const badgesTxt = Array.from(c.querySelectorAll('.badge')).map(b => b.textContent).join(' ');
+  const rawText = ((titleEl ? titleEl.textContent : '') + ' ' + badgesTxt).toLowerCase();
+
+  const matchesAll = activeTypes.every(type => {
+   if (type === 'instant_rd') return c.dataset.instant === 'true';
+   if (type === '1080') return c.dataset.quality === '1080p' || /1080/i.test(rawText);
+   if (type === 'multi') return c.dataset.multi === 'true' || /multi|dual/i.test(rawText);
+   if (type === 'latino') return c.dataset.latino === 'true' || /(^|[^a-z])(latino|latam|lat)($|[^a-z])/i.test(rawText);
+   if (type === '10bit') return /10[ ._-]*bits?|hi10p?|yuv420p10/i.test(rawText);
+   if (type === 'bluray') return /blu[ ._-]*ray|bd[ ._-]*(rip|remux|25|50)|br[ ._-]*rip|bdremux/i.test(rawText);
+   return true;
+  });
+
+  if (matchesAll) {
+   c.style.display = 'block';
+   visibleCount++;
+  } else {
+   c.style.display = 'none';
+  }
+ });
+
+ let emptyMsg = container.querySelector('.kop-empty-combo-msg');
+ if (cards.length > 0 && visibleCount === 0 && activeTypes.length > 0) {
+  if (!emptyMsg) {
+   emptyMsg = document.createElement('div');
+   emptyMsg.className = 'kop-empty-combo-msg';
+   emptyMsg.innerHTML = '⚠️ Ningún torrent cumple todos los filtros seleccionados a la vez.<br><small style="color:#d6d3d1;">Toca alguno de los botones encendidos para desactivarlo.</small>';
+   const firstCard = cards[0];
+   firstCard.parentNode.insertBefore(emptyMsg, firstCard);
+  }
+  emptyMsg.style.display = 'block';
+ } else if (emptyMsg) {
+  emptyMsg.style.display = 'none';
+ }
 };
 
 window.toggleFilter = function(type, scopeId) {
-  const container = scopeId ? document.getElementById(scopeId) : document;
-  if (!container) return;
-  const btn = container.querySelector('.filter-btn-' + type);
-  if (!btn) return;
-
-  // Alternar SOLO el botón tocado permitiendo combinar varios a la vez
-  btn.classList.toggle('active');
-  window.applySectionFilters(container);
+ const container = scopeId ? document.getElementById(scopeId) : document;
+ if (!container) return;
+ const btn = container.querySelector('.filter-btn-' + type);
+ if (!btn) return;
+ btn.classList.toggle('active');
+ window.applySectionFilters(container);
 };
 </script>
 <!-- === KOP MULTI FILTER 10BIT & BLURAY END === -->
@@ -8081,100 +8039,6 @@ window.toggleFilter = function(type, scopeId) {
 }
 </style>
 <!-- === KOP STREMIO AUDIO & VIDEO ENGINE END === -->
-<!-- === KOP DIRECT AUDIO OVERRIDE START === -->
-<script>
-(function(){
- var auxTrackLoaded = -1;
- var auxLoadTime = 0;
-
- function startOrResumeAux(v, forceNew) {
-  if (!kopDirectAuxAudio) {
-   kopDirectAuxAudio = new Audio();
-  }
-  kopDirectAuxAudio.muted = false;
-  kopDirectAuxAudio.volume = 1.0;
-
-  var now = Date.now();
-  var vTime = v.currentTime || 0;
-  var aTime = kopDirectAudioBase + (kopDirectAuxAudio.currentTime || 0);
-  var drift = Math.abs(vTime - aTime);
-
-  // Si se pidió cambio de pista/seek o si hay desfase mayor a 2.2s, recargar /tv_audio en el segundo exacto
-  if (forceNew || auxTrackLoaded !== kopTvAudio || !kopDirectAuxAudio.src || (drift > 2.2 && (now - auxLoadTime > 3200))) {
-   auxTrackLoaded = kopTvAudio;
-   auxLoadTime = now;
-   kopDirectAudioBase = vTime;
-   kopDirectAuxAudio.src = '/tv_audio?u=' + encodeURIComponent(kopTvRawUrl) + '&a=' + kopTvAudio + '&ss=' + vTime.toFixed(2) + '&t=' + now;
-   kopDirectAuxAudio.onplaying = function() {
-    v.muted = true;
-    kopDirectAudioBase = (v.currentTime || 0) - (kopDirectAuxAudio.currentTime || 0);
-   };
-   kopDirectAuxAudio.load();
-   var p = kopDirectAuxAudio.play();
-   if (p && p.catch) p.catch(function(){});
-   return;
-  }
-
-  // Si el evento seeking/waiting del video había pausado el audio auxiliar, reanudarlo inmediatamente
-  if (kopDirectAuxAudio.paused && (now - auxLoadTime > 1200)) {
-   v.muted = true;
-   var p2 = kopDirectAuxAudio.play();
-   if (p2 && p2.catch) p2.catch(function(){});
-  }
- }
-
- window.kopSyncAuxAudio = function(forceReload) {
-  var v = document.getElementById('kop-tv-video');
-  if (!v || kopTvRemux) {
-   auxTrackLoaded = -1;
-   kopStopAuxAudio();
-   if (v) v.muted = false;
-   return;
-  }
-  if (!v.paused && !v.seeking) {
-   startOrResumeAux(v, !!forceReload);
-  }
- };
-
- // Vigilante automático cada 450ms exclusivo para el modo Directo (evita que quede en mute tras hacer seek)
- setInterval(function(){
-  var modal = document.getElementById('kop-tv-modal');
-  var v = document.getElementById('kop-tv-video');
-  if (!modal || modal.style.display === 'none' || !v) return;
-  if (kopTvRemux) {
-   if (kopDirectAuxAudio && kopDirectAuxAudio.src) {
-    auxTrackLoaded = -1;
-    kopStopAuxAudio();
-   }
-   v.muted = false;
-   return;
-  }
-  // Estamos en modo Directo (!kopTvRemux)
-  if (v.paused || v.seeking || v.readyState < 2) {
-   if (kopDirectAuxAudio && !kopDirectAuxAudio.paused) {
-    try { kopDirectAuxAudio.pause(); } catch(e){}
-   }
-   return;
-  }
-  startOrResumeAux(v, false);
- }, 450);
-
- // Desbloquear permiso de audio móvil al tocar los botones de Modo o Pista
- document.addEventListener('click', function(e){
-  var b = e.target.closest('#kop-tv-mode-btn, #kop-tv-aud-btn, #kop-tv-play-btn');
-  if (b) {
-   if (!kopDirectAuxAudio) kopDirectAuxAudio = new Audio();
-   if (!kopTvRemux && b.id === 'kop-tv-aud-btn') {
-    setTimeout(function(){
-     var v = document.getElementById('kop-tv-video');
-     if (v && !kopTvRemux) startOrResumeAux(v, true);
-    }, 100);
-   }
-  }
- }, true);
-})();
-</script>
-<!-- === KOP DIRECT AUDIO OVERRIDE END === -->
 </body></html>"""
 
 DIRECT_CARD_TEMPLATE = """
@@ -10910,13 +10774,13 @@ def home():
         direct_map = {'latadd': fut_latadd, 'latam': fut_latam, 'tio': fut_tio, 'yts': fut_yts, 'tpb': fut_tpb, 'cine': fut_cine}
         all_futures = [fut_dmm, fut_subs, fut_nyaa] + list(direct_map.values())
 
-        done, not_done = concurrent.futures.wait(all_futures, timeout=2.5)
+        done, not_done = concurrent.futures.wait(all_futures, timeout=4.2)
 
         try:
             if fut_dmm in done:
                 dmm_results = fut_dmm.result() or []
             else:
-                dmm_results = fut_dmm.result(timeout=0.2) or []
+                dmm_results = fut_dmm.result(timeout=2.0) or []
         except Exception as e:
             print(f"[DMM Error] {e}")
             dmm_results = []
@@ -11690,12 +11554,12 @@ def tv_audio():
     else:
         cmd += ["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "4"]
     cmd += ["-analyzeduration", "1000000", "-probesize", "1500000", "-fflags", "+genpts+discardcorrupt+nobuffer"]
-    if ss > 0: cmd += ["-noaccurate_seek", "-ss", f"{ss:.3f}"]
-    cmd += ["-i", u, "-vn", "-map", f"0:a:{a_idx}?", "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k", "-af", "volume=1.6", "-f", "mp4", "-movflags", "frag_keyframe+empty_moov+default_base_moof", "pipe:1"]
+    if ss > 0: cmd += ["-ss", f"{ss:.3f}"]
+    cmd += ["-i", u, "-vn", "-map", f"0:a:{a_idx}?", "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k", "-af", "volume=1.6", "-f", "adts", "pipe:1"]
     try:
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=65536)
         TV_AUD_PROC[0] = proc
-        first_chunk = proc.stdout.read(4096)
+        first_chunk = proc.stdout.read(8192)
     except Exception as ex:
         return "Err: " + str(ex), 500
     def gen():
@@ -11708,7 +11572,7 @@ def tv_audio():
         finally:
             try: proc.kill(); proc.wait(timeout=1)
             except Exception: pass
-    return Response(gen(), mimetype="audio/mp4", headers={"Cache-Control": "no-store", "Accept-Ranges": "none"}, direct_passthrough=True)
+    return Response(gen(), mimetype="audio/aac", headers={"Cache-Control": "no-store"}, direct_passthrough=True)
 
 @app.route("/tv_remux")
 def tv_remux():
@@ -11737,10 +11601,10 @@ def tv_remux():
         base += ["-seekable", "0"]
     else:
         base += ["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "4"]
-    base += ["-analyzeduration", "500000", "-probesize", "800000", "-fflags", ("+genpts+discardcorrupt+nobuffer" if ss > 0 else "+discardcorrupt+nobuffer")]
+    base += ["-analyzeduration", "1200000", "-probesize", "1500000", "-fflags", "+genpts+discardcorrupt+nobuffer"]
     if ss > 0: base += ["-noaccurate_seek", "-ss", f"{ss:.2f}"]
     base += ["-i", u]
-    va = ["-map", "0:V:0", "-map", f"0:a:{a_idx}?", "-c:v", "copy", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv", "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k", "-af", "volume=1.6", "-avoid_negative_ts", "make_zero", "-max_muxing_queue_size", "4096", "-flush_packets", "1", "-flags", "low_delay", "-threads", "2", "-f", "matroska", "-flush_packets", "1", "pipe:1"]
+    va = ["-map", "0:V:0", "-map", f"0:a:{a_idx}?", "-c:v", "copy", "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k", "-af", "volume=1.6,aresample=async=1", "-avoid_negative_ts", "make_zero", "-max_muxing_queue_size", "4096", "-f", "matroska", "-flush_packets", "1", "pipe:1"]
 
     proc = None
     if s_idx >= 0:
@@ -11754,10 +11618,9 @@ def tv_remux():
 
     TV_FF_PROC[0] = proc
     threading.Thread(target=_parse_ffmpeg_stderr, args=(proc, u, s_idx), daemon=True).start()
-    first_chunk = proc.stdout.read(4096)
+    first_chunk = proc.stdout.read(8192)
     out_mime = "video/x-matroska"
 
-    # Si MP4 falla (por ejemplo video HEVC sin hvc1 o XviD), reintentar con contenedor Matroska universal
     if not first_chunk:
         try: proc.kill(); proc.wait(timeout=1)
         except Exception: pass
@@ -11766,7 +11629,7 @@ def tv_remux():
         proc = subprocess.Popen(base + va_mkv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=65536)
         TV_FF_PROC[0] = proc
         threading.Thread(target=_parse_ffmpeg_stderr, args=(proc, u, -1), daemon=True).start()
-        first_chunk = proc.stdout.read(4096)
+        first_chunk = proc.stdout.read(8192)
         out_mime = "video/x-matroska"
 
     def gen():
