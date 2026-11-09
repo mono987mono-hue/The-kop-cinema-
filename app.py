@@ -9,8 +9,31 @@ from urllib3.util.retry import Retry
 import urllib3
 import subprocess
 import socket
+_orig_getaddrinfo = socket.getaddrinfo
+_DOH_CACHE = {}
+def _kop_doh_getaddrinfo(host, port, family=0, type=0, proto=0, flags=0):
+    try:
+        return _orig_getaddrinfo(host, port, family, type, proto, flags)
+    except socket.gaierror:
+        if host not in _DOH_CACHE and not str(host).replace('.','').isdigit():
+            for doh_u in (f"https://1.1.1.1/dns-query?name={host}&type=A", f"https://8.8.8.8/resolve?name={host}&type=A"):
+                try:
+                    r = requests.get(doh_u, headers={"Accept": "application/dns-json"}, timeout=2.5)
+                    ips = [a["data"] for a in (r.json().get("Answer") or []) if a.get("type") == 1 and a.get("data")]
+                    if ips:
+                        _DOH_CACHE[host] = ips[0]
+                        break
+                except Exception:
+                    pass
+        ip = _DOH_CACHE.get(host)
+        if ip:
+            return _orig_getaddrinfo(ip, port, family, type, proto, flags)
+        raise
+socket.getaddrinfo = _kop_doh_getaddrinfo
 urllib3.disable_warnings(urllib3.exceptions.InsecureRequestWarning)
 
+import logging
+logging.getLogger('werkzeug').setLevel(logging.ERROR)
 app = Flask(__name__)
 
 # Reutilización global de conexiones HTTP (Connection Pooling TCP/SSL)
@@ -26,7 +49,7 @@ try:
 except Exception:
     pass
 
-GLOBAL_EXECUTOR = concurrent.futures.ThreadPoolExecutor(max_workers=10)
+GLOBAL_EXECUTOR = concurrent.futures.ThreadPoolExecutor(max_workers=32)
 DMCA_EXECUTOR = concurrent.futures.ThreadPoolExecutor(max_workers=2)
 
 @app.after_request
@@ -1639,7 +1662,7 @@ def _is_excluded_4k_3d(title="", quality=""):
 def filter_clean_results(items, max_to_check=15):
     if not items:
         return items
-    items = [it for it in items if not _is_excluded_4k_3d(it.get('title', ''), it.get('quality', ''))]
+    items = [it for it in items if ('LAT-ADD' in str(it.get('source','')) or 'Latam' in str(it.get('source','')) or not _is_excluded_4k_3d(it.get('title', ''), it.get('quality', '')))]
     if not REAL_DEBRID_API_KEY:
         return items
 
@@ -1951,25 +1974,24 @@ def _check_rd_instant_cache(hashes_list):
             pass
     return valid_hashes
 
-def search_debrid_media_manager(imdb_id, title_orig="", media_type='movie', season=None, episode=None):
+def search_debrid_media_manager(imdb_id, title_orig="", media_type='movie', season=None, episode=None, tmdb_id=""):
     results = []
-    if not imdb_id:
+    if not imdb_id and not tmdb_id:
         return results
 
     s_n = int(season) if season else 1
     e_n = int(episode) if episode else 1
     st_type = "series" if media_type == "tv" else "movie"
-    q_id = f"{imdb_id}:{s_n}:{e_n}" if media_type == "tv" else imdb_id
+    q_id = f"{imdb_id}:{s_n}:{e_n}" if (imdb_id and media_type == "tv") else imdb_id
 
-    # Lanzar EN PARALELO: 1) LAT-ADD (Latino Debrid), 2) Addon Latam, y 3) Torrentio RD
-    fut_la = GLOBAL_EXECUTOR.submit(search_lat_add, imdb_id, title_orig, media_type, season, episode)
-    fut_al = GLOBAL_EXECUTOR.submit(search_addon_latam, imdb_id, title_orig, media_type, season, episode)
+    fut_la = GLOBAL_EXECUTOR.submit(search_lat_add, imdb_id, title_orig, media_type, season, episode, tmdb_id)
+    fut_al = GLOBAL_EXECUTOR.submit(search_addon_latam, imdb_id, title_orig, media_type, season, episode, tmdb_id)
 
     tio_items = []
-    if REAL_DEBRID_API_KEY:
+    if REAL_DEBRID_API_KEY and q_id:
         t_url = f"https://torrentio.strem.fun/realdebrid={REAL_DEBRID_API_KEY}/stream/{st_type}/{q_id}.json"
         try:
-            r = SESSION.get(t_url, headers=HEADERS, timeout=5.5)
+            r = SESSION.get(t_url, headers=HEADERS, timeout=4.5)
             if r.status_code == 200:
                 for st in (r.json().get("streams") or []):
                     raw_title = st.get("title") or ""
@@ -2019,23 +2041,17 @@ def search_debrid_media_manager(imdb_id, title_orig="", media_type='movie', seas
         except Exception as e:
             print(f"[Torrentio RD Error] {e}")
 
-    # Recoger LAT-ADD (Latino Debrid) y Addon Latam y ponerlos de PRIMEROS
-    try:
-        for li in (fut_la.result(timeout=4.5) or []):
-            c_li = dict(li)
-            c_li["priority"] = 0
-            results.append(c_li)
-    except Exception:
-        pass
-
-    try:
-        for al in (fut_al.result(timeout=4.5) or []):
-            c_al = dict(al)
-            c_al["instant_rd"] = True
-            c_al["priority"] = 0
-            results.append(c_al)
-    except Exception:
-        pass
+    concurrent.futures.wait([fut_la, fut_al], timeout=7.5)
+    for fut in (fut_la, fut_al):
+        if fut.done():
+            try:
+                for item in (fut.result() or []):
+                    c_it = dict(item)
+                    c_it["instant_rd"] = True
+                    c_it["priority"] = 0
+                    results.append(c_it)
+            except Exception:
+                pass
 
     tio_items.sort(key=lambda x: (
         x.get("priority", 4),
@@ -2090,7 +2106,28 @@ def get_active_dontorrent():
 
 
 
-LAT_ADD_BASE = "https://lat-add.lzid.me/7HXUx2Nb0XQQpj0REIGDO31qHYQzBD1A"
+LAT_ADD_BASE = "https://panal.lat-add.com/7HXUx2Nb0XQQpj0REIGDO31qHYQzBD1A"
+ADDON_LATAM_BASE = "https://addonlatam.duckdns.org/2pVCG0WYMwYP0mPbhtB_zHia"
+KOP_ADDONS_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kop_addons.json")
+
+def _load_custom_addons():
+    global LAT_ADD_BASE, ADDON_LATAM_BASE
+    try:
+        if os.path.exists(KOP_ADDONS_FILE):
+            d = json.load(open(KOP_ADDONS_FILE, "r", encoding="utf-8"))
+            if d.get("lat_add"): LAT_ADD_BASE = d["lat_add"].rstrip("/")
+            if d.get("addon_latam"): ADDON_LATAM_BASE = d["addon_latam"].rstrip("/")
+    except Exception:
+        pass
+_load_custom_addons()
+LATAM_ADDONS_CACHE = {}
+STREMIO_HDRS = {
+    'User-Agent': 'Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 Chrome/126.0.0.0 Mobile Safari/537.36',
+    'Origin': 'https://web.stremio.com',
+    'Referer': 'https://web.stremio.com/',
+    'Accept': 'application/json, text/plain, */*',
+    'Accept-Language': 'es-MX,es;q=0.9,en;q=0.8'
+}
 
 def _parse_size_mb(text):
     m = re.search(r"([\d\.]+)\s*(GB|GiB|MB|MiB)", str(text or ""), re.I)
@@ -2101,122 +2138,151 @@ def _parse_size_mb(text):
     return val * 1024.0 if ("G" in unit) else val
 
 def search_lat_add(imdb_id, title_display="", media_type="movie", season=None, episode=None, tmdb_id=""):
+    s_n, e_n = (int(season) if season else 1), (int(episode) if episode else 1)
+    ck = f"latadd|{imdb_id}|{tmdb_id}|{media_type}|{s_n}|{e_n}"
+    now = time.time()
+    if ck in LATAM_ADDONS_CACHE and (now - LATAM_ADDONS_CACHE[ck][0] < 180):
+        return [dict(x) for x in LATAM_ADDONS_CACHE[ck][1]]
+
     results = []
     endpoint_type = "series" if media_type == "tv" else "movie"
-    s_n, e_n = (season or 1), (episode or 1)
-    ep_tag = f" S{int(s_n):02d}E{int(e_n):02d}" if media_type == "tv" else ""
+    ep_tag = f" S{s_n:02d}E{e_n:02d}" if media_type == "tv" else ""
 
     id_candidates = []
     if imdb_id:
-        id_candidates.append(f"{imdb_id}:{s_n}:{e_n}" if media_type == "tv" else imdb_id)
+        id_candidates.append(f"{imdb_id}:{s_n}:{e_n}" if media_type == "tv" else str(imdb_id))
     if tmdb_id:
         id_candidates.append(f"tmdb:{tmdb_id}:{s_n}:{e_n}" if media_type == "tv" else f"tmdb:{tmdb_id}")
 
     for q_id in id_candidates:
-        url = f"{LAT_ADD_BASE}/stream/{endpoint_type}/{urllib.parse.quote(str(q_id))}.json"
+        safe_id = urllib.parse.quote(str(q_id), safe=":")
+        _lat_tok = LAT_ADD_BASE.rstrip("/").split("/")[-1]
+        for base_u in (
+            f"{LAT_ADD_BASE}/stream/{endpoint_type}/{safe_id}.json",
+            f"https://panal.lat-add.com/{_lat_tok}/stream/{endpoint_type}/{safe_id}.json",
+            f"https://lat-add.lzid.me/{_lat_tok}/stream/{endpoint_type}/{safe_id}.json",
+            f"https://panal.lat-add.com/1mgpZVfBxAtZkeGzXkVBcVMkawBkRXCS/stream/{endpoint_type}/{safe_id}.json"
+        ):
+            try:
+                resp = SESSION.get(base_u, headers=STREMIO_HDRS, timeout=6.5)
+                if resp.status_code != 200:
+                    resp = scraper.get(base_u, headers=STREMIO_HDRS, timeout=6.5)
+                if resp.status_code == 200:
+                    streams = resp.json().get("streams") or []
+                    for st in streams:
+                        bh = st.get("behaviorHints") or {}
+                        s_url = (st.get("url") or st.get("externalUrl") or "").strip()
+                        ih = (st.get("infoHash") or "").strip().lower()
+                        name_raw = (st.get("name") or "").replace("\n", " ").strip()
+                        desc_raw = (st.get("title") or st.get("description") or bh.get("filename") or "").replace("\n", " | ").strip()
+                        blob = f"{name_raw} {desc_raw}".lower()
+
+                        quality = "1080p" if "1080" in blob else ("720p" if "720" in blob else "1080p")
+                        if s_url and s_url.startswith(("http://", "https://")):
+                            target = s_url
+                        elif ih:
+                            target = f"magnet:?xt=urn:btih:{ih}&dn={urllib.parse.quote(title_display + ep_tag)}{TRACKERS}"
+                        else:
+                            continue
+
+                        m_sz = re.search(r"([\d\.]+\s*(?:GB|MB|GiB|MiB))", f"{name_raw} {desc_raw}", re.I)
+                        sz_str = m_sz.group(1) if m_sz else (f"{bh.get('videoSize',0)/(1024**3):.2f} GB" if bh.get("videoSize") else "BluRay / Directo")
+                        sz_mb = _parse_size_mb(sz_str)
+                        card_title = f"[Latino Debrid] {desc_raw}" if desc_raw else f"[Latino Debrid] {title_display}{ep_tag} [{quality}]"
+
+                        results.append({
+                            'title': card_title,
+                            'detail_url': target,
+                            'hash': ih,
+                            'size': sz_str,
+                            'size_mb': sz_mb,
+                            'seeds': 'En Caché [LAT-ADD]',
+                            'source': 'LAT-ADD 1080p',
+                            'quality': quality,
+                            'audio': '🇲🇽 Latino (Original)',
+                            'is_multi': ('multi' in blob or 'dual' in blob),
+                            'is_latino': True,
+                            'instant_rd': True,
+                            'is_direct_http': bool(s_url and s_url.startswith(("http://", "https://"))),
+                            'priority': 0
+                        })
+                    if results:
+                        break
+            except Exception as e:
+                print(f"[Lat-Add Error] {e}")
+        if results:
+            break
+
+    results.sort(key=lambda x: -x.get('size_mb', 0))
+    if results:
+        LATAM_ADDONS_CACHE[ck] = (now, results)
+    return [dict(x) for x in results]
+
+def search_addon_latam(imdb_id, title_display="", media_type="movie", season=None, episode=None, tmdb_id=""):
+    s_n, e_n = (int(season) if season else 1), (int(episode) if episode else 1)
+    ck = f"addonlatam|{imdb_id}|{tmdb_id}|{media_type}|{s_n}|{e_n}"
+    now = time.time()
+    if ck in LATAM_ADDONS_CACHE and (now - LATAM_ADDONS_CACHE[ck][0] < 180):
+        return [dict(x) for x in LATAM_ADDONS_CACHE[ck][1]]
+
+    results = []
+    endpoint_type = "series" if media_type == "tv" else "movie"
+    ep_tag = f" S{s_n:02d}E{e_n:02d}" if media_type == "tv" else ""
+
+    id_candidates = []
+    if imdb_id:
+        id_candidates.append(f"{imdb_id}:{s_n}:{e_n}" if media_type == "tv" else str(imdb_id))
+    if tmdb_id:
+        id_candidates.append(f"tmdb:{tmdb_id}:{s_n}:{e_n}" if media_type == "tv" else f"tmdb:{tmdb_id}")
+
+    for query_id in id_candidates:
+        url = f"{ADDON_LATAM_BASE}/stream/{endpoint_type}/{urllib.parse.quote(str(query_id), safe=':')}.json"
         try:
-            resp = SESSION.get(url, headers=HEADERS, timeout=7.5)
+            resp = SESSION.get(url, headers=STREMIO_HDRS, timeout=7.5, verify=False)
             if resp.status_code != 200:
-                resp = scraper.get(url, headers=HEADERS, timeout=7.5)
+                resp = scraper.get(url, headers=STREMIO_HDRS, timeout=7.5)
             if resp.status_code == 200:
-                streams = resp.json().get("streams") or []
-                for st in streams:
+                for st in (resp.json().get("streams") or []):
+                    bh = st.get("behaviorHints") or {}
                     s_url = (st.get("url") or st.get("externalUrl") or "").strip()
                     ih = (st.get("infoHash") or "").strip().lower()
-                    name_raw = (st.get("name") or "").replace("\n", " ").strip()
-                    desc_raw = (st.get("title") or st.get("description") or "").replace("\n", " | ").strip()
-                    blob = f"{name_raw} {desc_raw}".lower()
-
-                    quality = "4K" if ("2160" in blob or "4k" in blob) else ("1080p" if "1080" in blob else ("720p" if "720" in blob else "1080p"))
-                    if _is_excluded_4k_3d(f"{name_raw} {desc_raw}", quality):
-                        continue
-
-                    # Priorizar SIEMPRE la URL directa de LAT-ADD (igual que hace Stremio)
+                    name_s = (st.get("name") or "").replace("\n", " ").strip()
+                    desc_lines = [ln.strip() for ln in (st.get("title") or st.get("description") or bh.get("filename") or "").split("\n") if ln.strip()]
+                    desc_s = " | ".join(desc_lines)
+                    blob = f"{name_s} {desc_s}".lower()
+                    quality = "1080p" if "1080" in blob else ("720p" if "720" in blob else "1080p")
                     if s_url and s_url.startswith(("http://", "https://")):
                         target = s_url
                     elif ih:
                         target = f"magnet:?xt=urn:btih:{ih}&dn={urllib.parse.quote(title_display + ep_tag)}{TRACKERS}"
                     else:
                         continue
-
-                    m_sz = re.search(r"([\d\.]+\s*(?:GB|MB|GiB|MiB))", f"{name_raw} {desc_raw}", re.I)
-                    sz_str = m_sz.group(1) if m_sz else "BluRay / Directo"
-                    sz_mb = _parse_size_mb(sz_str)
-
-                    card_title = desc_raw if desc_raw else f"{title_display}{ep_tag} [{quality}]"
-
+                    m_sz = re.search(r"([\d\.]+\s*(?:GB|MB|GiB|MiB))", blob, re.I)
+                    sz_str = m_sz.group(1).upper() if m_sz else "Stream Directo"
+                    card_title = f"[Addon Latam] {desc_s}" if desc_s else f"[Addon Latam] {title_display}{ep_tag} ({quality})"
                     results.append({
                         'title': card_title,
                         'detail_url': target,
                         'hash': ih,
                         'size': sz_str,
-                        'size_mb': sz_mb,
-                        'seeds': 'En Caché [LAT-ADD]',
-                        'source': 'LAT-ADD 1080p',
+                        'seeds': 'En Línea [Latam]',
+                        'source': 'Addon Latam',
                         'quality': quality,
-                        'audio': '🇲🇽 Latino (Original)',
-                        'is_multi': ('multi' in blob or 'dual' in blob),
+                        'audio': '🇲🇽 Latino',
+                        'is_multi': ('dual' in blob or 'multi' in blob),
                         'is_latino': True,
                         'instant_rd': True,
+                        'is_direct_http': bool(s_url and s_url.startswith(("http://", "https://"))),
                         'priority': 0
                     })
                 if results:
                     break
         except Exception as e:
-            print(f"[Lat-Add Error] {e}")
-    # Ordenar primero el de mayor peso/bitrate (ej: 8.5 GB BluRay primero)
-    results.sort(key=lambda x: -x.get('size_mb', 0))
-    return results
+            print(f"[Addon Latam Error] {e}")
 
-ADDON_LATAM_BASE = "https://addonlatam.duckdns.org/A0wrYOb7z4LiG5vrhQwcb-g4"
-
-def search_addon_latam(imdb_id, title_display="", media_type="movie", season=None, episode=None):
-    results = []
-    if not imdb_id: return results
-    endpoint_type = "series" if media_type == "tv" else "movie"
-    s_n, e_n = (season or 1), (episode or 1)
-    ep_tag = f" S{int(s_n):02d}E{int(e_n):02d}" if media_type == "tv" else ""
-    query_id = f"{imdb_id}:{s_n}:{e_n}" if media_type == "tv" else imdb_id
-    url = f"{ADDON_LATAM_BASE}/stream/{endpoint_type}/{query_id}.json"
-    try:
-        resp = SESSION.get(url, headers=HEADERS, timeout=6.0, verify=False)
-        if resp.status_code != 200:
-            resp = scraper.get(url, headers=HEADERS, timeout=6.0)
-        if resp.status_code == 200:
-            for st in (resp.json().get("streams") or []):
-                s_url = (st.get("url") or st.get("externalUrl") or "").strip()
-                ih = (st.get("infoHash") or "").strip().lower()
-                name_s = (st.get("name") or "").replace("\n", " ").strip()
-                desc_lines = [ln.strip() for ln in (st.get("title") or st.get("description") or "").split("\n") if ln.strip()]
-                desc_s = " | ".join(desc_lines)
-                blob = f"{name_s} {desc_s}".lower()
-                quality = "1080p" if "1080" in blob else ("720p" if "720" in blob else ("4K" if "2160" in blob or "4k" in blob else "HD"))
-                if s_url and s_url.startswith(("http://", "https://")):
-                    target = s_url
-                elif ih:
-                    target = f"magnet:?xt=urn:btih:{ih}&dn={urllib.parse.quote(title_display + ep_tag)}{TRACKERS}"
-                else:
-                    continue
-                m_sz = re.search(r"([\d\.]+\s*(?:GB|MB|GiB|MiB))", blob, re.I)
-                sz_str = m_sz.group(1).upper() if m_sz else "Stream Directo"
-                card_title = f"[Addon Latam] {desc_s}" if desc_s else f"[Addon Latam] {title_display}{ep_tag} ({quality})"
-                results.append({
-                    'title': card_title,
-                    'detail_url': target,
-                    'hash': ih,
-                    'size': sz_str,
-                    'seeds': 'En Línea [Latam]',
-                    'source': 'Addon Latam',
-                    'quality': quality,
-                    'audio': '🇲🇽 Latino',
-                    'is_multi': ('dual' in blob or 'multi' in blob),
-                    'is_latino': True,
-                    'instant_rd': True,
-                    'priority': 0
-                })
-    except Exception as e:
-        print(f"[Addon Latam Error] {e}")
-    return results
+    if results:
+        LATAM_ADDONS_CACHE[ck] = (now, results)
+    return [dict(x) for x in results]
 
 def search_cinecalidad(query):
     results = []
@@ -2577,7 +2643,7 @@ def search_yts(query, imdb_id=""):
                 if results:
                     break
         except Exception as e:
-            print(f"[YTS JSON API Error] {e}")
+            pass
     return results
 
 def search_torrentio(imdb_id, media_type="movie", season=None, episode=None):
@@ -5823,6 +5889,15 @@ function openPortalMagnetBar(e) {
   if (e && e.preventDefault) { e.preventDefault(); e.stopPropagation(); }
   const inp = document.getElementById('portal-magnet-inp');
   const val = (inp ? inp.value : '').trim();
+  if (/manifest\.json|^stremio:\/\/|addonlatam|lat-add|lzid\.me/i.test(val)) {
+    fetch('/api/kop/save_addon', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({url:val})})
+      .then(r=>r.json()).then(d=>{
+        const t = document.getElementById('toast');
+        if (t) { t.innerText = d.ok ? ('✅ ' + d.name + ' actualizado. Recargando...') : ('⚠️ ' + d.msg); t.style.display = 'block'; }
+        if (d.ok) setTimeout(()=>location.reload(), 1200);
+      });
+    return false;
+  }
   if (!/^magnet:[?]/i.test(val)) {
     const t = document.getElementById('toast');
     if (t) {
@@ -5872,7 +5947,7 @@ function openPortalMagnetBar(e) {
         {{ r.title }}
       </div>
       <div style="margin-bottom:8px; display:flex; flex-wrap:wrap; gap:4px; align-items:center;">
-        <span class="badge" style="background:#9333ea; color:#fff; font-weight:bold;">Debrid Media Manager</span>
+        <span class="badge" style="background:{% if 'LAT-ADD' in (r.source or '') or 'Latam' in (r.source or '') %}#10b981; color:#000{% else %}#9333ea; color:#fff{% endif %}; font-weight:bold;">{{ r.source or 'Debrid Media Manager' }}</span>
         {% if r.instant_rd %}
         <span class="badge" style="background:rgba(245,158,11,0.2); color:#fbbf24; border:1px solid rgba(245,158,11,0.4); font-weight:bold;">⚡ Instant RD</span>
         {% endif %}
@@ -5883,12 +5958,18 @@ function openPortalMagnetBar(e) {
       </div>
 
       <div class="actions-row">
+        {% if r.detail_url.startswith('magnet:') %}
         <a class="btn-open" style="background:#f59e0b; color:#000;" href="/rd_download?hash={{ r.hash }}&magnet={{ r.detail_url | urlencode }}" target="_blank" title="Descargar o reproducir a alta velocidad vía Real-Debrid">
           ⚡ Alta Velocidad
         </a>
         <a class="btn-open" style="background:#2563eb; color:#fff;" href="{{ r.detail_url }}">
           🧲 Abrir magnet
         </a>
+        {% else %}
+        <a class="btn-open" style="background:#10b981; color:#000;" href="{{ r.detail_url }}" target="_blank">
+          ⚡ Stream Directo Latino
+        </a>
+        {% endif %}
 
         {% if subtitles %}
         <button class="btn-sub-toggle" style="background:#1d4ed8; color:#fff;" onclick="toggleSubs('dmm-{{ loop.index }}')">
@@ -6708,7 +6789,7 @@ function kopTvClose(fromPop) {
 function closeStreamModal() { document.getElementById('stream-modal').style.display = 'none'; }
 async function startStreamAndOpen(player) {
   const st = document.getElementById('stream-modal-status');
-  const isDirectVideo = /\.(mkv|mp4|avi|m3u8)($|\?)|\/rd_proxy\/|addonlatam|lzid\.me|lat-add|:5000\//i.test(streamMagnet);
+  const isDirectVideo = /\.(mkv|mp4|avi|m3u8)($|\?)|\/rd_proxy\/|addonlatam|lzid\.me|lat-add|real-debrid|debrid|pixeldrain|workers\.dev|cloudflare|:5000\//i.test(streamMagnet) || !(/dontorrent|grantorrent|mejortorrent|cinecalidad|mega-mkv/i.test(streamMagnet));
   if ((streamMagnet.startsWith('http://') || streamMagnet.startsWith('https://')) && !isDirectVideo) {
     st.textContent = 'Extrayendo enlace magnet del portal...';
     st.style.color = '#fbbf24';
@@ -6867,6 +6948,10 @@ window.initPlayBtns = () => {
         } catch(e){}
       }
     }
+    if (!m) {
+      const dlk = card.querySelector('a.btn-open[href^="http"]');
+      if (dlk) m = dlk.getAttribute('href');
+    }
     if (!m) return;
     const row = card.querySelector('.actions-row');
     if (!row || row.querySelector('.btn-play-stream')) return;
@@ -6877,7 +6962,7 @@ window.initPlayBtns = () => {
     b.className = 'btn-play-stream';
     b.textContent = 'Ver';
     b.style.cssText = 'background:linear-gradient(135deg,#e61a38,#b91c1c);color:#fff;padding:8px 12px;border-radius:7px;font-weight:bold;font-size:0.82rem;cursor:pointer;border:none;';
-    const isDMM = Array.from(card.querySelectorAll('.badge')).some(function(b){return b.textContent.indexOf('Debrid Media Manager') >= 0;});
+    const isDMM = m.startsWith('magnet:') && Array.from(card.querySelectorAll('.badge')).some(function(b){return /Debrid Media Manager|Torrentio RD|Instant RD/i.test(b.textContent);});
     let lp = null, lpt = false; b.addEventListener("touchstart", () => { lpt = false; lp = setTimeout(() => { lpt = true; openStreamMenu(m, t, isDMM, true); }, 420); }, {passive:true}); b.addEventListener("touchend", () => clearTimeout(lp)); b.oncontextmenu = e => { e.preventDefault(); openStreamMenu(m, t, isDMM, true); }; b.onclick = e => { e.preventDefault(); e.stopPropagation(); if (lpt) { lpt = false; return; } openStreamMenu(m, t, isDMM); };
     row.insertBefore(b, row.firstChild);
     if (!row.querySelector('.btn-copy-magnet')) {
@@ -10746,7 +10831,7 @@ def home():
         s_num0 = int(ep_match0.group(1)) if ep_match0 else None
         e_num0 = int(ep_match0.group(2)) if ep_match0 else None
 
-        fut_dmm = GLOBAL_EXECUTOR.submit(search_debrid_media_manager, imdb_id, target_en, media_type, s_num0, e_num0)
+        fut_dmm = GLOBAL_EXECUTOR.submit(search_debrid_media_manager, imdb_id, target_es, media_type, s_num0, e_num0, meta.get('tmdb_id', ''))
         if not is_picked:
             # Buscar en TODOS los motores exactamente por el nombre escrito (q) sin filtrar por un solo IMDb ID
             fut_subs = GLOBAL_EXECUTOR.submit(fetch_yts_subtitles, imdb_id, q, media_type, s_num0, e_num0)
@@ -10765,7 +10850,7 @@ def home():
         ep_match = re.search(r's(\d+)e(\d+)', q, re.I)
         s_num = int(ep_match.group(1)) if ep_match else None
         e_num = int(ep_match.group(2)) if ep_match else None
-        fut_latam = GLOBAL_EXECUTOR.submit(search_addon_latam, imdb_id, target_es, media_type, s_num, e_num)
+        fut_latam = GLOBAL_EXECUTOR.submit(search_addon_latam, imdb_id, target_es, media_type, s_num, e_num, meta.get('tmdb_id', ''))
         fut_cine = GLOBAL_EXECUTOR.submit(search_cinecalidad, target_es)
         fut_nyaa = GLOBAL_EXECUTOR.submit(search_nyaa, q, target_en, 'EXACT' if not is_picked else '')
 
@@ -10780,7 +10865,7 @@ def home():
             if fut_dmm in done:
                 dmm_results = fut_dmm.result() or []
             else:
-                dmm_results = fut_dmm.result(timeout=2.0) or []
+                dmm_results = fut_dmm.result(timeout=6.0) or []
         except Exception as e:
             print(f"[DMM Error] {e}")
             dmm_results = []
@@ -10984,6 +11069,32 @@ def rd_download():
         print(f"[RD Download Error] {e}")
 
     return redirect(target_magnet)
+
+
+@app.route("/api/kop/save_addon", methods=["POST"])
+def api_kop_save_addon():
+    global LAT_ADD_BASE, ADDON_LATAM_BASE
+    raw = (request.get_json(silent=True) or {}).get("url", "").strip()
+    raw = re.sub(r"^stremio://", "https://", raw, flags=re.I)
+    raw = re.sub(r"/manifest\.json.*$", "", raw, flags=re.I).rstrip("/")
+    if not raw.startswith("http"):
+        return jsonify({"ok": False, "msg": "Enlace inválido"})
+    d = {}
+    if os.path.exists(KOP_ADDONS_FILE):
+        try: d = json.load(open(KOP_ADDONS_FILE, "r", encoding="utf-8"))
+        except Exception: d = {}
+    if "lat-add" in raw or "lzid.me" in raw or "panal." in raw:
+        d["lat_add"] = raw
+        LAT_ADD_BASE = raw
+        name = "LAT-ADD (Latino Debrid)"
+    else:
+        d["addon_latam"] = raw
+        ADDON_LATAM_BASE = raw
+        name = "Addon Latam"
+    json.dump(d, open(KOP_ADDONS_FILE, "w", encoding="utf-8"), indent=2)
+    LATAM_ADDONS_CACHE.clear()
+    SEARCH_CACHE.clear()
+    return jsonify({"ok": True, "name": name, "base": raw})
 
 @app.route('/api/extract_magnet')
 def api_extract_magnet():
