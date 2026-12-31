@@ -1134,8 +1134,9 @@ button[onclick*="pasteAndOpenPortalMagnet"]:active {
 #kop-tv-modal:not(.kop-mini-mode) {
   position: fixed !important;
   inset: 0 !important;
-  width: 100vw !important;
-  height: 100vh !important;
+  width: 100% !important;
+  height: 100% !important;
+  height: 100dvh !important;
   background: #000 !important;
   overflow: hidden !important;
   display: none;
@@ -1162,9 +1163,9 @@ button[onclick*="pasteAndOpenPortalMagnet"]:active {
   left: 0 !important;
   right: 0 !important;
   z-index: 30 !important;
-  background: linear-gradient(180deg, rgba(10, 8, 5, 0.92) 0%, rgba(10, 8, 5, 0.55) 75%, transparent 100%) !important;
+  background: linear-gradient(180deg, rgba(6, 5, 4, 0.90) 0%, rgba(6, 5, 4, 0.45) 70%, transparent 100%) !important;
   border-bottom: none !important;
-  padding: 12px 16px 20px 16px !important;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 20px 14px !important;
   transition: opacity 0.25s ease, transform 0.25s ease !important;
 }
 #kop-tv-modal:not(.kop-mini-mode) .wp-controls {
@@ -1173,16 +1174,16 @@ button[onclick*="pasteAndOpenPortalMagnet"]:active {
   left: 0 !important;
   right: 0 !important;
   z-index: 30 !important;
-  background: linear-gradient(0deg, rgba(10, 8, 5, 0.95) 0%, rgba(10, 8, 5, 0.78) 75%, transparent 100%) !important;
+  background: linear-gradient(0deg, rgba(6, 5, 4, 0.96) 0%, rgba(6, 5, 4, 0.80) 72%, transparent 100%) !important;
   border-top: none !important;
-  padding: 18px 14px 14px 14px !important;
+  padding: 22px 14px calc(12px + env(safe-area-inset-bottom, 0px)) 14px !important;
   transition: opacity 0.25s ease, transform 0.25s ease !important;
 }
 #kop-tv-modal:not(.kop-mini-mode) #kop-sub-overlay {
   position: absolute !important;
   left: 5% !important;
   right: 5% !important;
-  bottom: 22% !important;
+  bottom: clamp(168px, 24dvh, 215px) !important;
   z-index: 20 !important;
   pointer-events: none !important;
   transition: bottom 0.25s ease !important;
@@ -1198,18 +1199,23 @@ button[onclick*="pasteAndOpenPortalMagnet"]:active {
   pointer-events: none !important;
   transform: translateY(100%) !important;
 }
+#kop-tv-modal.kop-fs-idle:not(.kop-mini-mode) #kop-sub-tools,
+#kop-tv-modal.kop-locked:not(.kop-mini-mode) #kop-sub-tools {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
 #kop-tv-modal.kop-fs-idle:not(.kop-mini-mode) #kop-sub-overlay {
-  bottom: 7% !important;
+  bottom: 6% !important;
 }
 /* === FIN PANTALLA COMPLETA REAL === */
 
 
 #kop-tv-modal:fullscreen,
 #kop-tv-modal:-webkit-full-screen {
-  width: 100vw !important;
-  height: 100vh !important;
-  max-width: 100vw !important;
-  max-height: 100vh !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
   inset: 0 !important;
   margin: 0 !important;
   padding: 0 !important;
@@ -3397,19 +3403,20 @@ body.kop-blocked-page .btn {
 #kop-aud-picker {
   display: none;
   position: fixed !important;
-  bottom: 148px !important;
+  bottom: calc(146px + env(safe-area-inset-bottom, 0px)) !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
-  width: 92% !important;
-  max-width: 370px !important;
-  max-height: 58vh !important;
+  width: min(92vw, 370px) !important;
+  max-height: 55dvh !important;
   overflow-y: auto !important;
-  background: rgba(14, 11, 7, 0.98) !important;
-  border: 1.5px solid rgba(168, 85, 247, 0.75) !important;
+  background: rgba(15, 13, 10, 0.94) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  border: 1px solid rgba(192, 132, 252, 0.35) !important;
   border-radius: 18px !important;
   padding: 12px !important;
   z-index: 99999 !important;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.98) !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85) !important;
 }
 #kop-aud-picker.open {
   display: block !important;
@@ -3431,3 +3438,880 @@ body.kop-blocked-page .btn {
   background: rgba(148, 163, 184, 0.16);
   color: #cbd5e1;
 }
+
+/* === v28 Cinema Local Player UI (Minimal, Organized, Never Cut Off) === */
+#kop-tv-modal .wp-top {
+  gap: 10px !important;
+}
+#kop-tv-modal .wp-title {
+  color: #fef3c7 !important;
+  font-size: 0.9rem !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.01em;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+}
+.wp-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.wp-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 36px;
+  min-width: 36px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(20, 18, 15, 0.65);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #f4f4f5;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.15s ease, transform 0.12s ease, border-color 0.15s ease;
+}
+.wp-icon-btn:active {
+  transform: scale(0.94);
+  background: rgba(251, 191, 36, 0.22);
+}
+#kop-tv-modal .wp-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0 !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(239, 68, 68, 0.45) !important;
+  background: rgba(153, 27, 27, 0.72) !important;
+  backdrop-filter: blur(10px);
+  color: #fee2e2 !important;
+  font-size: 0.9rem !important;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#kop-tv-modal .wp-close:active {
+  transform: scale(0.94);
+}
+
+/* Bottom Dock Hierarchy */
+#kop-tv-modal .wp-controls {
+  gap: 10px !important;
+  align-items: center;
+}
+.wp-scrubber,
+.wp-transport,
+.wp-actions {
+  width: 100%;
+  max-width: 640px;
+}
+.wp-scrubber {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 2px;
+}
+.wp-time {
+  font-size: 0.74rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  min-width: 44px;
+  letter-spacing: 0.01em;
+}
+.wp-time-cur {
+  color: #fbbf24 !important;
+  text-align: left;
+}
+.wp-time-dur {
+  color: rgba(228, 228, 231, 0.72) !important;
+  text-align: right;
+}
+#kop-tv-slider {
+  flex: 1;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.22);
+  outline: none;
+  cursor: pointer;
+  accent-color: #fbbf24 !important;
+}
+#kop-tv-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fbbf24;
+  border: 2px solid #fffbeb;
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.75);
+  cursor: pointer;
+}
+#kop-tv-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fbbf24;
+  border: 2px solid #fffbeb;
+  box-shadow: 0 0 10px rgba(251, 191, 36, 0.75);
+  cursor: pointer;
+}
+
+/* Tier 2: Clean Transport Row */
+.wp-transport {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: nowrap !important;
+}
+.wp-tbtn {
+  height: 38px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f4f4f5;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+.wp-tbtn:active {
+  transform: scale(0.93);
+  background: rgba(255, 255, 255, 0.18);
+}
+.wp-tbtn-ghost {
+  background: transparent;
+  border-color: rgba(255, 255, 255, 0.08);
+  color: rgba(244, 244, 245, 0.76);
+  padding: 0 9px;
+  font-size: 0.72rem;
+}
+.wp-tbtn-ep {
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #fde68a;
+  background: rgba(251, 191, 36, 0.12);
+  padding: 0 9px;
+}
+.wp-tbtn-play {
+  height: 42px;
+  min-width: 96px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(254, 243, 199, 0.45);
+  background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+  color: #161006;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  touch-action: manipulation;
+  box-shadow: 0 4px 18px rgba(245, 158, 11, 0.35);
+  transition: transform 0.12s ease, filter 0.15s ease;
+}
+.wp-tbtn-play:active {
+  transform: scale(0.94);
+  filter: brightness(1.08);
+}
+
+/* Tier 3: Single-Row Action Bar (Never Wraps or Clips) */
+.wp-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+  flex-wrap: nowrap !important;
+}
+.wp-pill {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(22, 19, 15, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #f4f4f5;
+  font-size: 0.73rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+.wp-pill:active {
+  transform: scale(0.95);
+}
+.wp-pill-aud {
+  border-color: rgba(192, 132, 252, 0.35);
+  color: #e9d5ff;
+}
+.wp-pill-sub {
+  border-color: rgba(52, 211, 153, 0.35);
+  color: #a7f3d0;
+}
+.wp-pill-cfg {
+  border-color: rgba(251, 191, 36, 0.32);
+  color: #fde68a;
+}
+.wp-pill-cfg.active {
+  background: rgba(251, 191, 36, 0.22);
+  border-color: rgba(251, 191, 36, 0.75);
+}
+.wp-pill-icon {
+  flex: 0 0 40px;
+  width: 40px;
+  padding: 0;
+  font-size: 0.95rem;
+  color: #fde68a;
+}
+
+/* Floating Ajustes Sheet (Replaces bulky 2nd/3rd rows) */
+#kop-sub-tools.kop-settings-sheet {
+  display: none;
+  position: fixed !important;
+  bottom: calc(146px + env(safe-area-inset-bottom, 0px)) !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: min(92vw, 370px) !important;
+  max-height: 55dvh !important;
+  overflow-y: auto !important;
+  background: rgba(15, 13, 10, 0.94) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  border: 1px solid rgba(251, 191, 36, 0.35) !important;
+  border-radius: 18px !important;
+  padding: 13px !important;
+  z-index: 99998 !important;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.88) !important;
+  flex-direction: column;
+  gap: 8px;
+}
+#kop-sub-tools.kop-settings-sheet.open {
+  display: flex !important;
+}
+.kop-sheet-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  font-weight: 800;
+  color: #fde68a;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.kop-sheet-x {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e4e4e7;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.kop-sheet-sec {
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(253, 230, 138, 0.65);
+  margin-top: 2px;
+}
+.kop-sheet-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.wp-sheet-btn {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f4f4f5;
+  font-size: 0.73rem;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.15s ease, transform 0.12s ease;
+}
+.wp-sheet-btn:active {
+  transform: scale(0.96);
+  background: rgba(251, 191, 36, 0.18);
+}
+.wp-sheet-accent {
+  grid-column: 1 / -1;
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.12);
+  color: #7dd3fc;
+}
+.kop-sheet-sync {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 2px;
+}
+.kop-sheet-sync-lbl {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: rgba(244, 244, 245, 0.78);
+}
+.kop-sheet-sync-btns {
+  display: flex;
+  gap: 5px;
+  flex: 1;
+  max-width: 215px;
+}
+.kop-sheet-sync-btns .wp-sheet-btn {
+  flex: 1;
+  padding: 0 6px;
+}
+.wp-sheet-val {
+  color: #fbbf24;
+  border-color: rgba(251, 191, 36, 0.35);
+  background: rgba(251, 191, 36, 0.10);
+}
+
+/* Compact landscape mobile tweaks */
+@media (max-height: 480px) {
+  #kop-tv-modal:not(.kop-mini-mode) .wp-controls {
+    padding: 12px 14px calc(8px + env(safe-area-inset-bottom, 0px)) 14px !important;
+    gap: 6px !important;
+  }
+  .wp-tbtn { height: 32px; }
+  .wp-tbtn-play { height: 36px; }
+  .wp-pill { height: 32px; }
+  #kop-tv-modal:not(.kop-mini-mode) #kop-sub-overlay {
+    bottom: 126px !important;
+  }
+  #kop-sub-tools.kop-settings-sheet,
+  #kop-aud-picker,
+  #kop-sub-picker {
+    bottom: 118px !important;
+    max-height: 62dvh !important;
+  }
+}
+
+/* ==========================================================================
+   v30 COHESIVE 3-COLOR IMPERIAL CINEMA PALETTE
+   Base: Obsidian/Warm Charcoal (#0B0A08 / #141210 / #1C1A16 / #F5F2EB)
+   Primary Accent: Imperial Gold (#E5B828 / #F5C542 / #FDE68A)
+   Semantic Play Accent: Deep Emerald (#10B981) ONLY for Play / Ready
+   ========================================================================== */
+
+/* 1. Home Header, Search & Compact Filters */
+.kop-modal-top-line {
+  height: 1px !important;
+  opacity: 0.45 !important;
+}
+.kop-modal-header {
+  padding-bottom: 10px !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+}
+.kop-vault-trigger-btn {
+  background: rgba(229, 184, 40, 0.12) !important;
+  border: 1px solid rgba(229, 184, 40, 0.38) !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  box-shadow: none !important;
+  height: 36px !important;
+  padding: 0 13px !important;
+  border-radius: 10px !important;
+  font-size: 0.8rem !important;
+}
+.search-inp {
+  background: #161411 !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  box-shadow: none !important;
+  border-radius: 11px !important;
+  height: 40px !important;
+  padding: 0 34px 0 13px !important;
+  font-size: 0.86rem !important;
+  color: #f5f2eb !important;
+}
+.search-inp:focus {
+  border-color: rgba(229, 184, 40, 0.55) !important;
+  box-shadow: 0 0 0 2px rgba(229, 184, 40, 0.12) !important;
+}
+form.search-bar button.s,
+.kop-modal-search-bar .s,
+.kop-magnet-bar .s {
+  height: 40px !important;
+  padding: 0 16px !important;
+  border-radius: 11px !important;
+  border: none !important;
+  background: linear-gradient(135deg, #f5c542 0%, #d49b1a 100%) !important;
+  color: #140f05 !important;
+  -webkit-text-fill-color: #140f05 !important;
+  font-weight: 800 !important;
+  font-size: 0.84rem !important;
+  box-shadow: 0 4px 14px rgba(229, 184, 40, 0.22) !important;
+}
+.kop-filters-bar {
+  gap: 7px !important;
+  padding: 8px 12px 10px !important;
+}
+.kop-filter-chip {
+  height: 36px !important;
+  min-height: 36px !important;
+  padding: 0 11px !important;
+  border-radius: 10px !important;
+  background: #161411 !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: none !important;
+  font-size: 0.79rem !important;
+  color: #f5f2eb !important;
+}
+.kop-filter-chip:active,
+.kop-filter-chip.active {
+  border-color: rgba(229, 184, 40, 0.55) !important;
+  color: #fde68a !important;
+}
+.kop-poster-card,
+.kop-card {
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* 2. Detail Page Header (Clean spacing + Gold badge instead of neon green) */
+.kop-header-bar {
+  padding-bottom: 10px !important;
+  gap: 6px !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06) !important;
+}
+.kop-header-bar .kop-word-the-kop {
+  font-size: clamp(0.95rem, 3.6vw, 1.35rem) !important;
+}
+.kop-header-bar .kop-word-cinema {
+  font-size: clamp(0.72rem, 2.4vw, 0.95rem) !important;
+  letter-spacing: 0.14em !important;
+}
+.kop-back-btn,
+.kop-modal-close-btn,
+.kop-hdr-menu-btn,
+.kop-hdr-vault-ico {
+  height: 36px !important;
+  min-height: 36px !important;
+  background: #161411 !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  box-shadow: none !important;
+  border-radius: 10px !important;
+  color: #f5f2eb !important;
+  -webkit-text-fill-color: #f5f2eb !important;
+}
+.kop-hdr-vault-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  padding: 0;
+  font-size: 0.88rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.kop-hdr-vault-ico:active {
+  transform: scale(0.94);
+  border-color: rgba(229, 184, 40, 0.55) !important;
+}
+.kop-addons-badge-cnt {
+  background: rgba(229, 184, 40, 0.22) !important;
+  color: #fde68a !important;
+  border: 1px solid rgba(229, 184, 40, 0.42) !important;
+}
+
+/* 3. Movie Hero Card (Obsidian surface + Gold Smart Play + Neutral Charcoal secondary buttons) */
+.movie-hero {
+  background: #141210 !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45) !important;
+  border-radius: 16px !important;
+  padding: 13px !important;
+  gap: 13px !important;
+  margin-bottom: 10px !important;
+}
+.movie-hero img {
+  border-radius: 11px !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+.hero-orig {
+  color: #9e988e !important;
+  font-size: 0.78rem !important;
+  margin-bottom: 6px !important;
+}
+.hero-year-inline {
+  color: #fde68a;
+  font-weight: 700;
+}
+.hero-desc {
+  color: #d6d2c9 !important;
+  font-size: 0.8rem !important;
+  line-height: 1.42 !important;
+}
+.hc-btns {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 7px !important;
+  margin-top: 10px !important;
+}
+.hc-btns button {
+  margin: 0 !important;
+  width: 100% !important;
+  justify-content: center !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  font-weight: 700 !important;
+  border-radius: 10px !important;
+  cursor: pointer;
+}
+.hc-btns button[onclick*="kopSmartPlay"],
+.hc-btns .hc-btn-primary {
+  grid-column: 1 / -1 !important;
+  height: 38px !important;
+  background: linear-gradient(135deg, #f5c542 0%, #d49b1a 100%) !important;
+  color: #140f05 !important;
+  -webkit-text-fill-color: #140f05 !important;
+  border: none !important;
+  font-size: 0.84rem !important;
+  font-weight: 800 !important;
+  box-shadow: 0 4px 16px rgba(229, 184, 40, 0.24) !important;
+}
+.hc-btns button:not([onclick*="kopSmartPlay"]),
+.hc-btns .hc-btn-sec,
+.hc-btns .hc-btn-cast {
+  height: 35px !important;
+  background: #1c1a16 !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  color: #f5f2eb !important;
+  -webkit-text-fill-color: #f5f2eb !important;
+  box-shadow: none !important;
+  font-size: 0.76rem !important;
+  padding: 0 8px !important;
+}
+
+/* 4. Compact 1-Line J.A.R.V.I.S AI Bar (Visible on mobile + original typography preserved) */
+.search-view-ai-bar {
+  margin: 0 0 12px 0 !important;
+  width: 100%;
+}
+.search-view-ai-bar #gemini-btn.gemini-btn {
+  width: 100% !important;
+  height: 40px !important;
+  padding: 0 13px !important;
+  border-radius: 12px !important;
+  background: linear-gradient(180deg, #181510 0%, #12100d 100%) !important;
+  border: 1px solid rgba(229, 184, 40, 0.24) !important;
+  box-shadow: none !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+.search-view-ai-bar #gemini-btn .gemini-btn-text {
+  display: inline !important;
+  flex: 1;
+  text-align: left;
+  font-size: 0.84rem !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.35px !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: linear-gradient(90deg, #f5b82e 0%, #fde68a 38%, #e4e4e7 75%, #d6b668 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+}
+.gemini-btn-chev {
+  color: rgba(253, 230, 138, 0.65);
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.kop-trailer-frame {
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+}
+
+/* 5. Collapsible Portales Oficiales */
+.kop-portals-details {
+  margin: 10px 0 10px 0;
+  border-radius: 12px;
+  background: #141210;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.kop-portals-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 13px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #f5f2eb;
+}
+.kop-portals-summary::-webkit-details-marker {
+  display: none;
+}
+.kop-portals-sum-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.kop-portals-cnt {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #9e988e;
+  background: rgba(255, 255, 255, 0.06);
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.kop-portals-chev {
+  color: #9e988e;
+  transition: transform 0.2s ease;
+  font-size: 0.85rem;
+}
+.kop-portals-details[open] .kop-portals-chev {
+  transform: rotate(180deg);
+}
+.kop-portals-grid {
+  padding: 0 10px 10px 10px !important;
+  gap: 8px !important;
+  margin: 0 !important;
+}
+.kop-portals-grid .ext-btn-card {
+  background: #1a1814 !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  box-shadow: none !important;
+  border-radius: 11px !important;
+  padding: 9px 10px !important;
+  gap: 7px !important;
+}
+.kop-portals-grid .ext-site {
+  font-size: 0.8rem !important;
+  color: #f5f2eb !important;
+}
+.kop-portals-grid .portal-badges-row {
+  display: flex !important;
+  gap: 5px !important;
+}
+.kop-portals-grid .ext-form {
+  flex: 1;
+  display: flex;
+}
+.kop-portals-grid .ext-badge,
+.kop-portals-grid .ext-badge-multi {
+  flex: 1 !important;
+  width: 100%;
+  height: 30px !important;
+  padding: 0 6px !important;
+  border-radius: 8px !important;
+  font-size: 0.7rem !important;
+  font-weight: 700 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  white-space: nowrap !important;
+  box-shadow: none !important;
+}
+.kop-portals-grid .ext-badge {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  color: #f5f2eb !important;
+}
+.kop-portals-grid .ext-badge-multi {
+  background: rgba(229, 184, 40, 0.14) !important;
+  border: 1px solid rgba(229, 184, 40, 0.35) !important;
+  color: #fde68a !important;
+}
+
+/* 6. Unified Magnet Bar (Charcoal Paste + Gold Ver) */
+.kop-magnet-bar {
+  margin: 10px 0 12px 0 !important;
+  gap: 6px !important;
+  align-items: center !important;
+}
+form.kop-magnet-bar button.kop-magnet-paste {
+  height: 40px !important;
+  padding: 0 12px !important;
+  border-radius: 11px !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  background: #1c1a16 !important;
+  color: #f5f2eb !important;
+  -webkit-text-fill-color: #f5f2eb !important;
+  box-shadow: none !important;
+  font-weight: 700 !important;
+  font-size: 0.8rem !important;
+  cursor: pointer;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+form.kop-magnet-bar button.kop-magnet-paste:active {
+  transform: scale(0.96);
+  background: #24211c !important;
+}
+
+/* 7. Clean 1-Line Source Tabs (ALL active states unified in Imperial Gold!) */
+.tabs-nav {
+  background: #141210 !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  box-shadow: none !important;
+  border-radius: 12px !important;
+  padding: 4px !important;
+  gap: 4px !important;
+}
+.tab-nav-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  white-space: nowrap !important;
+  padding: 8px 6px !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  border-radius: 9px !important;
+  min-height: 36px !important;
+  color: #9e988e !important;
+  border-bottom: 2px solid transparent !important;
+}
+.tab-nav-btn .tab-count {
+  font-size: 0.68rem !important;
+  padding: 1px 6px !important;
+  border-radius: 999px !important;
+  background: rgba(255, 255, 255, 0.07) !important;
+  color: #9e988e !important;
+}
+.tab-nav-btn.active-dmm,
+.tab-nav-btn.active-direct,
+.tab-nav-btn.active-nyaa {
+  color: #fde68a !important;
+  background: rgba(229, 184, 40, 0.12) !important;
+  border-bottom: 2px solid #e5b828 !important;
+}
+.tab-nav-btn.active-dmm .tab-count,
+.tab-nav-btn.active-direct .tab-count,
+.tab-nav-btn.active-nyaa .tab-count {
+  background: rgba(229, 184, 40, 0.24) !important;
+  color: #fde68a !important;
+}
+
+/* Section Titles — Warm Ivory/Gold instead of Electric Blue */
+.section-title,
+#direct-section-title {
+  color: #f5f2eb !important;
+  font-size: 0.94rem !important;
+  letter-spacing: -0.01em;
+}
+
+/* 8. Filter Accordion & Torrent Cards (Obsidian + Gold + Emerald Play) */
+.kop-facc {
+  background: #141210 !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  box-shadow: none !important;
+  border-radius: 12px !important;
+}
+.torrent-card.kop-stremio-card {
+  background: #141210 !important;
+  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35) !important;
+  border-radius: 14px !important;
+}
+.torrent-card.kop-stremio-card.highlight-multi {
+  border-color: rgba(229, 184, 40, 0.24) !important;
+}
+.torrent-card.kop-stremio-card .actions-row {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  gap: 5px !important;
+  width: 100% !important;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.torrent-card.kop-stremio-card .actions-row::-webkit-scrollbar {
+  display: none;
+}
+.torrent-card.kop-stremio-card .actions-row > a,
+.torrent-card.kop-stremio-card .actions-row > button {
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 8px !important;
+  border-radius: 9px !important;
+  font-size: 0.72rem !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  justify-content: center !important;
+  box-shadow: none !important;
+}
+.torrent-card.kop-stremio-card .actions-row .kop-act-sec {
+  background: #1c1a16 !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  color: #f5f2eb !important;
+}
+@media (max-width: 390px) {
+  .torrent-card.kop-stremio-card .actions-row > a,
+  .torrent-card.kop-stremio-card .actions-row > button {
+    padding: 0 6px !important;
+    font-size: 0.68rem !important;
+  }
+}
+
+/* 9. Bottom Sheet & Scroll-to-Top Refinement */
+.kop-sheet-panel {
+  background: #141210 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-left: none !important;
+  border-right: none !important;
+}
+.kop-sheet-list {
+  scrollbar-color: rgba(255, 255, 255, 0.16) transparent !important;
+}
+.kop-sheet-list::-webkit-scrollbar {
+  width: 4px !important;
+}
+.kop-sheet-list::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16) !important;
+  border-radius: 4px !important;
+}
+.kop-scroll-top-btn {
+  width: 40px !important;
+  height: 40px !important;
+  bottom: 18px !important;
+  right: 14px !important;
+  background: rgba(20, 18, 16, 0.88) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55) !important;
+}
+.kop-scroll-top-btn svg {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+
+

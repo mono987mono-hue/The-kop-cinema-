@@ -20,7 +20,7 @@
   function lockLocalOnly(){
     if(!document.getElementById('kop-no-chrome-css')){
       var s = document.createElement('style'); s.id = 'kop-no-chrome-css';
-      s.textContent = '#kop-tv-video::-webkit-media-controls,#kop-tv-video::-webkit-media-controls-enclosure,#kop-tv-video::-webkit-media-controls-panel,#kop-tv-video::-webkit-media-controls-overlay-play-button{display:none!important;opacity:0!important;pointer-events:none!important;}#kop-sub-picker{position:fixed!important;bottom:148px!important;left:50%!important;transform:translateX(-50%)!important;width:92%!important;max-width:370px!important;max-height:58vh!important;overflow-y:auto!important;background:rgba(14,11,7,0.98)!important;border:1.5px solid rgba(252,211,77,0.75)!important;border-radius:18px!important;padding:12px!important;z-index:99999!important;box-shadow:0 20px 50px rgba(0,0,0,0.98)!important;}#kop-sub-picker.open{display:block!important;}#kop-tv-modal.kop-pip-mode{opacity:0.001!important;pointer-events:none!important;z-index:-1!important;}#kop-tv-modal.kop-mini-mode{position:fixed!important;z-index:99990!important;aspect-ratio:16/9!important;touch-action:none!important;transition:width .18s,height .18s!important;}#kop-tv-modal.kop-mini-mode .wp-video-wrap,#kop-tv-modal.kop-mini-mode .wp-video{width:100%!important;height:100%!important;max-height:100%!important;object-fit:contain!important;}';
+      s.textContent = '#kop-tv-video::-webkit-media-controls,#kop-tv-video::-webkit-media-controls-enclosure,#kop-tv-video::-webkit-media-controls-panel,#kop-tv-video::-webkit-media-controls-overlay-play-button{display:none!important;opacity:0!important;pointer-events:none!important;}#kop-sub-picker{position:fixed!important;bottom:calc(146px + env(safe-area-inset-bottom, 0px))!important;left:50%!important;transform:translateX(-50%)!important;width:min(92vw,370px)!important;max-height:55dvh!important;overflow-y:auto!important;background:rgba(15,13,10,0.94)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important;border:1px solid rgba(52,211,153,0.35)!important;border-radius:18px!important;padding:12px!important;z-index:99999!important;box-shadow:0 20px 50px rgba(0,0,0,0.85)!important;}#kop-sub-picker.open{display:block!important;}#kop-tv-modal.kop-pip-mode{opacity:0.001!important;pointer-events:none!important;z-index:-1!important;}#kop-tv-modal.kop-mini-mode{position:fixed!important;z-index:99990!important;aspect-ratio:16/9!important;touch-action:none!important;transition:width .18s,height .18s!important;}#kop-tv-modal.kop-mini-mode .wp-video-wrap,#kop-tv-modal.kop-mini-mode .wp-video{width:100%!important;height:100%!important;max-height:100%!important;object-fit:contain!important;}';
       document.head.appendChild(s);
     }
     var v = document.getElementById('kop-tv-video');
@@ -247,6 +247,8 @@
     if(ev && ev.stopPropagation) ev.stopPropagation();
     lockLocalOnly();
     var apk = document.getElementById('kop-aud-picker'); if(apk) apk.classList.remove('open');
+    var st = document.getElementById('kop-sub-tools'); if(st) st.classList.remove('open');
+    var cfgb = document.getElementById('kop-tv-cfg-sub-btn'); if(cfgb) cfgb.classList.remove('active');
     var pk = document.getElementById('kop-sub-picker'); if(!pk) return;
     if(pk.classList.contains('open')){ pk.classList.remove('open'); return; }
     window.kopRenderSubPicker(); pk.classList.add('open');
@@ -278,7 +280,17 @@
     renderSub(); if(document.pictureInPictureElement) drawPip();
   };
 
-  window.kopToggleSubTools = function(){ var t = document.getElementById('kop-sub-tools'); if(t) t.classList.toggle('open'); };
+  window.kopToggleSubTools = function(ev){
+    if(ev && ev.stopPropagation) ev.stopPropagation();
+    var pk = document.getElementById('kop-sub-picker'); if(pk) pk.classList.remove('open');
+    var apk = document.getElementById('kop-aud-picker'); if(apk) apk.classList.remove('open');
+    var t = document.getElementById('kop-sub-tools');
+    var b = document.getElementById('kop-tv-cfg-sub-btn');
+    if(t){
+      var isOpen = t.classList.toggle('open');
+      if(b) b.classList.toggle('active', isOpen);
+    }
+  };
 
   window.kopCycleSubStyle = function(){
     stIdx = (stIdx+1)%stList.length; var s = stList[stIdx], ov = document.getElementById('kop-sub-overlay'), b = document.getElementById('kop-sub-style-btn');
@@ -336,13 +348,40 @@
     else { if(m.requestFullscreen) m.requestFullscreen(); else if(m.webkitRequestFullscreen) m.webkitRequestFullscreen(); }
   };
 
-  window.kopTvTogglePlay = function(){ var v=document.getElementById('kop-tv-video'), b=document.getElementById('kop-tv-play-btn'); if(v){ if(v.paused){usrPaused=false;v.play();if(pipVd)pipVd.play().catch(function(){});if(b)b.textContent='⏸️ Pausa';}else{usrPaused=true;v.pause();if(pipVd)pipVd.pause();if(b)b.textContent='▶️ Play';} } };
+  window.kopTvTogglePlay = function(){
+    var v=document.getElementById('kop-tv-video'), b=document.getElementById('kop-tv-play-btn');
+    if(v){
+      if(v.paused){
+        usrPaused=false;
+        v.play().catch(function(){});
+        if(pipVd) pipVd.play().catch(function(){});
+        if(typeof kopDirectAuxAudio !== 'undefined' && kopDirectAuxAudio && kopDirectAuxAudio.getAttribute && kopDirectAuxAudio.getAttribute('src') && !kopTvRemux){
+          kopDirectAuxAudio.play().catch(function(){});
+        }
+        if(b) b.textContent='⏸️ Pausa';
+      } else {
+        usrPaused=true;
+        v.pause();
+        if(pipVd) pipVd.pause();
+        if(typeof kopDirectAuxAudio !== 'undefined' && kopDirectAuxAudio){
+          try{ kopDirectAuxAudio.pause(); }catch(e){}
+        }
+        if(b) b.textContent='▶️ Play';
+      }
+    }
+  };
 
   window.kopToggleUiOrPlay = function(){
     var pk = document.getElementById('kop-sub-picker');
     if(pk && pk.classList.contains('open')){ pk.classList.remove('open'); return; }
     var apk = document.getElementById('kop-aud-picker');
     if(apk && apk.classList.contains('open')){ apk.classList.remove('open'); return; }
+    var st = document.getElementById('kop-sub-tools');
+    if(st && st.classList.contains('open')){
+      st.classList.remove('open');
+      var cfgb = document.getElementById('kop-tv-cfg-sub-btn'); if(cfgb) cfgb.classList.remove('active');
+      return;
+    }
     var m = document.getElementById('kop-tv-modal');
     if(m) m.classList.toggle('kop-fs-idle');
   };

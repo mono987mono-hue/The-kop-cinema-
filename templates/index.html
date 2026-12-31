@@ -17,8 +17,8 @@
     
     
 
-<link rel="stylesheet" href="/kop_series.css?v=26">
-<link rel="stylesheet" href="/static/kop.css?v=26">
+<link rel="stylesheet" href="/kop_series.css?v=31">
+<link rel="stylesheet" href="/static/kop.css?v=31">
 </head><body>
 <div id="toast"></div>
 <!-- === KOP NETFLIX INTRO START === -->
@@ -65,7 +65,8 @@
     </button>
   </div>
 
-  <div class="kop-header-spacer kop-hdr-menu-wrap">
+  <div class="kop-header-spacer kop-hdr-menu-wrap" style="display:flex;align-items:center;gap:6px;justify-content:flex-end;">
+    <button type="button" class="kop-hdr-vault-ico" onclick="openKopVault()" title="Abrir Películas Para Ver" aria-label="Para Ver">🎥</button>
     <button type="button" id="kop-hdr-menu-btn" class="kop-hdr-menu-btn" onclick="toggleKopHdrMenu(event)" aria-expanded="false" aria-haspopup="menu" title="Addons y Estado de Fuentes">
       <span class="kop-hdr-menu-ico" aria-hidden="true">🧩</span>
       <span class="kop-addons-badge-cnt">0</span>
@@ -91,24 +92,6 @@
     </div>
   </div>
 </div>
-
-{% if query %}
-<div class="search-view-ai-bar" style="margin-bottom: 14px; width: 100%;">
-  <button type="button" id="gemini-btn" class="gemini-btn" onclick="openGeminiModal()" title="J.A.R.V.I.S AI (Recomendaciones, duración, actores)" style="width: 100%; height: 46px; border-radius: 12px; font-size: 0.95rem; justify-content: center;">
-    <svg class="gemini-icon" viewBox="0 0 24 24" fill="none" style="width: 22px; height: 22px;">
-      <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" fill="url(#gemini-star-grad-py)" />
-      <defs>
-        <linearGradient id="gemini-star-grad-py" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
-          <stop stop-color="#93bbfc" />
-          <stop offset="0.55" stop-color="#818cf8" />
-          <stop offset="1" stop-color="#9f7aea" />
-        </linearGradient>
-      </defs>
-    </svg>
-    <span class="gemini-btn-text" style="display: inline; font-size: 0.92rem; font-weight: 700; letter-spacing: 0.5px;">J.A.R.V.I.S AI (Recomendaciones, reparto y análisis)</span>
-  </button>
-</div>
-{% endif %}
 
 <div id="search-skeleton-container" class="skeleton-screen" style="display:none;">
   <div class="kop-vip-loader">
@@ -157,20 +140,19 @@
   {% endif %}
   <div class="hero-info">
     <div class="hero-title">{{ meta.title_latino }}</div>
-    <div class="hero-orig">Original: {{ meta.title_orig }}</div>
-    {% if meta.year %}<div class="hero-year">{{ meta.year }}</div>{% endif %}
+    <div class="hero-orig">{{ meta.title_orig }}{% if meta.year %} <span class="hero-year-inline">· {{ meta.year }}</span>{% endif %}</div>
     {% if meta.overview %}<div class="hero-desc">{{ meta.overview }}</div>{% endif %}
     <div class="hc-btns">
-      <button type="button" onclick="kopSmartPlay()" style="background:#f59e0b;color:#000;">⚡ Smart Play</button>
-      <button type="button" id="hero-wl-btn" onclick="kopToggleHeroWatchlist()">❤️ Guardar</button>
+      <button type="button" class="hc-btn-primary" onclick="kopSmartPlay()">⚡ Smart Play</button>
+      <button type="button" id="hero-wl-btn" class="hc-btn-sec" onclick="kopToggleHeroWatchlist()">❤️ Guardar</button>
       {% if meta.cast or meta.saga %}
-      <button type="button" onclick="const d=document.getElementById('hc-box');if(d)d.style.display=d.style.display==='block'?'none':'block';" style="border-color:#a855f7;color:#c084fc;">🎭 Actores ({{ meta.cast|length }}) ▾</button>
+      <button type="button" class="hc-btn-sec hc-btn-cast" onclick="const d=document.getElementById('hc-box');if(d)d.style.display=d.style.display==='block'?'none':'block';">🎭 Actores ({{ meta.cast|length }}) ▾</button>
       {% endif %}
     </div>
   </div>
 </div>
 {% if meta.cast or meta.saga %}
-<div id="hc-box" class="sub-vertical-menu" style="margin:-6px 0 14px;max-height:210px;">
+<div id="hc-box" class="sub-vertical-menu" style="margin:-6px 0 12px;max-height:210px;">
   <div class="hc-grid">
     {% for c in meta.cast %}
     <a href="/actor/{{ c.id }}" class="hc-item">{% if c.photo %}<img src="{{ c.photo }}">{% endif %}<span><b>{{ c.name }}</b>{% if c.role == 'Director' %} 🎬{% endif %}</span></a>
@@ -182,119 +164,124 @@
 </div>
 {% endif %}
 {% endif %}
+
+<div class="search-view-ai-bar">
+  <button type="button" id="gemini-btn" class="gemini-btn" onclick="openGeminiModal()" title="J.A.R.V.I.S AI (Recomendaciones, duración, actores)">
+    <svg class="gemini-icon" viewBox="0 0 24 24" fill="none" style="width: 18px; height: 18px; flex-shrink:0;">
+      <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" fill="url(#gemini-star-grad-py)" />
+      <defs>
+        <linearGradient id="gemini-star-grad-py" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#fef3c7" />
+          <stop offset="0.55" stop-color="#f5c542" />
+          <stop offset="1" stop-color="#d49b1a" />
+        </linearGradient>
+      </defs>
+    </svg>
+    <span class="gemini-btn-text">J.A.R.V.I.S AI · Análisis, reparto y similares</span>
+    <span class="gemini-btn-chev">›</span>
+  </button>
+</div>
 <!-- HTML SERIES EXPLORER -->
-        <div id="media-trailer-container" style="display: {% if meta.trailer_key %}block{% else %}none{% endif %}; margin: 14px 0 18px 0;">
-        <div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 16px; border: 1px solid rgba(253, 230, 138, 0.25); background: #080705; box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.85);">
+        <div id="media-trailer-container" style="display: {% if meta.trailer_key %}block{% else %}none{% endif %}; margin: 12px 0 14px 0;">
+        <div class="kop-trailer-frame" style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 14px; background: #080705; box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.85);">
             <iframe id="trailer-iframe" {% if meta.trailer_key %}src="https://www.youtube.com/embed/{{ meta.trailer_key }}?rel=0"{% endif %} referrerpolicy="strict-origin-when-cross-origin" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
         </div>
     </div>
-    {% if meta.alt_list %}<div style="margin:-2px 0 14px 0;display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;">{% for al in meta.alt_list %}<a href="/?q={{ query | urlencode }}&type={{ al.type }}&tmdb_id={{ al.id }}&picked=1" class="kop-amber-btn" style="flex-shrink:0;display:inline-flex;padding:7px 11px;font-size:0.75rem;text-decoration:none;border-radius:10px;">{% if al.type == 'tv' %}📺 {{ al.title }}{% else %}🎬 {{ al.title }}{% endif %}</a>{% endfor %}</div>{% endif %}<div id="series-explorer" data-media-type="{{ meta.media_type or 'movie' }}" data-tmdb-id="{{ meta.tmdb_id or '' }}" data-imdb-id="{{ meta.imdb_id or '' }}" data-series-title="{{ meta.title_orig or meta.title_latino or query }}" style="display: none;">
+    {% if meta.alt_list %}<div style="margin:-2px 0 12px 0;display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;">{% for al in meta.alt_list %}<a href="/?q={{ query | urlencode }}&type={{ al.type }}&tmdb_id={{ al.id }}&picked=1" class="kop-amber-btn" style="flex-shrink:0;display:inline-flex;padding:7px 11px;font-size:0.75rem;text-decoration:none;border-radius:10px;">{% if al.type == 'tv' %}📺 {{ al.title }}{% else %}🎬 {{ al.title }}{% endif %}</a>{% endfor %}</div>{% endif %}<div id="series-explorer" data-media-type="{{ meta.media_type or 'movie' }}" data-tmdb-id="{{ meta.tmdb_id or '' }}" data-imdb-id="{{ meta.imdb_id or '' }}" data-series-title="{{ meta.title_orig or meta.title_latino or query }}" style="display: none;">
         <h3 style="color: white; font-size: 1.1rem; margin-bottom: 12px; font-family: 'Bebas Neue', sans-serif; letter-spacing: 1px;">Temporadas</h3>
         <div id="seasons-carousel" class="carousel-container"></div>
         <h3 id="episodes-title" style="color: white; font-size: 1.1rem; margin: 15px 0 12px 0; display: none; font-family: 'Bebas Neue', sans-serif; letter-spacing: 1px;">Episodios</h3>
         <div id="episodes-carousel" class="carousel-container"></div>
     </div>
-<div class="section-title">🌐 Abrir en Portales Oficiales</div>
-<div class="grid-cards">
-  <div class="ext-btn-card">
-    <div>
+
+<details class="kop-portals-details">
+  <summary class="kop-portals-summary">
+    <span class="kop-portals-sum-left">🌐 Portales Oficiales <span class="kop-portals-cnt">6 sitios</span></span>
+    <span class="kop-portals-chev">▾</span>
+  </summary>
+  <div class="grid-cards kop-portals-grid">
+    <div class="ext-btn-card">
       <div class="ext-site">DonTorrent</div>
-      <div class="ext-query">Buscar: "{{ target_es }}"</div>
+      <div class="portal-badges-row">
+        <form class="ext-form" action="{{ active_dontorrent or 'https://dontorrent.supply' }}/buscar" method="POST" target="_blank">
+          <input type="hidden" name="valor" value="{{ target_es }}">
+          <input type="hidden" name="Buscar" value="Buscar">
+          <button type="submit" class="ext-badge">Abrir →</button>
+        </form>
+        <form class="ext-form" action="{{ active_dontorrent or 'https://dontorrent.supply' }}/buscar" method="POST" target="_blank">
+          <input type="hidden" name="valor" value="{{ target_es }} 1080 multi">
+          <input type="hidden" name="Buscar" value="Buscar">
+          <button type="submit" class="ext-badge-multi">★ 1080 Multi</button>
+        </form>
+      </div>
     </div>
-    <div class="portal-badges-row">
-      <form class="ext-form" action="{{ active_dontorrent or 'https://dontorrent.supply' }}/buscar" method="POST" target="_blank">
-        <input type="hidden" name="valor" value="{{ target_es }}">
-        <input type="hidden" name="Buscar" value="Buscar">
-        <button type="submit" class="ext-badge">DonTorrent →</button>
-      </form>
-      <form class="ext-form" action="{{ active_dontorrent or 'https://dontorrent.supply' }}/buscar" method="POST" target="_blank">
-        <input type="hidden" name="valor" value="{{ target_es }} 1080 multi">
-        <input type="hidden" name="Buscar" value="Buscar">
-        <button type="submit" class="ext-badge-multi">⭐ 1080 Multi →</button>
-      </form>
-    </div>
-  </div>
 
-  <div class="ext-btn-card">
-    <div>
+    <div class="ext-btn-card">
       <div class="ext-site">GranTorrent</div>
-      <div class="ext-query">Buscar: "{{ target_es }}"</div>
+      <div class="portal-badges-row">
+        <a class="ext-badge" href="https://grantorrent.net/?s={{ target_es | urlencode }}" target="_blank">Abrir →</a>
+        <a class="ext-badge-multi" href="https://grantorrent.net/?s={{ (target_es ~ ' 1080 multi') | urlencode }}" target="_blank">★ 1080 Multi</a>
+      </div>
     </div>
-    <div class="portal-badges-row">
-      <a class="ext-badge" href="https://grantorrent.net/?s={{ target_es | urlencode }}" target="_blank">GranTorrent →</a>
-      <a class="ext-badge-multi" href="https://grantorrent.net/?s={{ (target_es ~ ' 1080 multi') | urlencode }}" target="_blank">⭐ 1080 Multi →</a>
-    </div>
-  </div>
 
-  <div class="ext-btn-card">
-    <div>
-      <div class="ext-site">Mega-MKV (MEGA)</div>
-      <div class="ext-query">Buscar: "{{ target_es }}"</div>
+    <div class="ext-btn-card">
+      <div class="ext-site">Mega-MKV</div>
+      <div class="portal-badges-row">
+        <a class="ext-badge" href="https://mega-mkv.com/?s={{ target_es | urlencode }}" target="_blank">Abrir →</a>
+        <a class="ext-badge-multi" href="https://mega-mkv.com/?s={{ (target_es ~ ' 1080 multi') | urlencode }}" target="_blank">★ 1080 Multi</a>
+      </div>
     </div>
-    <div class="portal-badges-row">
-      <a class="ext-badge" href="https://mega-mkv.com/?s={{ target_es | urlencode }}" target="_blank">Mega-MKV →</a>
-      <a class="ext-badge-multi" href="https://mega-mkv.com/?s={{ (target_es ~ ' 1080 multi') | urlencode }}" target="_blank">⭐ 1080 Multi →</a>
-    </div>
-  </div>
 
-  <div class="ext-btn-card">
-    <div>
+    <div class="ext-btn-card">
       <div class="ext-site">EXT Torrents</div>
-      <div class="ext-query">Buscar: "{{ target_en }}"</div>
+      <div class="portal-badges-row">
+        <a class="ext-badge" href="https://ext.to/browse/?q={{ target_en | urlencode }}" target="_blank">Abrir →</a>
+        <a class="ext-badge-multi" href="https://ext.to/browse/?q={{ (target_en ~ ' 1080 multi') | urlencode }}" target="_blank">★ 1080 Multi</a>
+      </div>
     </div>
-    <div class="portal-badges-row">
-      <a class="ext-badge" href="https://ext.to/browse/?q={{ target_en | urlencode }}" target="_blank">EXT.to →</a>
-      <a class="ext-badge-multi" href="https://ext.to/browse/?q={{ (target_en ~ ' 1080 multi') | urlencode }}" target="_blank">⭐ 1080 Multi →</a>
-    </div>
-  </div>
 
-  <div class="ext-btn-card">
-    <div>
+    <div class="ext-btn-card">
       <div class="ext-site">BT4G (DHT)</div>
-      <div class="ext-query">Buscar: "{{ target_en }}"</div>
+      <div class="portal-badges-row">
+        <a class="ext-badge" href="https://bt4gprx.com/search?q={{ target_en | urlencode }}&category=movie" target="_blank">Abrir →</a>
+        <a class="ext-badge-multi" href="https://bt4gprx.com/search?q={{ (target_en ~ ' 1080 multi') | urlencode }}&category=movie" target="_blank">★ 1080 Multi</a>
+      </div>
     </div>
-    <div class="portal-badges-row">
-      <a class="ext-badge" href="https://bt4gprx.com/search?q={{ target_en | urlencode }}&category=movie" target="_blank">BT4G →</a>
-      <a class="ext-badge-multi" href="https://bt4gprx.com/search?q={{ (target_en ~ ' 1080 multi') | urlencode }}&category=movie" target="_blank">⭐ 1080 Multi →</a>
-    </div>
-  </div>
 
-  <div class="ext-btn-card">
-    <div>
+    <div class="ext-btn-card">
       <div class="ext-site">MejorTorrent</div>
-      <div class="ext-query">Buscar: "{{ target_es }}"</div>
-    </div>
-    <div class="portal-badges-row">
-      <form class="ext-form" action="https://mejortorrent.wtf/busqueda" method="GET" target="_blank">
-        <input type="hidden" name="q" value="{{ target_es }}">
-        <button type="submit" class="ext-badge">MejorTorrent →</button>
-      </form>
-      <form class="ext-form" action="https://mejortorrent.wtf/busqueda" method="GET" target="_blank">
-        <input type="hidden" name="q" value="{{ target_es }} 1080 multi">
-        <button type="submit" class="ext-badge-multi">⭐ 1080 Multi →</button>
-      </form>
+      <div class="portal-badges-row">
+        <form class="ext-form" action="https://mejortorrent.wtf/busqueda" method="GET" target="_blank">
+          <input type="hidden" name="q" value="{{ target_es }}">
+          <button type="submit" class="ext-badge">Abrir →</button>
+        </form>
+        <form class="ext-form" action="https://mejortorrent.wtf/busqueda" method="GET" target="_blank">
+          <input type="hidden" name="q" value="{{ target_es }} 1080 multi">
+          <button type="submit" class="ext-badge-multi">★ 1080 Multi</button>
+        </form>
+      </div>
     </div>
   </div>
-</div>
+</details>
 
-<form class="search-bar" onsubmit="return openPortalMagnetBar(event)" style="margin: 14px 0 18px 0;">
+<form class="search-bar kop-magnet-bar" onsubmit="return openPortalMagnetBar(event)">
   <div class="search-wrapper">
-    <input type="text" id="portal-magnet-inp" class="search-inp" placeholder="Pegar enlace magnet:? aquí..." autocomplete="off" oninput="const b=document.getElementById('portal-magnet-clear');if(b)b.style.display=this.value?'block':'none';">
+    <input type="text" id="portal-magnet-inp" class="search-inp" placeholder="Pegar enlace magnet..." autocomplete="off" oninput="const b=document.getElementById('portal-magnet-clear');if(b)b.style.display=this.value?'block':'none';">
     <button type="button" id="portal-magnet-clear" class="search-clear-btn" onclick="const i=document.getElementById('portal-magnet-inp');if(i){i.value='';i.focus();}this.style.display='none';" title="Borrar texto">✕</button>
   </div>
-  <button type="button" onclick="pasteAndOpenPortalMagnet()" style="padding:10px 14px;border-radius:10px;border:1px solid #38bdf8;background:#162035;color:#38bdf8;font-weight:bold;font-size:0.86rem;cursor:pointer;flex-shrink:0;">📋 Pegar</button>
-  <button type="button" class="s" onclick="openPortalMagnetBar(event)">Ver</button>
+  <button type="button" class="kop-magnet-paste" onclick="pasteAndOpenPortalMagnet()">📋 Pegar</button>
+  <button type="button" class="s kop-magnet-go" onclick="openPortalMagnetBar(event)">Ver</button>
 </form>
 
 <div class="tabs-nav">
   <button type="button" id="tab-btn-dmm" class="tab-nav-btn {% if dmm_results|length > 0 %}active-dmm{% endif %}" onclick="switchSectionTab('dmm')">
-    ⚡ Debrid Media Manager <span class="tab-count">{{ dmm_results|length }}</span>
+    <span>⚡ DMM</span> <span class="tab-count">{{ dmm_results|length }}</span>
   </button>
   <button type="button" id="tab-btn-direct" class="tab-nav-btn {% if dmm_results|length == 0 and direct_results|length > 0 %}active-direct{% endif %}" onclick="switchSectionTab('direct')">
-    📁 Torrents Directos <span class="tab-count" id="direct-tab-count">{{ direct_results|length }}</span>
+    <span>📁 Directos</span> <span class="tab-count" id="direct-tab-count">{{ direct_results|length }}</span>
   </button>
   <button type="button" id="tab-btn-nyaa" class="tab-nav-btn {% if dmm_results|length == 0 and direct_results|length == 0 %}active-nyaa{% endif %}" onclick="switchSectionTab('nyaa')">
-    🌸 Nyaa Anime <span class="tab-count" id="nyaa-tab-count">{{ nyaa_results|length }}</span>
+    <span>🌸 Nyaa</span> <span class="tab-count" id="nyaa-tab-count">{{ nyaa_results|length }}</span>
   </button>
 </div>
 
@@ -343,6 +330,7 @@
         <div class="kop-facc-chips">
           <button type="button" class="filter-btn kop-sort-btn" data-sort="seeds" onclick="kopSortCards('section-dmm','seeds')">Más Seeds</button>
           <button type="button" class="filter-btn kop-sort-btn" data-sort="gb" onclick="kopSortCards('section-dmm','gb')">Menor GB</button>
+          <button type="button" class="filter-btn kop-sort-btn" data-sort="gb_desc" onclick="kopSortCards('section-dmm','gb_desc')">Más GB</button>
         </div>
       </div>
     </div>
@@ -451,6 +439,7 @@
         <div class="kop-facc-chips">
           <button type="button" class="filter-btn kop-sort-btn" data-sort="seeds" onclick="kopSortCards('section-direct','seeds')">Más Seeds</button>
           <button type="button" class="filter-btn kop-sort-btn" data-sort="gb" onclick="kopSortCards('section-direct','gb')">Menor GB</button>
+          <button type="button" class="filter-btn kop-sort-btn" data-sort="gb_desc" onclick="kopSortCards('section-direct','gb_desc')">Más GB</button>
         </div>
       </div>
     </div>
@@ -558,6 +547,7 @@
         <div class="kop-facc-chips">
           <button type="button" class="filter-btn kop-sort-btn" data-sort="seeds" onclick="kopSortCards('section-nyaa','seeds')">Más Seeds</button>
           <button type="button" class="filter-btn kop-sort-btn" data-sort="gb" onclick="kopSortCards('section-nyaa','gb')">Menor GB</button>
+          <button type="button" class="filter-btn kop-sort-btn" data-sort="gb_desc" onclick="kopSortCards('section-nyaa','gb_desc')">Más GB</button>
         </div>
       </div>
     </div>
@@ -806,9 +796,10 @@
 <div id="kop-tv-modal" class="wp-modal">
   <div class="wp-top">
     <div id="kop-tv-title" class="wp-title">Reproductor Integrado</div>
-    <div style="display:flex;gap:6px;align-items:center;">
-      <button type="button" class="wp-btn" style="flex:none;padding:7px 11px;" onclick="kopTvToggleMini()">🗗 Mini</button>
-      <button type="button" class="wp-close" onclick="kopTvClose()">✕ Cerrar</button>
+    <div class="wp-top-actions">
+      <button type="button" id="kop-tv-lock-btn" class="wp-icon-btn" title="Bloquear pantalla" onclick="kopTvToggleLock()">🔒</button>
+      <button type="button" class="wp-icon-btn wp-mini-trigger" title="Modo mini" onclick="kopTvToggleMini()">⧉ <span>Mini</span></button>
+      <button type="button" class="wp-close" title="Cerrar reproductor" onclick="kopTvClose()">✕</button>
     </div>
   </div>
   <div class="wp-video-wrap" id="kop-video-wrap">
@@ -822,43 +813,56 @@
     <div id="kop-sub-picker"></div>
     <div id="kop-aud-picker"></div>
   </div>
+  <div id="kop-sub-tools" class="kop-settings-sheet">
+    <div class="kop-sheet-hdr">
+      <span>⚙️ Ajustes del Reproductor</span>
+      <button type="button" class="kop-sheet-x" onclick="kopToggleSubTools()">✕</button>
+    </div>
+    <div class="kop-sheet-sec">Reproducción</div>
+    <div class="kop-sheet-grid">
+      <button type="button" id="kop-tv-mode-btn" class="wp-sheet-btn wp-sheet-accent" onclick="kopTvToggleMode()">🔧 FFmpeg (AAC)</button>
+      <button type="button" id="kop-tv-speed-btn" class="wp-sheet-btn" onclick="kopTvCycleSpeed()">⏩ 1x</button>
+      <button type="button" id="kop-tv-aspect-btn" class="wp-sheet-btn" onclick="kopTvCycleAspect()">📐 Original</button>
+      <button type="button" id="kop-tv-sharp-btn" class="wp-sheet-btn" onclick="kopTvToggleSharp()">✨ Nitidez: OFF</button>
+      <button type="button" class="wp-sheet-btn" onclick="kopTvPiP()">⧉ Ventana Mini</button>
+    </div>
+    <div class="kop-sheet-sec">Subtítulos</div>
+    <input type="file" id="kop-local-srt-inp" accept=".srt,.vtt,.ass" style="display:none;" onchange="kopHandleLocalSrt(this)" />
+    <div class="kop-sheet-grid">
+      <button type="button" class="wp-sheet-btn" onclick="document.getElementById('kop-local-srt-inp').click()">📂 Mi .SRT</button>
+      <button type="button" id="kop-sub-style-btn" class="wp-sheet-btn" onclick="kopCycleSubStyle()">🎨 Amarillo M</button>
+    </div>
+    <div class="kop-sheet-sync">
+      <span class="kop-sheet-sync-lbl">Desfase</span>
+      <div class="kop-sheet-sync-btns">
+        <button type="button" class="wp-sheet-btn" onclick="kopAdjustSubDelay(-0.5)">−0.5s</button>
+        <button type="button" id="kop-sub-delay-lbl" class="wp-sheet-btn wp-sheet-val" onclick="kopAdjustSubDelay(0, true)">0.0s</button>
+        <button type="button" class="wp-sheet-btn" onclick="kopAdjustSubDelay(0.5)">+0.5s</button>
+      </div>
+    </div>
+  </div>
   <div class="wp-controls">
-    <div style="display:flex;align-items:center;gap:10px;padding:2px 4px 6px 4px;">
-      <span id="kop-tv-cur-lbl" style="color:#38bdf8;font-weight:800;font-size:0.78rem;min-width:52px;font-variant-numeric:tabular-nums;">0:00:00</span>
+    <div class="wp-scrubber">
+      <span id="kop-tv-cur-lbl" class="wp-time wp-time-cur">0:00:00</span>
       <input id="kop-tv-slider" type="range" min="0" max="7200" value="0" step="1"
              oninput="kopTvSliderInput(this.value)"
-             onchange="kopTvSliderCommit(this.value)"
-             style="flex:1;accent-color:#38bdf8;height:6px;cursor:pointer;" />
-      <span id="kop-tv-dur-lbl" style="color:#94a3b8;font-weight:700;font-size:0.78rem;min-width:52px;text-align:right;font-variant-numeric:tabular-nums;">--:--:--</span>
+             onchange="kopTvSliderCommit(this.value)" />
+      <span id="kop-tv-dur-lbl" class="wp-time wp-time-dur">--:--:--</span>
     </div>
-    <div class="wp-row">
-      <button type="button" id="kop-tv-prev-ep-btn" class="wp-btn" style="display:none;border-color:#fbbf24;color:#fde68a;" onclick="kopTvGoEpisode('prev')">⏮ Ant.</button>
-      <button type="button" class="wp-btn" onclick="kopTvSeek(-60)">⏪ -1m</button>
-      <button type="button" class="wp-btn" onclick="kopTvSeek(-10)">-10s</button>
-      <button type="button" id="kop-tv-play-btn" class="wp-btn" onclick="kopTvTogglePlay()">⏸️ Pausa</button>
-      <button type="button" class="wp-btn" onclick="kopTvSeek(10)">+10s</button>
-      <button type="button" class="wp-btn" onclick="kopTvSeek(60)">+1m ⏩</button>
-      <button type="button" id="kop-tv-next-ep-btn" class="wp-btn" style="display:none;border-color:#fbbf24;color:#fde68a;" onclick="kopTvGoEpisode('next')">Sig. ⏭</button>
+    <div class="wp-row wp-transport">
+      <button type="button" id="kop-tv-prev-ep-btn" class="wp-tbtn wp-tbtn-ep" style="display:none;" onclick="kopTvGoEpisode('prev')">⏮ Ant.</button>
+      <button type="button" class="wp-tbtn wp-tbtn-ghost" onclick="kopTvSeek(-60)">−1m</button>
+      <button type="button" class="wp-tbtn" onclick="kopTvSeek(-10)">↺ 10s</button>
+      <button type="button" id="kop-tv-play-btn" class="wp-tbtn-play" onclick="kopTvTogglePlay()">⏸️ Pausa</button>
+      <button type="button" class="wp-tbtn" onclick="kopTvSeek(10)">10s ↻</button>
+      <button type="button" class="wp-tbtn wp-tbtn-ghost" onclick="kopTvSeek(60)">+1m</button>
+      <button type="button" id="kop-tv-next-ep-btn" class="wp-tbtn wp-tbtn-ep" style="display:none;" onclick="kopTvGoEpisode('next')">Sig. ⏭</button>
     </div>
-    <div class="wp-row">
-      <button type="button" id="kop-tv-mode-btn" class="wp-btn" style="border-color:#38bdf8;color:#38bdf8;" onclick="kopTvToggleMode()">🔧 FFmpeg (AAC)</button>
-      <button type="button" id="kop-tv-speed-btn" class="wp-btn" onclick="kopTvCycleSpeed()">⏩ 1x</button>
-      <button type="button" id="kop-tv-sharp-btn" class="wp-btn" onclick="kopTvToggleSharp()">✨ Nitidez: OFF</button>
-      <button type="button" id="kop-tv-lock-btn" class="wp-btn" onclick="kopTvToggleLock()">🔒 Bloquear</button>
-      <button type="button" id="kop-tv-aud-btn" class="wp-btn" style="border-color:#a855f7;color:#d8b4fe;" onclick="kopTvCycleAudio()">🔊 Pista 1</button>
-      <button type="button" id="kop-tv-sub-btn" class="wp-btn" style="border-color:#34d399;color:#6ee7b7;" onclick="kopTvCycleSub()">💬 Sub 1</button>
-      <button type="button" id="kop-tv-cfg-sub-btn" class="wp-btn" onclick="kopToggleSubTools()">⚙️ Sub+</button>
-      <button type="button" id="kop-tv-aspect-btn" class="wp-btn" onclick="kopTvCycleAspect()">📐 Original</button>
-      <button type="button" class="wp-btn" onclick="kopTvFull()">⛶ Pantalla</button>
-    </div>
-    <div id="kop-sub-tools">
-      <input type="file" id="kop-local-srt-inp" accept=".srt,.vtt,.ass" style="display:none;" onchange="kopHandleLocalSrt(this)" />
-      <button type="button" class="wp-btn" onclick="document.getElementById('kop-local-srt-inp').click()">📂 Mi .SRT</button>
-      <button type="button" class="wp-btn" onclick="kopAdjustSubDelay(-0.5)">⏱️ -0.5s</button>
-      <button type="button" id="kop-sub-delay-lbl" class="wp-btn" onclick="kopAdjustSubDelay(0, true)">0.0s</button>
-      <button type="button" class="wp-btn" onclick="kopAdjustSubDelay(0.5)">⏱️ +0.5s</button>
-      <button type="button" id="kop-sub-style-btn" class="wp-btn" onclick="kopCycleSubStyle()">🎨 Amarillo M</button>
-      <button type="button" class="wp-btn" onclick="kopTvPiP()">⧉ PiP</button>
+    <div class="wp-row wp-actions">
+      <button type="button" id="kop-tv-aud-btn" class="wp-pill wp-pill-aud" onclick="kopTvCycleAudio()">🔊 Pista 1</button>
+      <button type="button" id="kop-tv-sub-btn" class="wp-pill wp-pill-sub" onclick="kopTvCycleSub()">💬 Sub 1</button>
+      <button type="button" id="kop-tv-cfg-sub-btn" class="wp-pill wp-pill-cfg" onclick="kopToggleSubTools()">⚙️ Ajustes</button>
+      <button type="button" class="wp-pill wp-pill-icon" title="Pantalla completa" onclick="kopTvFull()">⛶</button>
     </div>
   </div>
 </div>
@@ -877,8 +881,6 @@
 <!-- === KOP LUXURY PREVIEW MODAL END === -->
 
 <!-- === KOP VAULT DRAWER START === -->
-
-<button type="button" class="kop-vault-edge-tab" onclick="openKopVault()" title="Abrir Películas Para Ver">🎥 NOTAS</button>
 
 <div id="kop-vault-backdrop" class="kop-vault-backdrop" onclick="if(event.target===this)closeKopVault()">
  <div class="kop-vault-drawer" id="kop-vault-drawer">
@@ -922,7 +924,7 @@
 <div id="kop-status-modal" class="kop-status-backdrop" style="display:none;" onclick="if(event.target===this)closeKopStatusModal()">
  <div class="kop-status-dialog">
   <div class="kv-hdr-top" style="margin-bottom:12px;">
-   <div class="kv-title">📡 ESTADO DE FUENTES (v26)</div>
+   <div class="kv-title">📡 ESTADO DE FUENTES (v31)</div>
    <button type="button" class="kv-close" onclick="closeKopStatusModal()">✕</button>
   </div>
   <div id="kop-status-body" class="kop-status-body">Cargando diagnóstico...</div>
@@ -1012,7 +1014,7 @@ window.__KOP_PAGE__ = {
   prevEpLabel: {{ (prev_ep_label or '')|tojson }}
 };
 </script>
-<script src="/static/kop.js?v=26"></script>
-<script src="/kop_player_pro.js?v=26"></script>
-<script src="/kop_series.js?v=26"></script>
+<script src="/static/kop.js?v=31"></script>
+<script src="/kop_player_pro.js?v=31"></script>
+<script src="/kop_series.js?v=31"></script>
 </body></html>

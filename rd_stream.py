@@ -597,6 +597,8 @@ def _get_tv_session(sid=None):
                     "active_s": -1,
                     "sub_ss": 0,
                     "sub_abs": True,
+                    "remux_ss": 0.0,
+                    "remux_gen": 0,
                 },
                 "updated_at": now,
             }
@@ -926,6 +928,8 @@ def tv_live_state():
             "active_s": p.get("active_s", -1),
             "sub_ss": p.get("sub_ss", 0),
             "sub_abs": bool(p.get("sub_abs", True)),
+            "remux_ss": round(float(p.get("remux_ss", 0.0) or 0.0), 3),
+            "remux_gen": int(p.get("remux_gen", 0) or 0),
             "vtt": "".join(list(sess["vtt_lines"])) if len(sess["vtt_lines"]) > 1 else "",
         })
 
@@ -1067,10 +1071,10 @@ def tv_audio():
         cmd += ["-seekable", "0"]
     elif not is_local_p2p:
         cmd += ["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "3", "-rw_timeout", "15000000"]
-    cmd += ["-analyzeduration", "1500000", "-probesize", "2000000", "-fflags", "+genpts+discardcorrupt"]
+    cmd += ["-analyzeduration", "1500000", "-probesize", "2000000", "-fflags", "+discardcorrupt"]
     if ss > 0:
         cmd += ["-ss", f"{ss:.3f}"]
-    cmd += ["-i", u, "-vn", "-sn", "-map", f"0:a:{a_idx}?", "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k", "-af", "volume=1.4,aresample=async=1:first_pts=0", "-f", "adts", "pipe:1"]
+    cmd += ["-i", u, "-vn", "-sn", "-map", f"0:a:{a_idx}?", "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k", "-af", "volume=1.4,aresample=async=1", "-f", "adts", "pipe:1"]
     try:
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=65536)
         with sess["lock"]:
@@ -1097,6 +1101,42 @@ def tv_audio():
     return Response(gen(), mimetype="audio/aac", headers={"Cache-Control": "no-store", "Accept-Ranges": "none"}, direct_passthrough=True)
 
 
+def _read_pts_pipe(fd_r, sess, expected_gen, fallback_ss, done_ev):
+    tb_num, tb_den = 1.0, 1000.0
+    actual_ss = None
+    try:
+        with os.fdopen(fd_r, "r", encoding="utf-8", errors="replace") as f:
+            for ln in f:
+                s = ln.strip()
+                if not s:
+                    continue
+                if s.startswith("#tb 0:"):
+                    m_tb = re.search(r"#tb\s+0:\s*(\d+)\s*/\s*(\d+)", s)
+                    if m_tb:
+                        tb_num = float(m_tb.group(1))
+                        tb_den = max(1.0, float(m_tb.group(2)))
+                elif not s.startswith("#"):
+                    parts = [p.strip() for p in s.split(",")]
+                    if len(parts) >= 3:
+                        try:
+                            pts_val = int(parts[2])
+                            cand = pts_val * (tb_num / tb_den)
+                            if cand >= 0 and (fallback_ss <= 0 or abs(cand - fallback_ss) <= 30.0):
+                                actual_ss = round(cand, 3)
+                        except Exception:
+                            pass
+                    break
+    except Exception:
+        pass
+    finally:
+        if actual_ss is not None:
+            with sess["lock"]:
+                if sess.get("gen") == expected_gen:
+                    sess["probe"]["remux_ss"] = actual_ss
+                    sess["probe"]["remux_gen"] = expected_gen
+        done_ev.set()
+
+
 def tv_remux():
     if request.method == "HEAD":
         return Response(b"", status=200, mimetype="video/mp4", headers={"Cache-Control": "no-store", "Accept-Ranges": "none"})
@@ -1115,6 +1155,7 @@ def tv_remux():
     sub_is_image = False
     with sess["lock"]:
         sess["gen"] = sess.get("gen", 0) + 1
+        my_gen = sess["gen"]
         _kill_proc(sess.get("ff_proc"))
         sess["ff_proc"] = None
         if sess["probe"].get("url") != u:
@@ -1152,6 +1193,8 @@ def tv_remux():
                     "sub_ss": ss,
                     "sub_abs": True,
                 })
+        sess["probe"]["remux_ss"] = round(ss, 3)
+        sess["probe"]["remux_gen"] = my_gen
         known_vcodec = (sess["probe"].get("vcodec") or "").lower()
         if s_idx >= 0:
             for sub_it in sess["probe"].get("mkv_subs") or []:
@@ -1181,10 +1224,10 @@ def tv_remux():
         base += ["-seekable", "0"]
     elif not is_local_p2p:
         base += ["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "3", "-rw_timeout", "15000000"]
-    base += ["-analyzeduration", "2500000", "-probesize", "3500000", "-fflags", "+genpts+discardcorrupt"]
+    base += ["-analyzeduration", "2500000", "-probesize", "3500000", "-fflags", "+discardcorrupt"]
     if ss > 0:
-        base += ["-ss", f"{ss:.2f}"]
-    base += ["-i", u]
+        base += ["-noaccurate_seek", "-ss", f"{ss:.2f}"]
+    base += ["-copyts", "-i", u]
 
     use_mp4 = (req_fmt != "mkv") and (known_vcodec not in MP4_UNSUPPORTED_VCODECS)
 
@@ -1196,8 +1239,8 @@ def tv_remux():
             va_args += ["-tag:v", "hvc1"]
         va_args += [
             "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k",
-            "-af", "volume=1.4,aresample=async=1:first_pts=0",
-            "-avoid_negative_ts", "make_zero", "-max_interleave_delta", "0",
+            "-af", "volume=1.4,aresample=async=1",
+            "-start_at_zero", "-avoid_negative_ts", "make_zero", "-max_interleave_delta", "0",
             "-max_muxing_queue_size", "4096",
         ]
         if as_mp4:
@@ -1210,21 +1253,45 @@ def tv_remux():
             va_args += ["-f", "matroska", "-flush_packets", "1", "pipe:1"]
         return va_args
 
-    def _spawn(as_mp4, with_sub):
+    def _spawn(as_mp4, with_sub, with_pts=True):
         va = _build_va(as_mp4)
-        if with_sub and s_idx >= 0:
-            sub_r, sub_w = os.pipe()
-            sub_args = ["-map", f"0:s:{s_idx}?", "-c:s", "webvtt"]
-            if ss > 0:
-                sub_args += ["-output_ts_offset", f"{ss:.2f}"]
-            sub_args += ["-flush_packets", "1", "-f", "webvtt", f"pipe:{sub_w}"]
-            p = subprocess.Popen(base + va + sub_args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, pass_fds=(sub_w,), bufsize=65536)
-            os.close(sub_w)
-            threading.Thread(target=_read_sub_pipe, args=(sub_r, sess, my_sub_gen), daemon=True).start()
-            return p
-        return subprocess.Popen(base + va, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=65536)
+        extra_args = []
+        pass_fds = []
+        pts_ev = threading.Event()
+        sub_r_fd = None
+        pts_r_fd = None
+        close_after = []
 
-    proc = _spawn(use_mp4, s_idx >= 0)
+        if with_sub and s_idx >= 0:
+            sub_r_fd, sub_w = os.pipe()
+            pass_fds.append(sub_w)
+            close_after.append(sub_w)
+            extra_args += ["-map", f"0:s:{s_idx}?", "-c:s", "webvtt", "-flush_packets", "1", "-f", "webvtt", f"pipe:{sub_w}"]
+
+        if with_pts:
+            pts_r_fd, pts_w = os.pipe()
+            pass_fds.append(pts_w)
+            close_after.append(pts_w)
+            extra_args += ["-map", "0:V:0", "-c:v", "copy", "-frames:v", "1", "-f", "framecrc", f"pipe:{pts_w}"]
+        else:
+            pts_ev.set()
+
+        p = subprocess.Popen(
+            base + va + extra_args,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            pass_fds=tuple(pass_fds),
+            bufsize=65536,
+        )
+        for fd in close_after:
+            os.close(fd)
+        if sub_r_fd is not None:
+            threading.Thread(target=_read_sub_pipe, args=(sub_r_fd, sess, my_sub_gen), daemon=True).start()
+        if pts_r_fd is not None:
+            threading.Thread(target=_read_pts_pipe, args=(pts_r_fd, sess, my_gen, ss, pts_ev), daemon=True).start()
+        return p, pts_ev
+
+    proc, pts_ev = _spawn(use_mp4, s_idx >= 0, with_pts=True)
     with sess["lock"]:
         sess["ff_proc"] = proc
     threading.Thread(target=_parse_ffmpeg_stderr, args=(proc, u, s_idx, sess), daemon=True).start()
@@ -1237,13 +1304,16 @@ def tv_remux():
             if sess.get("ff_proc") is proc:
                 sess["ff_proc"] = None
             sess["probe"]["active_s"] = -1
-        # Automatic fallback to Matroska without subtitle pipe if fMP4 or subtitle mapping failed
-        proc = _spawn(False, False)
+        proc, pts_ev = _spawn(False, False, with_pts=True)
         with sess["lock"]:
             sess["ff_proc"] = proc
         threading.Thread(target=_parse_ffmpeg_stderr, args=(proc, u, -1, sess), daemon=True).start()
         first_chunk = proc.stdout.read(4096)
         out_mime = "video/x-matroska"
+
+    pts_ev.wait(timeout=0.15)
+    with sess["lock"]:
+        actual_ss = round(float(sess["probe"].get("remux_ss", ss) or 0.0), 3)
 
     def gen():
         try:
@@ -1267,6 +1337,7 @@ def tv_remux():
             "Cache-Control": "no-store, no-cache, must-revalidate",
             "Accept-Ranges": "none",
             "X-Accel-Buffering": "no",
+            "X-Kop-Actual-SS": f"{actual_ss:.3f}",
         },
         direct_passthrough=True,
     )
