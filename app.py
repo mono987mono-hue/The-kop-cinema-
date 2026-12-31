@@ -145,19 +145,52 @@ def compress_response(response):
 
 @app.template_filter("clean_title")
 def _clean_card_title_filter(title, source=""):
-    t = str(title or "").strip()
-    if not t:
+    from markupsafe import Markup, escape as _esc
+    raw = str(title or "").strip()
+    if not raw:
         return ""
-    # Strip redundant leading [⚡ Directo], [Addon Latam], [[⚡ Directo] Source] prefixes
+    t = raw
+    # Strip redundant leading [⚡ Directo], [[...] ...], or stray "LatinoBox 1080p]" prefixes
     t = re.sub(r"^\s*\[\s*\[[^\]]*\]\s*", "", t)
     t = re.sub(r"^\s*\[(?:⚡\s*Directo|Directo|Stream Directo|TorBox|TB\+?)\]\s*", "", t, flags=re.I)
+    # Strip stray unmatched closing-bracket prefix like "LatinoBox 1080p] "
+    t = re.sub(r"^\s*[^\[\]\n]{1,42}\]\s*", "", t)
     if source:
-        src_clean = re.sub(r"[⚡✨🔥⭐]+", "", str(source)).strip()
-        if src_clean:
-            t = re.sub(r"^\s*\[\s*" + re.escape(src_clean) + r"\s*\]\s*", "", t, flags=re.I)
-            t = re.sub(r"^\s*" + re.escape(src_clean) + r"\s*(?:1080p|2160p|720p|4K)?\s*(?:\||-|·|:)?\s*", "", t, flags=re.I)
+        src_clean = re.sub(r"[⚡✨🔥⭐·•|]+", " ", str(source)).strip()
+        src_base = src_clean.split()[0] if src_clean else ""
+        for cand in (src_clean, src_base):
+            if cand and len(cand) >= 3:
+                t = re.sub(r"^\s*\[\s*" + re.escape(cand) + r"[^\]]*\]\s*", "", t, flags=re.I)
+                t = re.sub(r"^\s*" + re.escape(cand) + r"\s*(?:1080p|2160p|720p|4K)?\s*(?:\]|\||-|·|:)+\s*", "", t, flags=re.I)
     t = re.sub(r"^\s*[\]\|\-·:]+\s*", "", t).strip()
-    return t or str(title or "").strip()
+    if not t:
+        t = raw
+
+    # Split into main filename + structured metadata lines (Stremio-style readability)
+    parts = [p.strip() for p in re.split(r"\s*\|\s*|\n+", t) if p.strip()]
+    if not parts:
+        return _esc(t)
+
+    main_line = parts[0]
+    meta_lines = []
+    for seg in parts[1:]:
+        # Remove redundant "⚙️ AddonName" token inside metadata since addon is shown bottom-right
+        seg_clean = re.sub(r"(?:\s*[•·]\s*)?⚙️\s*[^•·|]+", "", seg).strip(" •·-")
+        if not seg_clean:
+            continue
+        seg_clean = re.sub(r"\s*•\s*", " · ", seg_clean)
+        # Merge very short adjacent audio/codec segments onto previous tech line for clean density
+        if meta_lines and len(seg_clean) <= 18 and len(meta_lines[-1]) <= 36 and not seg_clean.startswith("🌐"):
+            meta_lines[-1] = meta_lines[-1] + " · " + seg_clean
+        else:
+            meta_lines.append(seg_clean)
+
+    out = f'<span class="kop-tt-main">{_esc(main_line)}</span>'
+    if meta_lines:
+        out += '<div class="kop-tt-meta-wrap">' + "".join(
+            f'<div class="kop-tt-meta">{_esc(ml)}</div>' for ml in meta_lines[:3]
+        ) + "</div>"
+    return Markup(out)
 
 
 DIRECT_CARD_TEMPLATE = """
@@ -469,7 +502,7 @@ def api_status():
     mirrors["dontorrent"] = get_active_dontorrent() or "-"
     return jsonify({
         "ok": True,
-        "version": "v31",
+        "version": "v32",
         "sources": SOURCE_DIAG.snapshot(),
         "mirrors": mirrors,
         "keys": engines,
@@ -1720,13 +1753,13 @@ def serve_tudum_mp3():
 @app.route('/sw.js')
 def service_worker_js():
     sw_code = r"""
-const KOP_CACHE = 'kop-static-v31';
+const KOP_CACHE = 'kop-static-v32';
 const KOP_ASSETS = [
-  '/static/kop.css?v=31',
-  '/static/kop.js?v=31',
-  '/kop_series.css?v=31',
-  '/kop_series.js?v=31',
-  '/kop_player_pro.js?v=31',
+  '/static/kop.css?v=32',
+  '/static/kop.js?v=32',
+  '/kop_series.css?v=32',
+  '/kop_series.js?v=32',
+  '/kop_player_pro.js?v=32',
   '/tudum.mp3',
   '/manifest.json'
 ];

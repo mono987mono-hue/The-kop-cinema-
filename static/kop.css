@@ -4227,21 +4227,54 @@ form.kop-magnet-bar button.kop-magnet-paste:active {
   letter-spacing: -0.01em;
 }
 
-/* 8. Filter Accordion & Torrent Cards (Obsidian + Gold + Emerald Play) */
+/* 8. Filter Accordion & Torrent Cards (Stremio-style Readability + Crisp Borders) */
 .kop-facc {
   background: #141210 !important;
-  border: 1px solid rgba(255, 255, 255, 0.07) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
   box-shadow: none !important;
   border-radius: 12px !important;
 }
 .torrent-card.kop-stremio-card {
-  background: #141210 !important;
-  border: 1px solid rgba(255, 255, 255, 0.07) !important;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35) !important;
-  border-radius: 14px !important;
+  background: #161411 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 6px 18px rgba(0, 0, 0, 0.48) !important;
+  border-radius: 15px !important;
+  padding: 13px 14px 12px 14px !important;
+  margin-bottom: 13px !important;
 }
 .torrent-card.kop-stremio-card.highlight-multi {
-  border-color: rgba(229, 184, 40, 0.24) !important;
+  border-color: rgba(229, 184, 40, 0.34) !important;
+}
+.torrent-card.kop-stremio-card .torrent-title {
+  margin-bottom: 8px !important;
+  word-break: break-word !important;
+  overflow-wrap: anywhere !important;
+}
+.kop-tt-main {
+  display: block;
+  font-size: 0.87rem;
+  font-weight: 700;
+  line-height: 1.38;
+  color: #f5f2eb;
+  letter-spacing: -0.005em;
+}
+.kop-tt-meta-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 6px;
+}
+.kop-tt-meta {
+  font-size: 0.77rem;
+  font-weight: 400;
+  line-height: 1.42;
+  color: #a8a296;
+}
+.torrent-card.kop-stremio-card .kop-sc-specs {
+  margin-top: 8px !important;
+  padding-top: 8px !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.07) !important;
+  margin-bottom: 9px !important;
 }
 .torrent-card.kop-stremio-card .actions-row {
   display: flex !important;
@@ -4269,10 +4302,13 @@ form.kop-magnet-bar button.kop-magnet-paste:active {
   justify-content: center !important;
   box-shadow: none !important;
 }
-.torrent-card.kop-stremio-card .actions-row .kop-act-sec {
-  background: #1c1a16 !important;
-  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+.torrent-card.kop-stremio-card .actions-row .kop-act-sec,
+.torrent-card.kop-stremio-card .actions-row .kop-copy-btn,
+.torrent-card.kop-stremio-card .actions-row button:not(.kop-play-btn):not(.btn-play-local) {
+  background: #1d1a16 !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
   color: #f5f2eb !important;
+  -webkit-text-fill-color: #f5f2eb !important;
 }
 @media (max-width: 390px) {
   .torrent-card.kop-stremio-card .actions-row > a,
