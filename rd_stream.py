@@ -444,6 +444,81 @@ MAX_PROBE_CACHE = 40
 PROBE_CACHE_TTL = 1800
 
 
+IMAGE_SUB_CODECS = ("hdmv_pgs_subtitle", "pgssub", "dvd_subtitle", "dvb_subtitle", "xsub", "vobsub")
+NATIVE_AUDIO_CODECS = ("aac", "mp3", "opus", "vorbis", "flac", "mp4a")
+MP4_UNSUPPORTED_VCODECS = ("vp8", "theora", "wmv1", "wmv2", "wmv3", "vc1", "mpeg2video", "msmpeg4v3", "rv40")
+
+
+def _classify_lang(lang_code, title_meta=""):
+    lc = re.sub(r"[^a-z0-9\-_]", "", str(lang_code or "").lower())
+    tm = str(title_meta or "").lower()
+    blob = f" {lc} {tm} "
+
+    has_lat = bool(re.search(r"\b(lat|latino|latam|419|mx|mex|mexico|méxico|es-419|es-mx|latin)\b", blob))
+    has_spa = bool(re.search(r"\b(spa|esn|esp|es|castellano|castilian|spanish|espanol|español|es-es)\b", blob))
+    has_eng = bool(re.search(r"\b(eng|en|english|ingles|inglés|en-us|en-gb)\b", blob))
+    has_jpn = bool(re.search(r"\b(jpn|jap|ja|japanese|japones|japonés)\b", blob))
+    has_por = bool(re.search(r"\b(por|pt|pt-br|portuguese|portugues|portugués|brazilian|brasil)\b", blob))
+    has_fra = bool(re.search(r"\b(fra|fre|fr|french|frances|francés)\b", blob))
+    has_ita = bool(re.search(r"\b(ita|it|italian|italiano)\b", blob))
+    has_ger = bool(re.search(r"\b(ger|deu|de|german|aleman|alemán)\b", blob))
+    has_kor = bool(re.search(r"\b(kor|ko|korean|coreano)\b", blob))
+    has_rus = bool(re.search(r"\b(rus|ru|russian|ruso)\b", blob))
+
+    if has_lat:
+        return "🇲🇽 Español Latino", True, 0
+    if has_spa:
+        return "🇪🇸 Español", True, 1
+    if has_eng:
+        return "🇬🇧 Inglés", False, 2
+    if has_jpn:
+        return "🇯🇵 Japonés", False, 3
+    if has_por:
+        return "🇧🇷 Portugués", False, 3
+    if has_fra:
+        return "🇫🇷 Francés", False, 3
+    if has_ita:
+        return "🇮🇹 Italiano", False, 3
+    if has_ger:
+        return "🇩🇪 Alemán", False, 3
+    if has_kor:
+        return "🇰🇷 Coreano", False, 3
+    if has_rus:
+        return "🇷🇺 Ruso", False, 3
+    if lc and lc not in ("und", "unk", "unknown"):
+        return f"🌐 {lc.upper()}", False, 4
+    return "", False, 5
+
+
+def _format_sub_codec(codec_name):
+    cn = str(codec_name or "").strip().lower()
+    if any(k in cn for k in ("pgs",)):
+        return "PGS", True
+    if any(k in cn for k in ("dvd", "vobsub")):
+        return "DVD", True
+    if any(k in cn for k in ("dvb", "xsub")):
+        return "IMG", True
+    if cn in ("subrip", "srt"):
+        return "SRT", False
+    if cn in ("ass", "ssa"):
+        return "ASS", False
+    if cn == "webvtt":
+        return "VTT", False
+    if cn in ("mov_text", "tx3g"):
+        return "TX3G", False
+    if cn:
+        return cn.upper()[:6], False
+    return "TXT", False
+
+
+def _compute_direct_compat(vcodec, format_name, tracks):
+    vc = str(vcodec or "").strip().lower()
+    fm = str(format_name or "").strip().lower()
+    v_ok = (not vc) or (vc in ("h264", "avc", "avc1", "vp8", "vp9", "av1"))
+    f_ok = (not fm) or any(k in fm for k in ("mp4", "mov", "webm", "matroska"))
+    return bool(v_ok and f_ok)
+
+
 def _probe_cache_get(url):
     if not url:
         return None
@@ -459,13 +534,20 @@ def _probe_cache_get(url):
         return dict(entry["data"])
 
 
-def _probe_cache_set(url, data):
+def _probe_cache_set(url, data, source_tag="ffmpeg"):
     if not url or not isinstance(data, dict):
         return
     if not data.get("tracks") and not data.get("duration") and not data.get("mkv_subs"):
         return
     with PROBE_CACHE_LOCK:
-        PROBE_LRU_CACHE[url] = {"ts": time.time(), "data": dict(data)}
+        existing = (PROBE_LRU_CACHE.get(url) or {}).get("data") or {}
+        if existing.get("probed_by") == "ffprobe" and source_tag != "ffprobe":
+            # Never overwrite a full ffprobe scan with a partial ffmpeg stderr parse
+            if len(data.get("tracks") or []) <= len(existing.get("tracks") or []) and len(data.get("mkv_subs") or []) <= len(existing.get("mkv_subs") or []):
+                return
+        snap = dict(data)
+        snap["probed_by"] = source_tag
+        PROBE_LRU_CACHE[url] = {"ts": time.time(), "data": snap}
         PROBE_LRU_CACHE.move_to_end(url)
         while len(PROBE_LRU_CACHE) > MAX_PROBE_CACHE:
             PROBE_LRU_CACHE.popitem(last=False)
@@ -484,7 +566,6 @@ def _get_tv_session(sid=None):
     key = re.sub(r"[^a-zA-Z0-9_-]", "", str(sid or "default"))[:32] or "default"
     now = time.time()
     with TV_SESSIONS_LOCK:
-        # Evict very old idle sessions (> 3h)
         for k in list(TV_SESSIONS.keys()):
             if k != key and (now - TV_SESSIONS[k]["updated_at"]) > 10800:
                 old = TV_SESSIONS.pop(k, None)
@@ -498,6 +579,7 @@ def _get_tv_session(sid=None):
                 "sid": key,
                 "lock": threading.Lock(),
                 "gen": 0,
+                "sub_gen": 0,
                 "ff_proc": None,
                 "aud_proc": None,
                 "dir_sub_proc": None,
@@ -508,8 +590,13 @@ def _get_tv_session(sid=None):
                     "audios": 1,
                     "tracks": [],
                     "mkv_subs": [],
+                    "vcodec": "",
+                    "format_name": "",
+                    "direct_compat": True,
+                    "probed_by": "",
                     "active_s": -1,
                     "sub_ss": 0,
+                    "sub_abs": True,
                 },
                 "updated_at": now,
             }
@@ -532,6 +619,18 @@ def _req_sid():
 def _resolve_mkv_url(u):
     if not u:
         return ""
+    if "/tv_direct?" in u and "u=" in u:
+        try:
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(u).query)
+            if qs.get("u"):
+                u = qs["u"][0]
+        except Exception:
+            pass
+    if "/latam_stream/video.mp4?u=" in u:
+        try:
+            return urllib.parse.unquote(u.split("?u=", 1)[1].split("&")[0])
+        except Exception:
+            pass
     m = re.search(r"/rd_proxy/([a-z0-9_]+)\.mkv", u, re.I)
     if m:
         rk = m.group(1).lower()
@@ -543,14 +642,58 @@ def _resolve_mkv_url(u):
     return u
 
 
-def _read_sub_pipe(fd_r, sess):
+def _read_sub_pipe(fd_r, sess, expected_sub_gen):
     try:
         with os.fdopen(fd_r, "r", encoding="utf-8", errors="replace") as f:
             for ln in f:
                 with sess["lock"]:
+                    if sess.get("sub_gen") != expected_sub_gen:
+                        break
                     sess["vtt_lines"].append(ln)
     except Exception:
         pass
+
+
+def _merge_probe_into_session(sess, u, dur=0, tracks=None, mkv_subs=None, vcodec="", format_name="", source_tag="ffmpeg"):
+    with sess["lock"]:
+        p = sess["probe"]
+        same_url = (p.get("url") == u)
+        already_ffprobe = same_url and (p.get("probed_by") == "ffprobe")
+
+        if not same_url:
+            p["url"] = u
+            p["duration"] = 0
+            p["tracks"] = []
+            p["audios"] = 1
+            p["mkv_subs"] = []
+            p["vcodec"] = ""
+            p["format_name"] = ""
+            p["probed_by"] = ""
+
+        if dur and dur > 0:
+            p["duration"] = round(dur)
+        if vcodec and (not p.get("vcodec") or source_tag == "ffprobe"):
+            p["vcodec"] = vcodec.lower()
+        if format_name and (not p.get("format_name") or source_tag == "ffprobe"):
+            p["format_name"] = format_name.lower()
+
+        if tracks:
+            if not already_ffprobe or source_tag == "ffprobe" or len(tracks) > len(p.get("tracks") or []):
+                p["tracks"] = tracks
+                p["audios"] = len(tracks)
+
+        if mkv_subs is not None:
+            if not already_ffprobe or source_tag == "ffprobe" or len(mkv_subs) > len(p.get("mkv_subs") or []):
+                p["mkv_subs"] = mkv_subs
+
+        if source_tag == "ffprobe" or not p.get("probed_by"):
+            p["probed_by"] = source_tag
+
+        p["direct_compat"] = _compute_direct_compat(p.get("vcodec", ""), p.get("format_name", ""), p.get("tracks") or [])
+        probe_snap = dict(p)
+
+    _probe_cache_set(u, probe_snap, source_tag=source_tag)
+    return probe_snap
 
 
 def _parse_ffmpeg_stderr(proc, u, s_idx, sess):
@@ -561,70 +704,119 @@ def _parse_ffmpeg_stderr(proc, u, s_idx, sess):
             if not parsed:
                 txt = line.decode("utf-8", errors="replace")
                 buf.append(txt)
-                if "Output #0" in txt or "Stream mapping:" in txt or "Press [q]" in txt or len(buf) > 900:
+                if "Output #0" in txt or "Stream mapping:" in txt or "Press [q]" in txt or len(buf) > 4000:
                     parsed = True
                     info = "".join(buf)
                     dm = re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", info)
                     dur = round(int(dm.group(1)) * 3600 + int(dm.group(2)) * 60 + float(dm.group(3))) if dm else 0
 
+                    vcodec = ""
+                    fmt_name = ""
+                    fm = re.search(r"Input #0,\s*([^,\r\n]+)", info)
+                    if fm:
+                        fmt_name = fm.group(1).strip().lower()
+
                     chunks = re.split(r"Stream #0:", info)[1:]
                     tracks, mkv_subs, ai, si = [], [], 0, 0
                     for chunk in chunks:
-                        first_line = chunk.splitlines()[0]
-                        if "Audio:" in first_line or "Audio:" in chunk:
+                        first_line = chunk.splitlines()[0] if chunk.splitlines() else ""
+                        if "Video:" in first_line and not vcodec:
+                            vm = re.search(r"Video:\s*([a-zA-Z0-9_]+)", first_line)
+                            if vm:
+                                vcodec = vm.group(1).lower()
+                        elif "Audio:" in first_line:
                             lang_m = re.search(r"^\d+(?:\[[^\]]+\])?\(([^)]+)\)", first_line)
-                            lang = lang_m.group(1).upper() if lang_m else ""
-                            if not lang:
-                                meta_lang = re.search(r"language\s*:\s*([a-zA-Z]+)", chunk, re.I)
+                            lang_raw = lang_m.group(1) if lang_m else ""
+                            if not lang_raw:
+                                meta_lang = re.search(r"language\s*:\s*([a-zA-Z0-9\-]+)", chunk, re.I)
                                 if meta_lang:
-                                    lang = meta_lang.group(1).upper()
+                                    lang_raw = meta_lang.group(1)
                             tm = re.search(r"title\s*:\s*([^\r\n]+)", chunk, re.I)
                             t_meta = tm.group(1).strip() if tm else ""
 
-                            full_t = (t_meta + " " + lang).lower()
-                            if any(w in full_t for w in ("lat", "419", "mex", "latino")):
-                                lbl = "🇲🇽 Español Latino"
-                            elif any(w in full_t for w in ("spa", "es", "esp", "castellano", "spanish")):
-                                lbl = "🇪🇸 Español"
-                            elif any(w in full_t for w in ("eng", "en", "english")):
-                                lbl = "🇬🇧 Inglés"
-                            elif lang:
-                                lbl = f"🌐 {lang}"
-                            else:
-                                lbl = f"Audio {ai+1}"
+                            cm = re.search(r"Audio:\s*([a-zA-Z0-9_]+)", first_line)
+                            acodec = cm.group(1).lower() if cm else ""
+                            ch_lbl = "7.1" if "7.1" in first_line else ("5.1" if "5.1" in first_line else ("2.0" if "stereo" in first_line else ""))
 
-                            if t_meta and lbl not in t_meta:
-                                lbl += f" ({t_meta[:12]})"
+                            lang_lbl, is_lat, prio = _classify_lang(lang_raw, t_meta)
+                            if not lang_lbl:
+                                lang_lbl = t_meta[:20] if t_meta else f"Audio {ai + 1}"
+                            elif t_meta and t_meta.lower() not in lang_lbl.lower():
+                                lang_lbl = f"{lang_lbl} · {t_meta[:16]}"
+                            tech = " ".join(x for x in (acodec.upper(), ch_lbl) if x)
+                            full_lbl = f"{lang_lbl} ({tech})" if tech else lang_lbl
 
-                            tracks.append({"idx": ai, "lang": lbl, "is_latino": bool("Español" in lbl or "Latino" in lbl)})
+                            tracks.append({
+                                "idx": ai,
+                                "lang": full_lbl,
+                                "codec": acodec,
+                                "channels": ch_lbl or "2.0",
+                                "native_ok": acodec in NATIVE_AUDIO_CODECS,
+                                "title": t_meta[:30],
+                                "is_latino": is_lat,
+                                "prio": prio,
+                            })
                             ai += 1
-                        elif "Subtitle:" in first_line or "Subtitle:" in chunk:
-                            if not any(b in chunk.lower() for b in ("pgs", "dvd_subtitle", "dvb_subtitle", "xsub")):
-                                mkv_subs.append({"idx": si, "lang": "SUB", "label": f"Sub {si+1}", "prio": 1})
+                        elif "Subtitle:" in first_line:
+                            lang_m = re.search(r"^\d+(?:\[[^\]]+\])?\(([^)]+)\)", first_line)
+                            lang_raw = lang_m.group(1) if lang_m else ""
+                            if not lang_raw:
+                                meta_lang = re.search(r"language\s*:\s*([a-zA-Z0-9\-]+)", chunk, re.I)
+                                if meta_lang:
+                                    lang_raw = meta_lang.group(1)
+                            tm = re.search(r"title\s*:\s*([^\r\n]+)", chunk, re.I)
+                            t_meta = tm.group(1).strip() if tm else ""
+                            sm = re.search(r"Subtitle:\s*([a-zA-Z0-9_]+)", first_line)
+                            scodec = sm.group(1).lower() if sm else ""
+                            c_lbl, is_img = _format_sub_codec(scodec)
+                            lang_lbl, _, prio = _classify_lang(lang_raw, t_meta)
+                            base_lbl = lang_lbl or (t_meta[:22] if t_meta else f"Subtítulo #{si + 1}")
+                            if lang_lbl and t_meta and t_meta.lower() not in lang_lbl.lower():
+                                base_lbl = f"{lang_lbl} · {t_meta[:18]}"
+                            mkv_subs.append({
+                                "idx": si,
+                                "lang": lang_raw.upper() or "UND",
+                                "title": t_meta[:30],
+                                "codec": scodec,
+                                "codec_label": c_lbl,
+                                "is_image": is_img,
+                                "label": f"{base_lbl} [{c_lbl}]",
+                                "prio": prio + (10 if is_img else 0),
+                            })
                             si += 1
 
-                    with sess["lock"]:
-                        if dur > 0:
-                            sess["probe"]["duration"] = dur
-                        if tracks:
-                            sess["probe"]["tracks"] = tracks
-                            sess["probe"]["audios"] = len(tracks)
-                        if mkv_subs:
-                            sess["probe"]["mkv_subs"] = mkv_subs
-                        sess["probe"]["url"] = u
-                        probe_snap = dict(sess["probe"])
-                    _probe_cache_set(u, probe_snap)
+                    mkv_subs.sort(key=lambda x: (x.get("prio", 9), x.get("idx", 0)))
+                    _merge_probe_into_session(
+                        sess, u, dur=dur, tracks=tracks, mkv_subs=mkv_subs,
+                        vcodec=vcodec, format_name=fmt_name, source_tag="ffmpeg",
+                    )
     except Exception as e:
         print("[Parse FFmpeg Error]", e)
+
+
+def _run_ffprobe_json(u, timeout=12):
+    cmd = [
+        "ffprobe", "-v", "quiet",
+        "-protocol_whitelist", "file,http,https,tcp,tls,crypto",
+        "-user_agent", HEADERS["User-Agent"],
+        "-rw_timeout", "10000000",
+        "-analyzeduration", "8000000", "-probesize", "10000000",
+        "-print_format", "json", "-show_format", "-show_streams", u,
+    ]
+    pr = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+    if pr.returncode == 0 and pr.stdout:
+        return json.loads(pr.stdout)
+    return None
 
 
 def tv_probe():
     sess = _get_tv_session(_req_sid())
     raw_u = request.args.get("u", "").strip()
+    force = request.args.get("force", "") in ("1", "true", "yes")
     u = _resolve_mkv_url(raw_u) if raw_u else sess["probe"].get("url", "")
     if u:
-        cached = _probe_cache_get(u)
-        if cached:
+        cached = None if force else _probe_cache_get(u)
+        if cached and cached.get("probed_by") == "ffprobe":
             with sess["lock"]:
                 sess["probe"].update({
                     "url": u,
@@ -632,23 +824,22 @@ def tv_probe():
                     "audios": cached.get("audios", 1),
                     "tracks": cached.get("tracks", []),
                     "mkv_subs": cached.get("mkv_subs", []),
+                    "vcodec": cached.get("vcodec", ""),
+                    "format_name": cached.get("format_name", ""),
+                    "direct_compat": cached.get("direct_compat", True),
+                    "probed_by": "ffprobe",
                 })
                 out = dict(sess["probe"])
                 out["cached"] = True
             return jsonify(out)
 
         try:
-            cmd = [
-                "ffprobe", "-v", "quiet",
-                "-protocol_whitelist", "file,http,https,tcp,tls,crypto",
-                "-headers", "User-Agent: " + HEADERS["User-Agent"] + "\r\nReferer: https://web.stremio.com/\r\nOrigin: https://web.stremio.com\r\n",
-                "-analyzeduration", "3000000", "-probesize", "2500000",
-                "-print_format", "json", "-show_format", "-show_streams", u,
-            ]
-            pr = subprocess.run(cmd, capture_output=True, text=True, timeout=6)
-            if pr.returncode == 0 and pr.stdout:
-                jd = json.loads(pr.stdout)
-                dur = float((jd.get("format") or {}).get("duration") or 0)
+            jd = _run_ffprobe_json(u, timeout=12)
+            if jd:
+                fmt = jd.get("format") or {}
+                dur = float(fmt.get("duration") or 0)
+                fmt_name = str(fmt.get("format_name") or "").lower()
+                vcodec = ""
                 tracks = []
                 mkv_subs = []
                 ai = 0
@@ -656,64 +847,61 @@ def tv_probe():
                 for st in jd.get("streams") or []:
                     ctype = st.get("codec_type")
                     tags = st.get("tags") or {}
-                    lang = (tags.get("language") or tags.get("LANGUAGE") or "und").upper()
+                    disp = st.get("disposition") or {}
+                    lang_raw = (tags.get("language") or tags.get("LANGUAGE") or "").strip()
                     title_m = (tags.get("title") or tags.get("TITLE") or "").strip()
-                    codec_n = (st.get("codec_name") or "").upper()
-                    channels = st.get("channels") or 2
-                    ch_layout = (st.get("channel_layout") or "").strip()
-                    ch_lbl = "5.1" if channels == 6 or "5.1" in ch_layout else ("7.1" if channels == 8 or "7.1" in ch_layout else "2.0")
+                    codec_n = (st.get("codec_name") or "").lower()
 
-                    if ctype == "audio":
-                        lang_name = lang
-                        if any(w in lang for w in ("SPA", "ESN", "ESP", "ES")):
-                            lang_name = "Español Latino" if any(w in (title_m + " " + lang).lower() for w in ("lat", "419", "mx")) else "Español"
-                        elif any(w in lang for w in ("ENG", "EN")):
-                            lang_name = "Inglés"
-                        elif any(w in lang for w in ("JAP", "JPN", "JA")):
-                            lang_name = "Japonés"
-                        elif any(w in lang for w in ("POR", "PT")):
-                            lang_name = "Portugués"
-                        elif any(w in lang for w in ("FRA", "FRE", "FR")):
-                            lang_name = "Francés"
-                        elif any(w in lang for w in ("ITA", "IT")):
-                            lang_name = "Italiano"
-                        elif any(w in lang for w in ("GER", "DEU", "DE")):
-                            lang_name = "Alemán"
-
-                        if title_m:
-                            lbl = f"{title_m[:16]} ({ch_lbl})"
-                        elif lang_name != "UND":
-                            lbl = f"{lang_name} ({ch_lbl})"
-                        else:
-                            lbl = f"Audio {ai+1} ({codec_n} {ch_lbl})"
-
+                    if ctype == "video" and not vcodec and not disp.get("attached_pic"):
+                        vcodec = codec_n
+                    elif ctype == "audio":
+                        channels = st.get("channels") or 2
+                        ch_layout = (st.get("channel_layout") or "").strip()
+                        ch_lbl = "7.1" if (channels >= 8 or "7.1" in ch_layout) else ("5.1" if (channels == 6 or "5.1" in ch_layout) else "2.0")
+                        lang_lbl, is_lat, prio = _classify_lang(lang_raw, title_m)
+                        if not lang_lbl:
+                            lang_lbl = title_m[:22] if title_m else f"Audio {ai + 1}"
+                        elif title_m and title_m.lower() not in lang_lbl.lower():
+                            lang_lbl = f"{lang_lbl} · {title_m[:18]}"
+                        tech = " ".join(x for x in (codec_n.upper(), ch_lbl) if x)
+                        full_lbl = f"{lang_lbl} ({tech})" if tech else lang_lbl
                         tracks.append({
                             "idx": ai,
-                            "lang": lbl,
-                            "is_latino": bool("Español" in lbl or "Latino" in lbl),
+                            "lang": full_lbl,
+                            "codec": codec_n,
+                            "channels": ch_lbl,
+                            "native_ok": codec_n in NATIVE_AUDIO_CODECS,
+                            "title": title_m[:30],
+                            "is_latino": is_lat,
+                            "is_default": bool(disp.get("default")),
+                            "prio": prio,
                         })
                         ai += 1
                     elif ctype == "subtitle":
-                        if codec_n.lower() not in ("hdmv_pgs_subtitle", "dvd_subtitle", "dvb_subtitle", "xsub"):
-                            mkv_subs.append({
-                                "idx": si,
-                                "lang": lang,
-                                "label": f"{title_m[:18] or lang} #{si+1}",
-                                "prio": 1 if "SPA" in lang or "ES" in lang else 3,
-                            })
+                        c_lbl, is_img = _format_sub_codec(codec_n)
+                        lang_lbl, _, prio = _classify_lang(lang_raw, title_m)
+                        base_lbl = lang_lbl or (title_m[:22] if title_m else f"Subtítulo #{si + 1}")
+                        if lang_lbl and title_m and title_m.lower() not in lang_lbl.lower():
+                            base_lbl = f"{lang_lbl} · {title_m[:18]}"
+                        forced_tag = " Forz." if disp.get("forced") else ""
+                        mkv_subs.append({
+                            "idx": si,
+                            "lang": (lang_raw or "und").upper(),
+                            "title": title_m[:30],
+                            "codec": codec_n,
+                            "codec_label": c_lbl,
+                            "is_image": is_img,
+                            "is_forced": bool(disp.get("forced")),
+                            "label": f"{base_lbl}{forced_tag} [{c_lbl}]",
+                            "prio": prio + (10 if is_img else 0) + (2 if disp.get("forced") else 0),
+                        })
                         si += 1
 
-                with sess["lock"]:
-                    if dur > 0:
-                        sess["probe"]["duration"] = round(dur)
-                    if tracks:
-                        sess["probe"]["tracks"] = tracks
-                        sess["probe"]["audios"] = len(tracks)
-                    if mkv_subs:
-                        sess["probe"]["mkv_subs"] = mkv_subs
-                    sess["probe"]["url"] = u
-                    probe_snap = dict(sess["probe"])
-                _probe_cache_set(u, probe_snap)
+                mkv_subs.sort(key=lambda x: (x.get("prio", 9), x.get("idx", 0)))
+                _merge_probe_into_session(
+                    sess, u, dur=dur, tracks=tracks, mkv_subs=mkv_subs,
+                    vcodec=vcodec, format_name=fmt_name, source_tag="ffprobe",
+                )
         except Exception as e:
             print("[ffprobe warn]", e)
 
@@ -731,78 +919,163 @@ def tv_live_state():
             "audios": p.get("audios", 1),
             "tracks": p.get("tracks", []),
             "mkv_subs": p.get("mkv_subs", []),
+            "vcodec": p.get("vcodec", ""),
+            "format_name": p.get("format_name", ""),
+            "direct_compat": p.get("direct_compat", True),
+            "probed_by": p.get("probed_by", ""),
             "active_s": p.get("active_s", -1),
             "sub_ss": p.get("sub_ss", 0),
+            "sub_abs": bool(p.get("sub_abs", True)),
             "vtt": "".join(list(sess["vtt_lines"])) if len(sess["vtt_lines"]) > 1 else "",
         })
+
+
+def tv_direct():
+    """Clean HTTP Range proxy for Direct mode (handles redirects, headers, and byte-range seeking)."""
+    raw_u = request.args.get("u", "").strip()
+    u = _resolve_mkv_url(raw_u)
+    if not u:
+        return "Falta URL", 400
+    h_req = {
+        "User-Agent": HEADERS["User-Agent"],
+        "Accept": "*/*",
+    }
+    rng = request.headers.get("Range")
+    if rng:
+        h_req["Range"] = rng
+
+    if request.method == "HEAD":
+        try:
+            r = SESSION.head(u, headers=h_req, timeout=(8, 12), allow_redirects=True)
+            if r.status_code >= 400:
+                r = SESSION.get(u, headers={**h_req, "Range": "bytes=0-0"}, stream=True, timeout=(8, 12), allow_redirects=True)
+                r.close()
+            ctype = r.headers.get("Content-Type", "video/mp4" if ".mp4" in u.lower() else "video/x-matroska")
+            hdrs = {"Content-Type": ctype, "Accept-Ranges": "bytes", "Cache-Control": "no-store"}
+            if "Content-Length" in r.headers and r.status_code == 200:
+                hdrs["Content-Length"] = r.headers["Content-Length"]
+            elif "Content-Range" in r.headers and "/" in r.headers["Content-Range"]:
+                tot = r.headers["Content-Range"].split("/")[-1].strip()
+                if tot.isdigit():
+                    hdrs["Content-Length"] = tot
+            return Response(b"", status=200, headers=hdrs)
+        except Exception as ex:
+            return "Error Direct HEAD: " + str(ex), 502
+
+    try:
+        r = SESSION.get(u, headers=h_req, stream=True, timeout=(10, 30), allow_redirects=True)
+    except Exception as ex:
+        return "Error Direct: " + str(ex), 502
+
+    def gen():
+        try:
+            for chunk in r.iter_content(chunk_size=65536):
+                if chunk:
+                    yield chunk
+        except Exception:
+            pass
+        finally:
+            try:
+                r.close()
+            except Exception:
+                pass
+
+    default_mime = "video/mp4" if ".mp4" in u.lower() else ("video/webm" if ".webm" in u.lower() else "video/x-matroska")
+    ctype = r.headers.get("Content-Type", default_mime)
+    if "octet-stream" in ctype.lower():
+        ctype = default_mime
+    hdrs = {"Content-Type": ctype, "Accept-Ranges": "bytes", "Cache-Control": "no-store"}
+    if "Content-Length" in r.headers:
+        hdrs["Content-Length"] = r.headers["Content-Length"]
+    if "Content-Range" in r.headers:
+        hdrs["Content-Range"] = r.headers["Content-Range"]
+    return Response(gen(), status=r.status_code, headers=hdrs, direct_passthrough=True)
 
 
 def tv_direct_sub():
     sess = _get_tv_session(_req_sid())
     u = _resolve_mkv_url(request.args.get("u", "").strip())
-    if ("127.0.0.1:" in u or "localhost:" in u) and ":5000" not in u:
-        return jsonify({"ok": True, "skipped_p2p": True})
     s_idx = int(request.args.get("s", 0))
-    ss = float(request.args.get("ss", 0))
+    ss = max(0.0, float(request.args.get("ss", 0)))
     if not u:
         return jsonify({"ok": False})
+
+    # Reject image-based subtitles cleanly with helpful metadata
     with sess["lock"]:
+        for sub_it in sess["probe"].get("mkv_subs") or []:
+            if sub_it.get("idx") == s_idx and sub_it.get("is_image"):
+                return jsonify({"ok": False, "is_image": True, "msg": f"Pista en formato imagen ({sub_it.get('codec_label', 'PGS')}): ábrelo en VLC / Just Player o elige un .SRT"})
         _kill_proc(sess.get("dir_sub_proc"))
+        sess["dir_sub_proc"] = None
+        sess["sub_gen"] = sess.get("sub_gen", 0) + 1
+        my_sub_gen = sess["sub_gen"]
         sess["vtt_lines"].clear()
         sess["vtt_lines"].append("WEBVTT\n\n")
         sess["probe"]["active_s"] = s_idx
         sess["probe"]["sub_ss"] = ss
+        sess["probe"]["sub_abs"] = True
+
+    is_local_p2p = ("127.0.0.1:" in u or "localhost:" in u) and ":5000" not in u
     cmd = [
         "ffmpeg", "-hide_banner", "-loglevel", "info",
-        "-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "4",
-        "-analyzeduration", "4M", "-probesize", "5M",
+        "-protocol_whitelist", "file,http,https,tcp,tls,crypto",
+        "-user_agent", HEADERS["User-Agent"],
     ]
+    if not is_local_p2p:
+        cmd += ["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "3", "-rw_timeout", "15000000"]
+    cmd += ["-analyzeduration", "5000000", "-probesize", "6000000"]
     if ss > 0:
-        cmd += ["-noaccurate_seek", "-ss", f"{ss:.2f}"]
+        cmd += ["-ss", f"{ss:.2f}", "-copyts"]
     cmd += ["-i", u]
     if s_idx >= 0:
         sub_r, sub_w = os.pipe()
         cmd += [
             "-vn", "-an", "-map", f"0:s:{s_idx}", "-c:s", "webvtt",
-            "-avoid_negative_ts", "disabled", "-muxdelay", "0", "-muxpreload", "0",
             "-flush_packets", "1", "-f", "webvtt", f"pipe:{sub_w}",
         ]
         proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, pass_fds=(sub_w,))
         os.close(sub_w)
-        threading.Thread(target=_read_sub_pipe, args=(sub_r, sess), daemon=True).start()
+        threading.Thread(target=_read_sub_pipe, args=(sub_r, sess, my_sub_gen), daemon=True).start()
     else:
         cmd += ["-vn", "-an", "-f", "null", "-"]
         proc = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     with sess["lock"]:
         sess["dir_sub_proc"] = proc
     threading.Thread(target=_parse_ffmpeg_stderr, args=(proc, u, s_idx, sess), daemon=True).start()
-    return jsonify({"ok": True, "sid": sess["sid"]})
+    return jsonify({"ok": True, "sid": sess["sid"], "sub_abs": True})
 
 
 def tv_audio():
+    if request.method == "HEAD":
+        return Response(b"", status=200, mimetype="audio/aac", headers={"Cache-Control": "no-store", "Accept-Ranges": "none"})
     sess = _get_tv_session(_req_sid())
     u = _resolve_mkv_url(request.args.get("u", "").strip())
     a_idx = int(request.args.get("a", 0))
-    ss = float(request.args.get("ss", 0))
+    ss = max(0.0, float(request.args.get("ss", 0)))
     if not u:
         return "Falta URL", 400
     with sess["lock"]:
         _kill_proc(sess.get("aud_proc"))
+        sess["aud_proc"] = None
     is_local_p2p = ("127.0.0.1:" in u or "localhost:" in u) and ":5000" not in u
-    cmd = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-user_agent", HEADERS["User-Agent"]]
+    cmd = [
+        "ffmpeg", "-hide_banner", "-loglevel", "error",
+        "-protocol_whitelist", "file,http,https,tcp,tls,crypto",
+        "-user_agent", HEADERS["User-Agent"],
+    ]
     if is_local_p2p and ss <= 0:
         cmd += ["-seekable", "0"]
-    else:
-        cmd += ["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "4"]
-    cmd += ["-analyzeduration", "1000000", "-probesize", "1500000", "-fflags", "+genpts+discardcorrupt+nobuffer"]
+    elif not is_local_p2p:
+        cmd += ["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "3", "-rw_timeout", "15000000"]
+    cmd += ["-analyzeduration", "1500000", "-probesize", "2000000", "-fflags", "+genpts+discardcorrupt"]
     if ss > 0:
         cmd += ["-ss", f"{ss:.3f}"]
-    cmd += ["-i", u, "-vn", "-map", f"0:a:{a_idx}?", "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k", "-af", "volume=1.6", "-f", "adts", "pipe:1"]
+    cmd += ["-i", u, "-vn", "-sn", "-map", f"0:a:{a_idx}?", "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k", "-af", "volume=1.4,aresample=async=1:first_pts=0", "-f", "adts", "pipe:1"]
     try:
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=65536)
         with sess["lock"]:
             sess["aud_proc"] = proc
-        first_chunk = proc.stdout.read(8192)
+        first_chunk = proc.stdout.read(4096)
     except Exception as ex:
         return "Err: " + str(ex), 500
 
@@ -817,23 +1090,35 @@ def tv_audio():
                 yield c
         finally:
             _kill_proc(proc)
+            with sess["lock"]:
+                if sess.get("aud_proc") is proc:
+                    sess["aud_proc"] = None
 
-    return Response(gen(), mimetype="audio/aac", headers={"Cache-Control": "no-store"}, direct_passthrough=True)
+    return Response(gen(), mimetype="audio/aac", headers={"Cache-Control": "no-store", "Accept-Ranges": "none"}, direct_passthrough=True)
 
 
 def tv_remux():
+    if request.method == "HEAD":
+        return Response(b"", status=200, mimetype="video/mp4", headers={"Cache-Control": "no-store", "Accept-Ranges": "none"})
+
     sess = _get_tv_session(_req_sid())
     raw_u = request.args.get("u", "").strip()
     u = _resolve_mkv_url(raw_u)
     a_idx = int(request.args.get("a", 0))
     s_idx = int(request.args.get("s", -1))
-    ss = float(request.args.get("ss", 0))
+    ss = max(0.0, float(request.args.get("ss", 0)))
+    req_fmt = request.args.get("fmt", "").strip().lower()
     if not u:
         return "Falta URL", 400
+
+    known_vcodec = ""
+    sub_is_image = False
     with sess["lock"]:
-        sess["gen"] += 1
+        sess["gen"] = sess.get("gen", 0) + 1
         _kill_proc(sess.get("ff_proc"))
+        sess["ff_proc"] = None
         if sess["probe"].get("url") != u:
+            sess["sub_gen"] = sess.get("sub_gen", 0) + 1
             sess["vtt_lines"].clear()
             sess["vtt_lines"].append("WEBVTT\n\n")
             cached_p = _probe_cache_get(u)
@@ -844,8 +1129,13 @@ def tv_remux():
                     "audios": cached_p.get("audios", 1),
                     "tracks": cached_p.get("tracks", []),
                     "mkv_subs": cached_p.get("mkv_subs", []),
+                    "vcodec": cached_p.get("vcodec", ""),
+                    "format_name": cached_p.get("format_name", ""),
+                    "direct_compat": cached_p.get("direct_compat", True),
+                    "probed_by": cached_p.get("probed_by", ""),
                     "active_s": s_idx,
                     "sub_ss": ss,
+                    "sub_abs": True,
                 })
             else:
                 sess["probe"].update({
@@ -854,69 +1144,105 @@ def tv_remux():
                     "audios": 1,
                     "tracks": [],
                     "mkv_subs": [],
+                    "vcodec": "",
+                    "format_name": "",
+                    "direct_compat": True,
+                    "probed_by": "",
                     "active_s": s_idx,
                     "sub_ss": ss,
+                    "sub_abs": True,
                 })
-        elif s_idx >= 0:
-            sess["vtt_lines"].clear()
-            sess["vtt_lines"].append("WEBVTT\n\n")
-            sess["probe"]["active_s"] = s_idx
-            sess["probe"]["sub_ss"] = ss
+        known_vcodec = (sess["probe"].get("vcodec") or "").lower()
+        if s_idx >= 0:
+            for sub_it in sess["probe"].get("mkv_subs") or []:
+                if sub_it.get("idx") == s_idx and sub_it.get("is_image"):
+                    sub_is_image = True
+                    break
+            if sub_is_image:
+                s_idx = -1
+            else:
+                _kill_proc(sess.get("dir_sub_proc"))
+                sess["dir_sub_proc"] = None
+                sess["sub_gen"] = sess.get("sub_gen", 0) + 1
+                sess["vtt_lines"].clear()
+                sess["vtt_lines"].append("WEBVTT\n\n")
+                sess["probe"]["active_s"] = s_idx
+                sess["probe"]["sub_ss"] = ss
+                sess["probe"]["sub_abs"] = True
+        my_sub_gen = sess.get("sub_gen", 0)
 
     is_local_p2p = ("127.0.0.1:" in u or "localhost:" in u) and ":5000" not in u
     base = [
         "ffmpeg", "-hide_banner", "-loglevel", "info",
         "-protocol_whitelist", "file,http,https,tcp,tls,crypto",
-        "-headers", "User-Agent: " + HEADERS["User-Agent"] + "\r\nReferer: https://web.stremio.com/\r\nOrigin: https://web.stremio.com\r\n",
+        "-user_agent", HEADERS["User-Agent"],
     ]
     if is_local_p2p and ss <= 0:
         base += ["-seekable", "0"]
-    else:
-        base += ["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "4"]
-    base += ["-analyzeduration", "1200000", "-probesize", "1500000", "-fflags", "+genpts+discardcorrupt+nobuffer"]
+    elif not is_local_p2p:
+        base += ["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "3", "-rw_timeout", "15000000"]
+    base += ["-analyzeduration", "2500000", "-probesize", "3500000", "-fflags", "+genpts+discardcorrupt"]
     if ss > 0:
-        base += ["-noaccurate_seek", "-ss", f"{ss:.2f}"]
+        base += ["-ss", f"{ss:.2f}"]
     base += ["-i", u]
-    va = [
-        "-map", "0:V:0", "-map", f"0:a:{a_idx}?", "-c:v", "copy",
-        "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k",
-        "-af", "volume=1.6,aresample=async=1", "-avoid_negative_ts", "make_zero",
-        "-max_muxing_queue_size", "4096", "-f", "matroska", "-flush_packets", "1", "pipe:1",
-    ]
 
-    if s_idx >= 0:
-        sub_r, sub_w = os.pipe()
-        sub = [
-            "-map", f"0:s:{s_idx}?", "-c:s", "webvtt",
-            "-avoid_negative_ts", "disabled", "-muxdelay", "0", "-muxpreload", "0",
-            "-flush_packets", "1", "-f", "webvtt", f"pipe:{sub_w}",
+    use_mp4 = (req_fmt != "mkv") and (known_vcodec not in MP4_UNSUPPORTED_VCODECS)
+
+    def _build_va(as_mp4):
+        va_args = [
+            "-map", "0:V:0", "-map", f"0:a:{a_idx}?", "-c:v", "copy",
         ]
-        proc = subprocess.Popen(base + va + sub, stdout=subprocess.PIPE, stderr=subprocess.PIPE, pass_fds=(sub_w,), bufsize=65536)
-        os.close(sub_w)
-        threading.Thread(target=_read_sub_pipe, args=(sub_r, sess), daemon=True).start()
-    else:
-        proc = subprocess.Popen(base + va, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=65536)
+        if as_mp4 and known_vcodec in ("hevc", "h265"):
+            va_args += ["-tag:v", "hvc1"]
+        va_args += [
+            "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k",
+            "-af", "volume=1.4,aresample=async=1:first_pts=0",
+            "-avoid_negative_ts", "make_zero", "-max_interleave_delta", "0",
+            "-max_muxing_queue_size", "4096",
+        ]
+        if as_mp4:
+            va_args += [
+                "-f", "mp4",
+                "-movflags", "frag_keyframe+empty_moov+default_base_moof+omit_tfhd_offset",
+                "-flush_packets", "1", "pipe:1",
+            ]
+        else:
+            va_args += ["-f", "matroska", "-flush_packets", "1", "pipe:1"]
+        return va_args
 
+    def _spawn(as_mp4, with_sub):
+        va = _build_va(as_mp4)
+        if with_sub and s_idx >= 0:
+            sub_r, sub_w = os.pipe()
+            sub_args = ["-map", f"0:s:{s_idx}?", "-c:s", "webvtt"]
+            if ss > 0:
+                sub_args += ["-output_ts_offset", f"{ss:.2f}"]
+            sub_args += ["-flush_packets", "1", "-f", "webvtt", f"pipe:{sub_w}"]
+            p = subprocess.Popen(base + va + sub_args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, pass_fds=(sub_w,), bufsize=65536)
+            os.close(sub_w)
+            threading.Thread(target=_read_sub_pipe, args=(sub_r, sess, my_sub_gen), daemon=True).start()
+            return p
+        return subprocess.Popen(base + va, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=65536)
+
+    proc = _spawn(use_mp4, s_idx >= 0)
     with sess["lock"]:
         sess["ff_proc"] = proc
     threading.Thread(target=_parse_ffmpeg_stderr, args=(proc, u, s_idx, sess), daemon=True).start()
-    first_chunk = proc.stdout.read(8192)
-    out_mime = "video/x-matroska"
+    first_chunk = proc.stdout.read(4096)
+    out_mime = "video/mp4" if use_mp4 else "video/x-matroska"
 
     if not first_chunk:
         _kill_proc(proc)
         with sess["lock"]:
+            if sess.get("ff_proc") is proc:
+                sess["ff_proc"] = None
             sess["probe"]["active_s"] = -1
-        va_mkv = [
-            "-map", "0:V:0", "-map", f"0:a:{a_idx}?", "-c:v", "copy",
-            "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k",
-            "-f", "matroska", "-flush_packets", "1", "pipe:1",
-        ]
-        proc = subprocess.Popen(base + va_mkv, stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=65536)
+        # Automatic fallback to Matroska without subtitle pipe if fMP4 or subtitle mapping failed
+        proc = _spawn(False, False)
         with sess["lock"]:
             sess["ff_proc"] = proc
         threading.Thread(target=_parse_ffmpeg_stderr, args=(proc, u, -1, sess), daemon=True).start()
-        first_chunk = proc.stdout.read(8192)
+        first_chunk = proc.stdout.read(4096)
         out_mime = "video/x-matroska"
 
     def gen():
@@ -930,5 +1256,17 @@ def tv_remux():
                 yield c
         finally:
             _kill_proc(proc)
+            with sess["lock"]:
+                if sess.get("ff_proc") is proc:
+                    sess["ff_proc"] = None
 
-    return Response(gen(), mimetype=out_mime, headers={"Cache-Control": "no-store"}, direct_passthrough=True)
+    return Response(
+        gen(),
+        mimetype=out_mime,
+        headers={
+            "Cache-Control": "no-store, no-cache, must-revalidate",
+            "Accept-Ranges": "none",
+            "X-Accel-Buffering": "no",
+        },
+        direct_passthrough=True,
+    )

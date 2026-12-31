@@ -124,6 +124,38 @@ def is_hash_or_magnet_infringing(hash_val="", magnet="", save=True):
 
     return False
 
+DMCA_BG_LOCK = threading.Lock()
+DMCA_BG_HASHES = set()
+
+def _background_dmca_check(items):
+    if not items or not REAL_DEBRID_API_KEY:
+        return
+    changed = False
+    for it in items[:15]:
+        h = it.get("hash", "").lower().strip()
+        mag = it.get("detail_url", "")
+        if not h and mag and "urn:btih:" in mag:
+            m = re.search(r"urn:btih:([a-zA-Z0-9]{32,40})", mag, re.I)
+            if m:
+                h = m.group(1).lower().strip()
+        if not h:
+            continue
+        with DMCA_BG_LOCK:
+            if h in DMCA_BG_HASHES:
+                continue
+            DMCA_BG_HASHES.add(h)
+        try:
+            is_blocked = is_hash_or_magnet_infringing(h, mag, save=False)
+            if is_blocked:
+                print(f"[DMCA BG] Marcado para excluir: {it.get('title', '')}")
+            changed = True
+        except Exception as e:
+            print(f"[DMCA BG Warn] {e}")
+        finally:
+            with DMCA_BG_LOCK:
+                DMCA_BG_HASHES.discard(h)
+    if changed: save_cache()
+
 
 _EXCLUDE_4K_3D_RE = re.compile(r"(?:^|[\s\.\-_\[\]\(\)/\|,:])(4k|2160p|3d|dv|dovi|hdr|hdr10|hdr10\+)(?:$|[\s\.\-_\[\]\(\)/\|,:])|2160p|4k|dolby[\s\.\-_]*vision", re.I)
 
@@ -556,6 +588,31 @@ def fetch_yts_subtitles(imdb_id, movie_title="", media_type="movie", season=None
     return subtitles[:16]
 
 
+def _check_rd_instant_cache(hashes_list):
+    """Consulta directamente a la API de Real-Debrid qué hashes están en caché real."""
+    if not hashes_list or not REAL_DEBRID_API_KEY:
+        return set()
+    valid_hashes = set()
+    # RD permite consultar múltiples hashes separados por barra /hash1/hash2/...
+    chunk_size = 40
+    clean_hashes = [h.lower().strip() for h in hashes_list if re.match(r'^[a-f0-9]{40}$', h.lower().strip())]
+    
+    for i in range(0, len(clean_hashes), chunk_size):
+        batch = clean_hashes[i:i + chunk_size]
+        url = "https://api.real-debrid.com/rest/1.0/torrents/instantAvailability/" + "/".join(batch)
+        try:
+            r = SESSION.get(url, headers={"Authorization": f"Bearer {REAL_DEBRID_API_KEY}"}, timeout=7)
+            if r.status_code == 200:
+                data = r.json()
+                for h, info in data.items():
+                    if isinstance(info, dict) and info.get("rd"):
+                        # Si tiene variantes de descarga en 'rd', está en caché listo para reproducir
+                        if len(info["rd"]) > 0:
+                            valid_hashes.add(h.lower())
+        except Exception:
+            pass
+    return valid_hashes
+
 def search_debrid_media_manager(imdb_id, title_display="", media_type="movie", season=None, episode=None, tmdb_id="", include_latam=True):
     results = []
     fut_la = GLOBAL_EXECUTOR.submit(search_lat_add, imdb_id, title_display, media_type, season, episode, tmdb_id) if include_latam else None
@@ -707,6 +764,13 @@ def _load_custom_addons():
         pass
 _load_custom_addons()
 LATAM_ADDONS_CACHE = {}
+STREMIO_HDRS = {
+    'User-Agent': 'Mozilla/5.0 (Linux; Android 14; Mobile) AppleWebKit/537.36 Chrome/126.0.0.0 Mobile Safari/537.36',
+    'Origin': 'https://web.stremio.com',
+    'Referer': 'https://web.stremio.com/',
+    'Accept': 'application/json, text/plain, */*',
+    'Accept-Language': 'es-MX,es;q=0.9,en;q=0.8'
+}
 
 def _parse_size_mb(text):
     m = re.search(r"([\d\.]+)\s*(GB|GiB|MB|MiB)", str(text or ""), re.I)
@@ -739,12 +803,12 @@ def search_lat_add(imdb_id, title_display="", media_type="movie", season=None, e
     for q_id in id_candidates:
         safe_id = urllib.parse.quote(str(q_id), safe=":")
         _lat_tok = LAT_ADD_BASE.rstrip("/").split("/")[-1]
-        for base_u in (
+        for base_u in dict.fromkeys((
             f"{LAT_ADD_BASE}/stream/{endpoint_type}/{safe_id}.json",
             f"https://panal.lat-add.com/{_lat_tok}/stream/{endpoint_type}/{safe_id}.json",
             f"https://lat-add.lzid.me/{_lat_tok}/stream/{endpoint_type}/{safe_id}.json",
             f"https://panal.lat-add.com/1mgpZVfBxAtZkeGzXkVBcVMkawBkRXCS/stream/{endpoint_type}/{safe_id}.json"
-        ):
+        )):
             try:
                 resp = SESSION.get(base_u, headers=STREMIO_HDRS, timeout=6.5)
                 if resp.status_code != 200:
@@ -928,6 +992,24 @@ def _default_name_from_url(base_url):
         return "Stremio Addon"
 
 
+BUILTIN_ADDONS = [
+    {"id": "builtin:latinobrid", "name": "Latinobrid | TB", "desc": "Latino Debrid integrado", "match": ["latinobrid", "lat-add"]},
+    {"id": "builtin:addon_latam", "name": "Addon Latam", "desc": "Streams Latino integrado", "match": ["addon latam"]},
+    {"id": "builtin:torrentio_rd", "name": "Torrentio RD", "desc": "Real-Debrid / DMM", "match": ["torrentio rd", "debrid media manager"]},
+    {"id": "builtin:torrentio", "name": "Torrentio", "desc": "Torrents Stremio integrado", "match": ["torrentio"]},
+    {"id": "builtin:yts", "name": "YTS Oficial", "desc": "Películas HD / 1080p", "match": ["yts oficial", "yts"]},
+    {"id": "builtin:tpb", "name": "ThePirateBay", "desc": "Torrents generales", "match": ["thepiratebay", "tpb"]},
+    {"id": "builtin:cinecalidad", "name": "Cinecalidad", "desc": "Portal Latino", "match": ["cinecalidad"]},
+    {"id": "builtin:nyaa", "name": "Nyaa Anime", "desc": "Torrents de Anime", "match": ["nyaa anime", "nyaa"]},
+]
+
+
+def _normalize_addon_key(name):
+    s = re.sub(r"\s*[·•|]\s*TB\b", "", str(name or ""), flags=re.I)
+    s = re.sub(r"\s+", " ", s).strip().lower()
+    return s
+
+
 def _read_addons_file_unlocked():
     data = {}
     if os.path.exists(KOP_ADDONS_FILE):
@@ -959,6 +1041,10 @@ def _read_addons_file_unlocked():
             "added_at": float(it.get("added_at") or time.time()),
         })
     data["custom_addons"] = clean
+    u_ord = data.get("unified_order")
+    data["unified_order"] = [str(x).strip() for x in u_ord if str(x or "").strip()] if isinstance(u_ord, list) else []
+    dis_b = data.get("disabled_builtins")
+    data["disabled_builtins"] = [str(x).strip() for x in dis_b if str(x or "").strip()] if isinstance(dis_b, list) else []
     return data
 
 
@@ -969,9 +1055,140 @@ def _write_addons_file_unlocked(data):
     os.replace(tmp, KOP_ADDONS_FILE)
 
 
+def _build_all_addons_unlocked(data, include_urls=False):
+    custom_items = list(data.get("custom_addons", []))
+    disabled_builtins = set(data.get("disabled_builtins", []))
+    unified_order = list(data.get("unified_order", []))
+
+    enabled_custom_urls = {it["base_url"].lower() for it in custom_items if it.get("enabled", True)}
+    has_custom_latadd = any("latinobrid" in u or "lat-add" in u for u in enabled_custom_urls)
+    has_custom_latam = any("addonlatam" in u for u in enabled_custom_urls)
+
+    pool = {}
+    custom_ids = []
+    for it in custom_items:
+        mk = list(dict.fromkeys([k for k in (_normalize_addon_key(it["name"]), str(it["name"]).strip().lower()) if k]))
+        row = {
+            "id": it["id"],
+            "name": it["name"],
+            "is_builtin": False,
+            "group": "Personalizado",
+            "masked_url": mask_addon_url(it["base_url"]),
+            "enabled": bool(it.get("enabled", True)),
+            "added_at": it.get("added_at", 0),
+            "match_keys": mk,
+        }
+        if include_urls:
+            row["base_url"] = it["base_url"]
+        pool[it["id"]] = row
+        custom_ids.append(it["id"])
+
+    builtin_ids = []
+    for b in BUILTIN_ADDONS:
+        bid = b["id"]
+        if bid == "builtin:latinobrid" and has_custom_latadd:
+            continue
+        if bid == "builtin:addon_latam" and has_custom_latam:
+            continue
+        pool[bid] = {
+            "id": bid,
+            "name": b["name"],
+            "is_builtin": True,
+            "group": "Página",
+            "masked_url": b["desc"],
+            "enabled": bid not in disabled_builtins,
+            "added_at": 0,
+            "match_keys": list(b["match"]),
+        }
+        builtin_ids.append(bid)
+
+    ordered = []
+    seen = set()
+    for aid in unified_order:
+        if aid in pool and aid not in seen:
+            ordered.append(pool[aid])
+            seen.add(aid)
+    for cid in custom_ids:
+        if cid not in seen:
+            ordered.append(pool[cid])
+            seen.add(cid)
+    for bid in builtin_ids:
+        if bid not in seen:
+            ordered.append(pool[bid])
+            seen.add(bid)
+
+    for idx, row in enumerate(ordered):
+        row["priority"] = idx + 1
+        row["addon_rank"] = idx
+    return ordered
+
+
+def get_all_addons(include_urls=False):
+    with CUSTOM_ADDONS_LOCK:
+        data = _read_addons_file_unlocked()
+        return _build_all_addons_unlocked(data, include_urls=include_urls)
+
+
+def is_builtin_addon_enabled(builtin_id):
+    with CUSTOM_ADDONS_LOCK:
+        data = _read_addons_file_unlocked()
+        return str(builtin_id) not in set(data.get("disabled_builtins", []))
+
+
+def get_unified_addon_rank(source_name, addon_id="", all_addons=None):
+    items = all_addons if all_addons is not None else get_all_addons(include_urls=False)
+    aid = str(addon_id or "").strip()
+    if aid:
+        for it in items:
+            if it["id"] == aid:
+                return int(it.get("addon_rank", 950))
+    raw = str(source_name or "").strip().lower()
+    norm = _normalize_addon_key(source_name)
+    if not raw and not norm:
+        return 950
+    best_rank = None
+    best_score = -1
+    for it in items:
+        rank = int(it.get("addon_rank", 950))
+        keys = it.get("match_keys") or [_normalize_addon_key(it.get("name", ""))]
+        for k in keys:
+            if not k:
+                continue
+            if norm == k or raw == k:
+                score = 1000 + len(k)
+            elif norm.startswith(k + " ") or norm.startswith(k + "(") or raw.startswith(k + " ") or raw.startswith(k + "("):
+                score = 500 + len(k)
+            elif len(k) >= 4 and (k in norm or k in raw):
+                score = 100 + len(k)
+            else:
+                continue
+            if score > best_score:
+                best_score = score
+                best_rank = rank
+    if best_rank is not None:
+        return best_rank
+    if "latinobrid" in raw or raw == "lat-add":
+        return 900
+    if "addon latam" in raw:
+        return 901
+    return 950
+
+
+def apply_unified_ranks(items):
+    if not items:
+        return items
+    all_a = get_all_addons(include_urls=False)
+    for it in items:
+        if isinstance(it, dict):
+            it["addon_rank"] = get_unified_addon_rank(it.get("source", ""), it.get("addon_id", ""), all_addons=all_a)
+    return items
+
+
 def get_custom_addons(include_urls=False):
     with CUSTOM_ADDONS_LOCK:
         data = _read_addons_file_unlocked()
+        all_a = _build_all_addons_unlocked(data, include_urls=include_urls)
+        rank_by_id = {it["id"]: it["addon_rank"] for it in all_a}
         out = []
         for idx, it in enumerate(data.get("custom_addons", [])):
             row = {
@@ -980,7 +1197,8 @@ def get_custom_addons(include_urls=False):
                 "masked_url": mask_addon_url(it["base_url"]),
                 "enabled": bool(it.get("enabled", True)),
                 "added_at": it.get("added_at", 0),
-                "priority": idx + 1,
+                "priority": rank_by_id.get(it["id"], idx) + 1,
+                "addon_rank": rank_by_id.get(it["id"], idx),
             }
             if include_urls:
                 row["base_url"] = it["base_url"]
@@ -991,11 +1209,13 @@ def get_custom_addons(include_urls=False):
 def get_enabled_custom_addons():
     with CUSTOM_ADDONS_LOCK:
         data = _read_addons_file_unlocked()
+        all_a = _build_all_addons_unlocked(data, include_urls=False)
+        rank_by_id = {it["id"]: it["addon_rank"] for it in all_a}
         out = []
         for idx, it in enumerate(data.get("custom_addons", [])):
             if it.get("enabled", True):
                 row = dict(it)
-                row["addon_rank"] = idx
+                row["addon_rank"] = rank_by_id.get(it["id"], idx)
                 out.append(row)
         return out
 
@@ -1063,6 +1283,7 @@ def add_custom_addons_bulk(raw_urls, custom_name=""):
         data = _read_addons_file_unlocked()
         existing = data["custom_addons"]
         existing_urls = {it["base_url"] for it in existing}
+        new_ids = []
         for u in norm_urls:
             if u in existing_urls:
                 skipped.append(mask_addon_url(u))
@@ -1079,13 +1300,21 @@ def add_custom_addons_bulk(raw_urls, custom_name=""):
             }
             existing.append(item)
             existing_urls.add(u)
+            new_ids.append(aid)
             added.append({"id": aid, "name": name, "masked_url": mask_addon_url(u), "probe_ok": bool(info.get("ok")), "latency_ms": info.get("latency_ms", 0.0)})
         data["custom_addons"] = existing
+        if new_ids and data.get("unified_order"):
+            u_ord = [x for x in data["unified_order"] if x not in new_ids]
+            insert_at = 0
+            for i, x in enumerate(u_ord):
+                if not str(x).startswith("builtin:"):
+                    insert_at = i + 1
+            data["unified_order"] = u_ord[:insert_at] + new_ids + u_ord[insert_at:]
         _write_addons_file_unlocked(data)
 
     with LATAM_ADDONS_CACHE_LOCK:
         LATAM_ADDONS_CACHE.clear()
-    return {"ok": True, "added": added, "skipped": skipped, "addons": get_custom_addons()}
+    return {"ok": True, "added": added, "skipped": skipped, "addons": get_custom_addons(), "all_addons": get_all_addons()}
 
 
 def toggle_custom_addon(addon_id, enabled=None):
@@ -1103,6 +1332,29 @@ def toggle_custom_addon(addon_id, enabled=None):
     with LATAM_ADDONS_CACHE_LOCK:
         LATAM_ADDONS_CACHE.clear()
     return found
+
+
+def toggle_any_addon(addon_id, enabled=None):
+    sid = str(addon_id or "").strip()
+    if sid.startswith("builtin:"):
+        valid_ids = {b["id"] for b in BUILTIN_ADDONS}
+        if sid not in valid_ids:
+            return None
+        with CUSTOM_ADDONS_LOCK:
+            data = _read_addons_file_unlocked()
+            dis = set(data.get("disabled_builtins", []))
+            currently_on = sid not in dis
+            next_on = (not currently_on) if enabled is None else bool(enabled)
+            if next_on:
+                dis.discard(sid)
+            else:
+                dis.add(sid)
+            data["disabled_builtins"] = sorted(dis)
+            _write_addons_file_unlocked(data)
+        with LATAM_ADDONS_CACHE_LOCK:
+            LATAM_ADDONS_CACHE.clear()
+        return {"id": sid, "enabled": next_on, "is_builtin": True}
+    return toggle_custom_addon(sid, enabled)
 
 
 def rename_custom_addon(addon_id, new_name):
@@ -1130,57 +1382,81 @@ def delete_custom_addon(addon_id):
         data["custom_addons"] = [it for it in data["custom_addons"] if it["id"] != str(addon_id)]
         if len(data["custom_addons"]) == before:
             return False
+        data["unified_order"] = [x for x in data.get("unified_order", []) if x != str(addon_id)]
         _write_addons_file_unlocked(data)
     with LATAM_ADDONS_CACHE_LOCK:
         LATAM_ADDONS_CACHE.clear()
     return True
 
 
-def reorder_custom_addons(order_ids=None, addon_id=None, direction=None):
-    """Reorder custom addons in kop_addons.json by explicit ID list or directional step (up/down/top/bottom)."""
+def reorder_all_addons(order_ids=None, addon_id=None, direction=None):
+    """Reorder ALL addons (custom + built-in page sources) in kop_addons.json."""
     with CUSTOM_ADDONS_LOCK:
         data = _read_addons_file_unlocked()
-        items = list(data.get("custom_addons", []))
-        if not items:
+        all_items = _build_all_addons_unlocked(data, include_urls=False)
+        cur_ids = [it["id"] for it in all_items]
+        if not cur_ids:
             return []
 
         if isinstance(order_ids, list) and order_ids:
-            by_id = {it["id"]: it for it in items}
             seen = set()
-            reordered = []
+            new_ids = []
+            valid_set = set(cur_ids)
             for raw_id in order_ids:
                 sid = str(raw_id or "").strip()
-                if sid in by_id and sid not in seen:
-                    reordered.append(by_id[sid])
+                if sid in valid_set and sid not in seen:
+                    new_ids.append(sid)
                     seen.add(sid)
-            for it in items:
-                if it["id"] not in seen:
-                    reordered.append(it)
-            data["custom_addons"] = reordered
-            _write_addons_file_unlocked(data)
+            for cid in cur_ids:
+                if cid not in seen:
+                    new_ids.append(cid)
         elif addon_id and direction:
             sid = str(addon_id).strip()
-            idx = next((i for i, it in enumerate(items) if it["id"] == sid), -1)
-            if idx < 0:
+            if sid not in cur_ids:
                 return None
+            new_ids = list(cur_ids)
+            idx = new_ids.index(sid)
             d = str(direction).strip().lower()
             if d == "up" and idx > 0:
-                items[idx - 1], items[idx] = items[idx], items[idx - 1]
-            elif d == "down" and idx < len(items) - 1:
-                items[idx + 1], items[idx] = items[idx], items[idx + 1]
+                new_ids[idx - 1], new_ids[idx] = new_ids[idx], new_ids[idx - 1]
+            elif d == "down" and idx < len(new_ids) - 1:
+                new_ids[idx + 1], new_ids[idx] = new_ids[idx], new_ids[idx + 1]
             elif d == "top" and idx > 0:
-                item = items.pop(idx)
-                items.insert(0, item)
-            elif d == "bottom" and idx < len(items) - 1:
-                item = items.pop(idx)
-                items.append(item)
-            data["custom_addons"] = items
-            _write_addons_file_unlocked(data)
+                new_ids.insert(0, new_ids.pop(idx))
+            elif d == "bottom" and idx < len(new_ids) - 1:
+                new_ids.append(new_ids.pop(idx))
         else:
             return None
 
+        data["unified_order"] = new_ids
+        by_cid = {it["id"]: it for it in data["custom_addons"]}
+        reordered_custom = [by_cid[x] for x in new_ids if x in by_cid]
+        for it in data["custom_addons"]:
+            if it["id"] not in {c["id"] for c in reordered_custom}:
+                reordered_custom.append(it)
+        data["custom_addons"] = reordered_custom
+        _write_addons_file_unlocked(data)
+
     with LATAM_ADDONS_CACHE_LOCK:
         LATAM_ADDONS_CACHE.clear()
+    return get_all_addons(include_urls=False)
+
+
+def reset_addon_order():
+    with CUSTOM_ADDONS_LOCK:
+        data = _read_addons_file_unlocked()
+        data["unified_order"] = []
+        _write_addons_file_unlocked(data)
+    with LATAM_ADDONS_CACHE_LOCK:
+        LATAM_ADDONS_CACHE.clear()
+    return get_all_addons(include_urls=False)
+
+
+def reorder_custom_addons(order_ids=None, addon_id=None, direction=None):
+    """Backward-compatible alias delegating to unified addon ordering."""
+    res = reorder_all_addons(order_ids=order_ids, addon_id=addon_id, direction=direction)
+    if res is None:
+        return None
     return get_custom_addons(include_urls=False)
 
 
@@ -1849,10 +2125,10 @@ def search_torrentio(imdb_id, media_type="movie", season=None, episode=None):
     return results
 
 def _fetch_tmdb_suggest_cached(q_lower):
-    ck = f"tmdb_suggest:{q_lower}"
-    cached = kop_cache_get(ck, max_age_seconds=1800)
-    if cached is not None:
-        return tuple(cached)
+    _ck = f"tmdb_suggest:{q_lower}"
+    _c = kop_cache_get(_ck, max_age_seconds=1800)
+    if _c is not None:
+        return tuple(_c)
     try:
         movies_series = []
         actors = []
@@ -1903,25 +2179,25 @@ def _fetch_tmdb_suggest_cached(q_lower):
                     'person_id': person.get('id')
                 })
 
-        out = (movies_series + actors)[:9]
-        if out:
-            kop_cache_set(ck, out)
-        return tuple(out)
+        _out = (movies_series + actors)[:9]
+        if _out:
+            kop_cache_set(_ck, _out)
+        return tuple(_out)
 
     except Exception as e:
         print(f"[Suggest error] {e}")
     return tuple()
 
 def _fetch_actor_data_cached(person_id):
-    ck = f"tmdb_actor:{person_id}"
-    cached = kop_cache_get(ck, max_age_seconds=3600)
-    if cached and isinstance(cached, dict) and cached.get("person"):
-        return cached
+    _ck = f"tmdb_actor:{person_id}"
+    _c = kop_cache_get(_ck, max_age_seconds=3600)
+    if _c and isinstance(_c, dict) and _c.get("person"):
+        return _c
     try:
         p_url = f"https://api.themoviedb.org/3/person/{person_id}?api_key={TMDB_API_KEY}&language=es-MX"
         p_resp = SESSION.get(p_url, headers=HEADERS, timeout=4)
         person_info = p_resp.json() if p_resp.status_code == 200 else {}
-
+        
         name = person_info.get("name") or "Actor"
         profile_path = person_info.get("profile_path")
         avatar = f"https://image.tmdb.org/t/p/w300{profile_path}" if profile_path else ""
@@ -1930,20 +2206,20 @@ def _fetch_actor_data_cached(person_id):
             department = "Actuación"
         elif department == "Directing":
             department = "Dirección"
-
+            
         c_url = f"https://api.themoviedb.org/3/person/{person_id}/combined_credits?api_key={TMDB_API_KEY}&language=es-MX"
         c_resp = SESSION.get(c_url, headers=HEADERS, timeout=5)
         if c_resp.status_code != 200:
-            return {"person": {"name": name, "avatar": avatar, "department": department}, "items": []}
-
+            return {"person": {"name": name, "avatar": avatar, "department": department}, "items": tuple()}
+            
         credits_data = c_resp.json()
         cast_list = credits_data.get("cast", [])
         crew_list = [c for c in credits_data.get("crew", []) if c.get("job") in ("Director", "Directing", "Creator")]
-
+        
         raw_items = cast_list + crew_list
         seen = set()
         items = []
-
+        
         for c in raw_items:
             m_type = c.get("media_type")
             if m_type not in ("movie", "tv"):
@@ -1953,7 +2229,7 @@ def _fetch_actor_data_cached(person_id):
             if not tmdb_id or not poster or tmdb_id in seen:
                 continue
             seen.add(tmdb_id)
-
+            
             title = c.get("title") or c.get("name") or ""
             orig = c.get("original_title") or c.get("original_name") or title
             date = c.get("release_date") or c.get("first_air_date") or ""
@@ -1962,7 +2238,7 @@ def _fetch_actor_data_cached(person_id):
             rating_str = f"{vote_avg:.1f}" if vote_avg > 0 else "N/D"
             vote_count = c.get("vote_count") or 0
             pop = c.get("popularity") or 0
-
+            
             items.append({
                 "tmdb_id": tmdb_id,
                 "media_type": m_type,
@@ -1975,9 +2251,10 @@ def _fetch_actor_data_cached(person_id):
                 "vote_count": vote_count,
                 "popularity": pop
             })
-
+            
         items.sort(key=lambda x: (x["vote_count"], x["popularity"]), reverse=True)
-        result = {
+        
+        _res = {
             "person": {
                 "name": name,
                 "avatar": avatar,
@@ -1986,11 +2263,15 @@ def _fetch_actor_data_cached(person_id):
             "items": items[:90]
         }
         if items:
-            kop_cache_set(ck, result)
-        return result
+            kop_cache_set(_ck, _res)
+        return _res
     except Exception as e:
         print(f"[Actor error] {e}")
-        return {"person": {"name": "Actor", "avatar": "", "department": "Actuación"}, "items": []}
+        return {"person": {"name": "Actor", "avatar": "", "department": "Actuación"}, "items": tuple()}
+
+
+def _fetch_actor_filmography_cached(person_id):
+    return list(_fetch_actor_data_cached(person_id).get("items", tuple()))
 
 
 VAULT_CACHE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "kop_vault_cache_full.json")
@@ -2013,6 +2294,167 @@ def _init_vault_mem():
    "poster": "", "overview": "Cargando sinopsis oficial de TMDB...",
    "cat": s["cat"], "sub": s["sub"], "type": s.get("type", "movie")
   } for s in seeds]
+
+def _resolve_one_vault(idx_seed):
+ idx, seed = idx_seed
+ q = seed["q"]
+ pref_type = seed.get("type", "movie")
+ try:
+  r = SESSION.get(f"https://api.themoviedb.org/3/search/multi?api_key={TMDB_API_KEY}&language=es-MX&query={urllib.parse.quote(q)}", headers=HEADERS, timeout=4.5)
+  res = [x for x in (r.json().get("results", []) if r.status_code == 200 else []) if x.get("media_type") in ("movie", "tv")]
+  if res:
+   typed = [x for x in res if x.get("media_type") == pref_type]
+   it = typed[0] if typed else res[0]
+   mt = it.get("media_type", pref_type)
+   p = it.get("poster_path")
+   dt = it.get("release_date") or it.get("first_air_date") or ""
+   VAULT_MEM_LIST[idx] = {
+    "id": it.get("id") or 0,
+    "title": it.get("title") or it.get("name") or q,
+    "orig": it.get("original_title") or it.get("original_name") or q,
+    "year": dt[:4] if dt else "",
+    "rating": round(it.get("vote_average") or 7.8, 1),
+    "poster": f"https://image.tmdb.org/t/p/w342{p}" if p else "",
+    "overview": it.get("overview") or "Toca en Tráiler & Ficha para ver más detalles.",
+    "cat": seed["cat"],
+    "sub": seed["sub"],
+    "type": mt
+   }
+ except Exception:
+  pass
+
+def _warm_vault_bg():
+ _init_vault_mem()
+ if os.path.exists(VAULT_CACHE_FILE) and len(VAULT_MEM_LIST) > 200 and VAULT_MEM_LIST[0].get("poster"):
+  return
+ if not os.path.exists(VAULT_SEEDS_FILE): return
+ with open(VAULT_SEEDS_FILE, "r", encoding="utf-8") as _sf:
+    seeds = json.load(_sf)
+ list(GLOBAL_EXECUTOR.map(_resolve_one_vault, enumerate(seeds)))
+ try:
+  with open(VAULT_CACHE_FILE, "w", encoding="utf-8") as _vf:
+     json.dump(VAULT_MEM_LIST, _vf, ensure_ascii=False)
+ except Exception: pass
+
+
+def _jarvis_tmdb_context(q_str):
+    ctx = {
+        "title": q_str, "orig": q_str, "year": "2025", "duration": "Por confirmar (aprox. 2h 15m)",
+        "director": "No disponible", "cast": "Reparto en actualización", "overview": "",
+        "genres": "", "rating": "8.0", "curiosity": "", "similar": [], "saga": []
+    }
+    try:
+        q_clean = re.sub(r"\bs\d+e\d+\b", "", q_str, flags=re.I).strip() or q_str
+        r = SESSION.get(f"https://api.themoviedb.org/3/search/multi?api_key={TMDB_API_KEY}&language=es-MX&query={urllib.parse.quote(q_clean)}", headers=HEADERS, timeout=4)
+        items = [x for x in (r.json().get("results", []) if r.status_code == 200 else []) if x.get("media_type") in ("movie", "tv")]
+        if not items:
+            return ctx
+        it = items[0]
+        mtype, tid = it.get("media_type", "movie"), it.get("id")
+        dr = SESSION.get(f"https://api.themoviedb.org/3/{mtype}/{tid}?api_key={TMDB_API_KEY}&language=es-MX&append_to_response=credits,recommendations,similar", headers=HEADERS, timeout=4.5)
+        if dr.status_code != 200:
+            return ctx
+        d = dr.json()
+        ctx["title"] = d.get("title") or d.get("name") or q_str
+        ctx["orig"] = d.get("original_title") or d.get("original_name") or ctx["title"]
+        rel = d.get("release_date") or d.get("first_air_date") or ""
+        ctx["year"] = rel[:4] if rel else ""
+        ctx["overview"] = d.get("overview") or "Sin sinopsis oficial registrada aún."
+        ctx["rating"] = f"{d.get('vote_average', 0):.1f}"
+        ctx["genres"] = ", ".join([g.get("name", "") for g in d.get("genres", []) if g.get("name")])
+
+        # Duración exacta
+        if mtype == "movie":
+            rt = d.get("runtime") or 0
+            ctx["duration"] = f"{rt // 60}h {rt % 60}m ({rt} min)" if rt > 0 else "En cartelera / Por confirmar"
+        else:
+            ns, ne = d.get("number_of_seasons", 1), d.get("number_of_episodes", 1)
+            ert = (d.get("episode_run_time") or [45])[0]
+            ctx["duration"] = f"{ns} Temp · {ne} Eps (~{ert} min/ep)"
+
+        # Director y Actores principales
+        cr = d.get("credits", {})
+        dirs = [c.get("name") for c in cr.get("crew", []) if c.get("job") == "Director"]
+        if not dirs and d.get("created_by"):
+            dirs = [c.get("name") for c in d.get("created_by", [])]
+        ctx["director"] = ", ".join(dirs[:2]) if dirs else "Dirección confirmada por estudio"
+
+        cast_arr = []
+        for c in cr.get("cast", [])[:6]:
+            nm, ch = c.get("name", ""), c.get("character", "")
+            cast_arr.append(f"{nm} ({ch})" if ch else nm)
+        if cast_arr:
+            ctx["cast"] = ", ".join(cast_arr)
+
+        # Curiosidad real de producción
+        bud, rev = d.get("budget") or 0, d.get("revenue") or 0
+        tag = d.get("tagline") or ""
+        parts_cur = [f"Título original: '{ctx['orig']}' ({ctx['year']})."]
+        if tag: parts_cur.append(f"Lema oficial: «{tag}».")
+        if bud > 0: parts_cur.append(f"Presupuesto estimado: ${bud/1e6:.0f}M USD.")
+        if rev > 0: parts_cur.append(f"Recaudación mundial: ${rev/1e6:.0f}M USD.")
+        if ctx["genres"]: parts_cur.append(f"Géneros: {ctx['genres']} · Valoración TMDB: ⭐ {ctx['rating']}/10.")
+        ctx["curiosity"] = " ".join(parts_cur)
+
+        # Películas similares reales
+        recs = (d.get("recommendations", {}).get("results") or []) + (d.get("similar", {}).get("results") or [])
+        seen_t = set()
+        for rc in recs:
+            rt_title = rc.get("title") or rc.get("name")
+            if not rt_title or rt_title in seen_t: continue
+            seen_t.add(rt_title)
+            ry = (rc.get("release_date") or rc.get("first_air_date") or "")[:4]
+            rv = rc.get("vote_average") or 7.5
+            match_pct = min(99, max(82, int(rv * 10 + 8)))
+            ov = (rc.get("overview") or "Recomendada por compartir universo, estilo visual y ritmo narrativo.").strip()
+            if len(ov) > 135: ov = ov[:132].rsplit(" ", 1)[0] + "..."
+            ctx["similar"].append({"title": rt_title, "year": ry or "Cine", "match": match_pct, "reason": ov})
+            if len(ctx["similar"]) >= 4: break
+
+        # Saga / Cronología
+        col = d.get("belongs_to_collection")
+        if col and col.get("id"):
+            cr_col = SESSION.get(f"https://api.themoviedb.org/3/collection/{col['id']}?api_key={TMDB_API_KEY}&language=es-MX", headers=HEADERS, timeout=3.5)
+            if cr_col.status_code == 200:
+                pts = cr_col.json().get("parts", [])
+                pts.sort(key=lambda x: x.get("release_date") or "9999")
+                ctx["saga"] = [f"{p.get('title')} ({(p.get('release_date') or '')[:4]})" for p in pts if p.get("title")]
+    except Exception as e:
+        print("[Jarvis TMDB Context Warn]", e)
+    return ctx
+
+def _ask_jarvis_free_ai(sys_msg, usr_msg):
+    # 1. Intentar motor gratuito sin API Key (Pollinations OpenAI Endpoint)
+    try:
+        r = SESSION.post(
+            "https://text.pollinations.ai/openai",
+            headers={"Content-Type": "application/json"},
+            json={
+                "model": "openai",
+                "messages": [
+                    {"role": "system", "content": sys_msg},
+                    {"role": "user", "content": usr_msg}
+                ]
+            },
+            timeout=9
+        )
+        if r.status_code == 200:
+            j = r.json()
+            txt = ((j.get("choices") or [{}])[0].get("message") or {}).get("content", "").strip()
+            if txt and len(txt) > 5:
+                return txt
+    except Exception:
+        pass
+
+    # 2. Segundo endpoint GET directo sin API Key
+    try:
+        full_p = urllib.parse.quote(f"{sys_msg}\n\nPregunta: {usr_msg}")
+        r2 = SESSION.get(f"https://text.pollinations.ai/{full_p}?model=openai", headers=HEADERS, timeout=8)
+        if r2.status_code == 200 and len(r2.text.strip()) > 5 and "<html" not in r2.text[:100].lower():
+            return r2.text.strip()
+    except Exception:
+        pass
+    return ""
 
 
 

@@ -20,8 +20,16 @@ const engine = torrentStream(magnet, {
   ]
 });
 
+function getMimeType(name) {
+  const low = String(name || '').toLowerCase();
+  if (low.endsWith('.mp4') || low.endsWith('.m4v')) return 'video/mp4';
+  if (low.endsWith('.webm')) return 'video/webm';
+  if (low.endsWith('.avi')) return 'video/x-msvideo';
+  return 'video/x-matroska';
+}
+
 engine.on('ready', () => {
-  const files = engine.files.filter(f => /\.(mkv|mp4|avi|webm)$/i.test(f.name));
+  const files = engine.files.filter(f => /\.(mkv|mp4|avi|webm|m4v)$/i.test(f.name));
   if (files.length === 0) { process.exit(1); }
 
   let target = files[0];
@@ -34,32 +42,77 @@ engine.on('ready', () => {
   }
 
   target.select();
+  const mime = getMimeType(target.name);
+  const ext = /\.mp4$/i.test(target.name) ? '/video.mp4' : '/video.mkv';
 
   const server = http.createServer((req, res) => {
+    const total = target.length;
     const range = req.headers.range;
-    if (!range) {
+
+    if (req.method === 'HEAD') {
       res.writeHead(200, {
-        'Content-Length': target.length,
-        'Content-Type': 'video/x-matroska',
-        'Accept-Ranges': 'bytes'
+        'Content-Length': total,
+        'Content-Type': mime,
+        'Accept-Ranges': 'bytes',
+        'Cache-Control': 'no-store'
       });
-      target.createReadStream().pipe(res);
+      res.end();
       return;
     }
-    const parts = range.replace(/bytes=/, '').split('-');
-    const start = parseInt(parts[0], 10);
-    const end = parts[1] ? parseInt(parts[1], 10) : target.length - 1;
+
+    let stream = null;
+    const cleanup = () => {
+      if (stream) {
+        try { stream.destroy(); } catch (e) {}
+        stream = null;
+      }
+    };
+    req.on('close', cleanup);
+    res.on('close', cleanup);
+    res.on('error', cleanup);
+
+    if (!range) {
+      res.writeHead(200, {
+        'Content-Length': total,
+        'Content-Type': mime,
+        'Accept-Ranges': 'bytes',
+        'Cache-Control': 'no-store'
+      });
+      stream = target.createReadStream();
+      stream.on('error', () => { try { res.end(); } catch (e) {} });
+      stream.pipe(res);
+      return;
+    }
+
+    const parts = range.replace(/^bytes=/i, '').split('-');
+    let start = parseInt(parts[0], 10);
+    let end = parts[1] ? parseInt(parts[1], 10) : (total - 1);
+    if (isNaN(start) && !isNaN(end)) {
+      start = Math.max(0, total - end);
+      end = total - 1;
+    }
+    if (isNaN(start)) start = 0;
+    if (isNaN(end) || end >= total) end = total - 1;
+    if (start < 0 || start > end || start >= total) {
+      res.writeHead(416, { 'Content-Range': `bytes */${total}` });
+      res.end();
+      return;
+    }
+
     res.writeHead(206, {
-      'Content-Range': `bytes ${start}-${end}/${target.length}`,
+      'Content-Range': `bytes ${start}-${end}/${total}`,
       'Accept-Ranges': 'bytes',
       'Content-Length': (end - start) + 1,
-      'Content-Type': 'video/x-matroska'
+      'Content-Type': mime,
+      'Cache-Control': 'no-store'
     });
-    target.createReadStream({ start, end }).pipe(res);
+    stream = target.createReadStream({ start, end });
+    stream.on('error', () => { try { res.end(); } catch (e) {} });
+    stream.pipe(res);
   });
 
   server.listen(port, '0.0.0.0', () => {
-    console.log(`READY ${port} /video.mkv`);
+    console.log(`READY ${port} ${ext}`);
   });
 });
 

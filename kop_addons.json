@@ -9,11 +9,11 @@
       "added_at": 1798732172.1
     },
     {
-      "id": "21812c594b",
-      "name": "Torrentio TB",
-      "base_url": "https://torrentio.strem.fun/language=spanish,latino|qualityfilter=scr,cam,720p,480p,nonthreed,unknown|limit=10|debridoptions=nocatalog|torbox=e15a3d00-a607-4d11-ba4f-4ccd774d8186",
+      "id": "1e4132ace5",
+      "name": "UMBRA",
+      "base_url": "https://umbra-lat.org/addon/hASWo_3gb_m5jz7TqQnPp0ogmJLHWicZS0np0Q97tJs",
       "enabled": true,
-      "added_at": 1798732179.6
+      "added_at": 1798732472.8
     },
     {
       "id": "70b7c9176f",
@@ -21,6 +21,13 @@
       "base_url": "https://addonlatam.duckdns.org/2pVCG0WYMwYP0mPbhtB_zHia",
       "enabled": true,
       "added_at": 1798732184.0
+    },
+    {
+      "id": "21812c594b",
+      "name": "Torrentio TB",
+      "base_url": "https://torrentio.strem.fun/language=spanish,latino|qualityfilter=scr,cam,720p,480p,nonthreed,unknown|limit=10|debridoptions=nocatalog|torbox=e15a3d00-a607-4d11-ba4f-4ccd774d8186",
+      "enabled": true,
+      "added_at": 1798732179.6
     },
     {
       "id": "b89cad9bf5",
@@ -42,13 +49,22 @@
       "base_url": "https://aiostreams.elfhosted.com/stremio/a9b312a9-5723-4774-83d0-a346d051312f/eyJpIjoiOTg0UzhjMGptbmYwNXZyclk5RkN0UT09IiwiZSI6IlVreTN3dnQxOTN3WnRUcU90YlpLYjVpS3dWWlh0aFNkUndob1Z2N2U0ZUE9IiwidCI6ImEifQ",
       "enabled": true,
       "added_at": 1798732330.8
-    },
-    {
-      "id": "1e4132ace5",
-      "name": "UMBRA",
-      "base_url": "https://umbra-lat.org/addon/hASWo_3gb_m5jz7TqQnPp0ogmJLHWicZS0np0Q97tJs",
-      "enabled": true,
-      "added_at": 1798732472.8
     }
-  ]
+  ],
+  "unified_order": [
+    "5f02b23b17",
+    "1e4132ace5",
+    "70b7c9176f",
+    "21812c594b",
+    "b89cad9bf5",
+    "6d72821b6f",
+    "37ed32454a",
+    "builtin:torrentio",
+    "builtin:torrentio_rd",
+    "builtin:yts",
+    "builtin:tpb",
+    "builtin:cinecalidad",
+    "builtin:nyaa"
+  ],
+  "disabled_builtins": []
 }

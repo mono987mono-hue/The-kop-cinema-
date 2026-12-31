@@ -14,8 +14,11 @@
 
 <link id="kop-google-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
 
-<link rel="stylesheet" href="/static/kop_series.css?v=24">
-<link rel="stylesheet" href="/static/kop.css?v=24">
+    
+    
+
+<link rel="stylesheet" href="/kop_series.css?v=26">
+<link rel="stylesheet" href="/static/kop.css?v=26">
 </head><body>
 <div id="toast"></div>
 <!-- === KOP NETFLIX INTRO START === -->
@@ -70,16 +73,16 @@
     </button>
     <div id="kop-hdr-menu-pop" class="kop-hdr-menu-pop" role="menu" aria-label="Opciones de Addons y Fuentes">
       <div class="kop-hdr-pop-head">
-        <span class="kop-hdr-pop-title">Addons activos (prioridad)</span>
+        <span class="kop-hdr-pop-title">Prioridad de Addons y Fuentes</span>
         <span class="kop-hdr-pop-sub"><span class="kop-addons-badge-cnt-txt">0</span> activos</span>
       </div>
-      <div id="kop-hdr-addons-quick" class="kop-hdr-quick-list" aria-label="Lista de addons activos por prioridad">
-        <div class="kop-hdr-quick-empty">Cargando addons activos...</div>
+      <div id="kop-hdr-addons-quick" class="kop-hdr-quick-list" aria-label="Lista de todos los addons activos por prioridad">
+        <div class="kop-hdr-quick-empty">Cargando addons...</div>
       </div>
       <div class="kop-hdr-pop-divider"></div>
-      <button type="button" class="kop-hdr-menu-item" role="menuitem" onclick="closeKopHdrMenu();openKopAddonsModal();">
-        <span class="kop-hdr-mi-main">⚙️ Gestionar / Añadir Addons</span>
-        <span class="kop-hdr-mi-sub">Ordenar · +</span>
+      <button type="button" class="kop-hdr-menu-item" role="menuitem" onclick="closeKopHdrMenu();openKopAddonsModal('order');">
+        <span class="kop-hdr-mi-main">⇅ Ordenar y Gestionar Todos</span>
+        <span class="kop-hdr-mi-sub">Todos · +</span>
       </button>
       <button type="button" class="kop-hdr-menu-item" role="menuitem" onclick="closeKopHdrMenu();openKopStatusModal();">
         <span class="kop-hdr-mi-main">📡 Estado de Fuentes y Latencia</span>
@@ -351,22 +354,16 @@
     {% set src_lbl = r.source or 'Debrid Media Manager' %}
     {% set is_dir_http = r.is_direct_http or (not r.detail_url.startswith('magnet:') and not r.detail_url.startswith('/')) %}
     <div class="torrent-card kop-stremio-card {% if r.is_multi %}highlight-multi{% endif %}" data-source="{{ src_lbl }}" data-addon-rank="{{ r.addon_rank if r.addon_rank is defined else 950 }}" data-direct="{{ 'true' if is_dir_http else 'false' }}" data-multi="{{ 'true' if r.is_multi else 'false' }}" data-latino="{{ 'true' if r.is_latino else 'false' }}" data-quality="{{ r.quality }}" data-instant="{{ 'true' if r.instant_rd else 'false' }}" data-is4k="{{ 'true' if r.is_4k_hdr else 'false' }}" data-sizemb="{{ r.size_mb or 0 }}" data-seeds="{{ r.seeds_int or 0 }}" data-codec="{{ r.codec or '' }}">
-      <div class="kop-sc-head">
-        <button type="button" class="kop-sc-play {% if is_dir_http %}is-direct{% elif r.instant_rd %}is-rd{% endif %}" aria-label="Reproducir">▶</button>
-        <div class="kop-sc-head-main">
-          <div class="kop-sc-qual">
-            <span>{{ r.quality or 'HD' }}</span>
-            {% if is_dir_http %}<span class="kop-sc-dot">·</span><span class="kop-sc-tag-direct">⚡ Directo</span>{% elif r.instant_rd %}<span class="kop-sc-dot">·</span><span class="kop-sc-tag-rd">⚡ Instant RD</span>{% endif %}
-          </div>
-          <span class="kop-sc-source">{{ src_lbl }}</span>
-        </div>
-      </div>
       <div class="torrent-title">{{ r.title | clean_title(src_lbl) }}</div>
       <div class="kop-sc-specs">
-        {% if r.codec %}<span>{{ r.codec|upper }}</span><span class="kop-sc-dot">·</span>{% endif %}
-        {% if r.audio %}<span class="{% if r.is_latino %}kop-spec-lat{% elif r.is_multi %}kop-spec-multi{% endif %}">{{ r.audio }}</span>{% endif %}
-        {% if r.size and r.size not in ('N/A', 'Directo', 'Stream Directo') %}<span class="kop-sc-dot">·</span><span class="kop-num">{{ r.size }}</span>{% endif %}
-        {% if not is_dir_http and r.seeds and 'Directo' not in (r.seeds|string) and 'Línea' not in (r.seeds|string) %}<span class="kop-sc-dot">·</span><span class="kop-num">{{ r.seeds }} seeds</span>{% endif %}
+        <div class="kop-sc-specs-left">
+          {% if r.quality %}<span class="kop-spec-qual">{{ r.quality }}</span>{% endif %}
+          {% if r.codec %}<span>{{ r.codec|upper }}</span>{% endif %}
+          {% if r.audio %}<span class="{% if r.is_latino %}kop-spec-lat{% elif r.is_multi %}kop-spec-multi{% endif %}">{{ r.audio }}</span>{% endif %}
+          {% if r.size and r.size not in ('N/A', 'Directo', 'Stream Directo') %}<span class="kop-num">{{ r.size }}</span>{% endif %}
+          {% if not is_dir_http and r.seeds and 'Directo' not in (r.seeds|string) and 'Línea' not in (r.seeds|string) %}<span class="kop-num">{{ r.seeds }} seeds</span>{% endif %}
+        </div>
+        <span class="kop-sc-source">{{ src_lbl }}</span>
       </div>
       <div class="actions-row">
         {% if r.detail_url.startswith('magnet:') %}
@@ -464,22 +461,16 @@
     {% for r in direct_results %}
     {% set src_lbl = r.source or 'Directo' %}
     <div class="torrent-card kop-stremio-card {% if r.is_multi %}highlight-multi{% endif %}" data-source="{{ src_lbl }}" data-addon-rank="{{ r.addon_rank if r.addon_rank is defined else 950 }}" data-direct="{{ 'true' if r.is_direct_http else 'false' }}" data-multi="{{ 'true' if r.is_multi else 'false' }}" data-latino="{{ 'true' if r.is_latino else 'false' }}" data-quality="{{ r.quality }}" data-instant="{{ 'true' if r.instant_rd else 'false' }}" data-is4k="{{ 'true' if r.is_4k_hdr else 'false' }}" data-sizemb="{{ r.size_mb or 0 }}" data-seeds="{{ r.seeds_int or 0 }}" data-codec="{{ r.codec or '' }}">
-      <div class="kop-sc-head">
-        <button type="button" class="kop-sc-play {% if r.is_direct_http %}is-direct{% elif r.instant_rd %}is-rd{% endif %}" aria-label="Reproducir">▶</button>
-        <div class="kop-sc-head-main">
-          <div class="kop-sc-qual">
-            <span>{{ r.quality or 'HD' }}</span>
-            {% if r.is_direct_http %}<span class="kop-sc-dot">·</span><span class="kop-sc-tag-direct">{% if r.is_torbox %}⚡ TorBox Directo{% else %}⚡ Directo{% endif %}</span>{% elif r.instant_rd %}<span class="kop-sc-dot">·</span><span class="kop-sc-tag-rd">⚡ Instant RD</span>{% endif %}
-          </div>
-          <span class="kop-sc-source">{{ src_lbl }}</span>
-        </div>
-      </div>
       <div class="torrent-title">{{ r.title | clean_title(src_lbl) }}</div>
       <div class="kop-sc-specs">
-        {% if r.codec %}<span>{{ r.codec|upper }}</span><span class="kop-sc-dot">·</span>{% endif %}
-        {% if r.audio %}<span class="{% if r.is_latino %}kop-spec-lat{% elif r.is_multi %}kop-spec-multi{% endif %}">{{ r.audio }}</span>{% endif %}
-        {% if r.size and r.size not in ('N/A', 'Directo', 'Stream Directo') %}<span class="kop-sc-dot">·</span><span class="kop-num">{{ r.size }}</span>{% endif %}
-        {% if not r.is_direct_http and r.seeds and 'Directo' not in (r.seeds|string) and 'Línea' not in (r.seeds|string) %}<span class="kop-sc-dot">·</span><span class="kop-num">{{ r.seeds }} seeds</span>{% endif %}
+        <div class="kop-sc-specs-left">
+          {% if r.quality %}<span class="kop-spec-qual">{{ r.quality }}</span>{% endif %}
+          {% if r.codec %}<span>{{ r.codec|upper }}</span>{% endif %}
+          {% if r.audio %}<span class="{% if r.is_latino %}kop-spec-lat{% elif r.is_multi %}kop-spec-multi{% endif %}">{{ r.audio }}</span>{% endif %}
+          {% if r.size and r.size not in ('N/A', 'Directo', 'Stream Directo') %}<span class="kop-num">{{ r.size }}</span>{% endif %}
+          {% if not r.is_direct_http and r.seeds and 'Directo' not in (r.seeds|string) and 'Línea' not in (r.seeds|string) %}<span class="kop-num">{{ r.seeds }} seeds</span>{% endif %}
+        </div>
+        <span class="kop-sc-source">{{ src_lbl }}</span>
       </div>
       <div class="actions-row">
         {% if r.detail_url.startswith('magnet:') %}
@@ -576,19 +567,16 @@
     {% for r in nyaa_results %}
     {% set src_lbl = r.source or 'Nyaa' %}
     <div class="torrent-card kop-stremio-card {% if r.is_multi %}highlight-multi{% endif %}" data-source="{{ src_lbl }}" data-addon-rank="{{ r.addon_rank if r.addon_rank is defined else 950 }}" data-direct="false" data-multi="{{ 'true' if r.is_multi else 'false' }}" data-quality="{{ r.quality }}" data-is4k="{{ 'true' if r.is_4k_hdr else 'false' }}" data-sizemb="{{ r.size_mb or 0 }}" data-seeds="{{ r.seeds_int or 0 }}" data-codec="{{ r.codec or '' }}">
-      <div class="kop-sc-head">
-        <button type="button" class="kop-sc-play" aria-label="Reproducir">▶</button>
-        <div class="kop-sc-head-main">
-          <div class="kop-sc-qual"><span>{{ r.quality or 'HD' }}</span></div>
-          <span class="kop-sc-source">{{ src_lbl }}</span>
-        </div>
-      </div>
       <div class="torrent-title">{{ r.title | clean_title(src_lbl) }}</div>
       <div class="kop-sc-specs">
-        {% if r.codec %}<span>{{ r.codec|upper }}</span><span class="kop-sc-dot">·</span>{% endif %}
-        {% if r.audio %}<span class="{% if r.is_multi %}kop-spec-multi{% endif %}">{{ r.audio }}</span>{% endif %}
-        {% if r.size and r.size != 'N/A' %}<span class="kop-sc-dot">·</span><span class="kop-num">{{ r.size }}</span>{% endif %}
-        {% if r.seeds %}<span class="kop-sc-dot">·</span><span class="kop-num">{{ r.seeds }} seeds</span>{% endif %}
+        <div class="kop-sc-specs-left">
+          {% if r.quality %}<span class="kop-spec-qual">{{ r.quality }}</span>{% endif %}
+          {% if r.codec %}<span>{{ r.codec|upper }}</span>{% endif %}
+          {% if r.audio %}<span class="{% if r.is_multi %}kop-spec-multi{% endif %}">{{ r.audio }}</span>{% endif %}
+          {% if r.size and r.size != 'N/A' %}<span class="kop-num">{{ r.size }}</span>{% endif %}
+          {% if r.seeds %}<span class="kop-num">{{ r.seeds }} seeds</span>{% endif %}
+        </div>
+        <span class="kop-sc-source">{{ src_lbl }}</span>
       </div>
       <div class="actions-row">
         {% if r.detail_url.startswith('magnet:') %}
@@ -829,8 +817,10 @@
       <button type="button" class="kop-mini-btn" style="border-color:#ef4444;color:#fca5a5;" onclick="kopTvClose()">✕</button>
     </div>
     <video id="kop-tv-video" class="wp-video" autoplay playsinline onclick="kopToggleUiOrPlay(event)"></video>
+    <div id="kop-tv-loading" class="kop-tv-loading" style="display:none;"><div class="kop-tv-spin"></div><span id="kop-tv-loading-txt">Cargando video...</span></div>
     <div id="kop-sub-overlay"></div>
     <div id="kop-sub-picker"></div>
+    <div id="kop-aud-picker"></div>
   </div>
   <div class="wp-controls">
     <div style="display:flex;align-items:center;gap:10px;padding:2px 4px 6px 4px;">
@@ -872,6 +862,21 @@
     </div>
   </div>
 </div>
+
+
+
+<!-- === KOP PREMIUM MENU & ANIMATIONS START === -->
+
+<!-- === KOP PREMIUM MENU & ANIMATIONS END === -->
+<!-- === KOP MULTI FILTER 10BIT & BLURAY START === -->
+
+<!-- === KOP MULTI FILTER 10BIT & BLURAY END === -->
+
+<!-- === KOP LUXURY PREVIEW MODAL START === -->
+
+<!-- === KOP LUXURY PREVIEW MODAL END === -->
+
+<!-- === KOP VAULT DRAWER START === -->
 
 <button type="button" class="kop-vault-edge-tab" onclick="openKopVault()" title="Abrir Películas Para Ver">🎥 NOTAS</button>
 
@@ -917,7 +922,7 @@
 <div id="kop-status-modal" class="kop-status-backdrop" style="display:none;" onclick="if(event.target===this)closeKopStatusModal()">
  <div class="kop-status-dialog">
   <div class="kv-hdr-top" style="margin-bottom:12px;">
-   <div class="kv-title">📡 ESTADO DE FUENTES (v24)</div>
+   <div class="kv-title">📡 ESTADO DE FUENTES (v26)</div>
    <button type="button" class="kv-close" onclick="closeKopStatusModal()">✕</button>
   </div>
   <div id="kop-status-body" class="kop-status-body">Cargando diagnóstico...</div>
@@ -928,35 +933,51 @@
  </div>
 </div>
 
-<!-- === KOP UNIVERSAL STREMIO / TORBOX ADDONS MANAGER MODAL === -->
+<!-- === KOP UNIVERSAL ADDONS & SOURCES MANAGER MODAL (v25) === -->
 <div id="kop-addons-modal" class="kop-status-backdrop" style="display:none;" onclick="if(event.target===this)closeKopAddonsModal()">
  <div class="kop-status-dialog kop-addons-dialog">
-  <div class="kv-hdr-top" style="margin-bottom:10px;">
-   <div class="kv-title">🧩 ADDONS STREMIO / TORBOX</div>
+  <div class="kv-hdr-top kop-addons-modal-hdr">
+   <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+    <div class="kv-title">🧩 ADDONS Y FUENTES</div>
+    <span id="kop-addons-modal-cnt" class="kop-addons-cnt-pill"></span>
+   </div>
    <button type="button" class="kv-close" onclick="closeKopAddonsModal()" aria-label="Cerrar gestor de addons">✕</button>
   </div>
-  <button type="button" id="kop-addons-add-toggle" class="kop-addons-add-toggle" onclick="toggleKopAddonsForm()" aria-expanded="false">
-   <span>➕ Añadir nuevos addons</span>
-   <span class="kop-addons-add-chev" aria-hidden="true">▾</span>
-  </button>
-  <div id="kop-addons-form-wrap" class="kop-addons-form-wrap" style="display:none;">
-   <p class="kop-addons-help">Pega 1 o varios enlaces configurados con TorBox/Debrid (uno por línea, <b>https://.../manifest.json</b> o <b>stremio://...</b>). Sus resultados aparecerán automáticamente en <b>Torrents Directos</b>.</p>
-   <div class="kop-addons-form">
-    <textarea id="kop-addons-bulk-inp" class="kop-addons-textarea" rows="4" placeholder="https://comet.../manifest.json&#10;https://mediafusion.../manifest.json&#10;stremio://latinobrid.../manifest.json"></textarea>
-    <input type="text" id="kop-addons-name-inp" class="kop-addons-name-inp" placeholder="Nombre opcional (si pegas 1 enlace; si no, se detecta del manifest)">
-    <div class="kop-addons-form-btns">
-     <button type="button" class="kop-addon-btn kop-addon-btn-sec" onclick="pasteKopAddonsClipboard()">📋 Pegar</button>
-     <button type="button" id="kop-addons-submit-btn" class="kop-addon-btn kop-addon-btn-pri" onclick="submitKopAddonsBulk()">➕ Añadir Addon(s)</button>
-    </div>
+
+  <div class="kop-addons-tabs" role="tablist" aria-label="Vistas del gestor de addons">
+   <button type="button" id="kop-addons-tab-order" class="kop-addons-tab-btn active" role="tab" aria-selected="true" onclick="switchKopAddonsTab('order')">⇅ Ordenar todos</button>
+   <button type="button" id="kop-addons-tab-manage" class="kop-addons-tab-btn" role="tab" aria-selected="false" onclick="switchKopAddonsTab('manage')">➕ Añadir / Editar</button>
+  </div>
+
+  <div id="kop-addons-msg" class="kop-addons-msg" style="display:none;"></div>
+
+  <div id="kop-addons-pane-order" class="kop-addons-pane">
+   <p class="kop-addons-order-hint">Arrastra <b>⠿</b> o pulsa <b>▲ ▼ ⤒</b> para priorizar <b>todos</b> los addons y fuentes de la página. Toca el estado para activar/pausar.</p>
+   <div id="kop-addons-order-list" class="kop-addons-order-list">Cargando addons...</div>
+   <div class="kop-addons-footer">
+    <button type="button" class="kv-btn-trailer" onclick="resetKopAddonOrder()">↺ Orden base</button>
+    <button type="button" class="kv-btn-search" onclick="closeKopAddonsModal()">✓ Listo</button>
    </div>
   </div>
-  <div id="kop-addons-msg" class="kop-addons-msg" style="display:none;"></div>
-  <p class="kop-addons-order-hint">Usa <b>▲</b>, <b>▼</b> o <b>⏫</b> para definir la prioridad: tus addons favoritos saldrán primero en pestañas y resultados.</p>
-  <div id="kop-addons-list" class="kop-addons-list">Cargando addons...</div>
-  <div id="kop-addons-legacy" class="kop-addons-legacy"></div>
-  <div style="display:flex;gap:8px;margin-top:12px;">
-   <button type="button" class="kv-btn-search" onclick="loadKopAddonsList()">🔄 Actualizar</button>
-   <button type="button" class="kv-btn-trailer" onclick="closeKopAddonsModal()">Cerrar</button>
+
+  <div id="kop-addons-pane-manage" class="kop-addons-pane" style="display:none;">
+   <div class="kop-addons-form-wrap">
+    <p class="kop-addons-help">Pega 1 o varios enlaces Stremio / TorBox (<b>https://.../manifest.json</b> o <b>stremio://...</b>, uno por línea).</p>
+    <div class="kop-addons-form">
+     <textarea id="kop-addons-bulk-inp" class="kop-addons-textarea" rows="3" placeholder="https://comet.../manifest.json&#10;https://mediafusion.../manifest.json&#10;stremio://latinobrid.../manifest.json"></textarea>
+     <input type="text" id="kop-addons-name-inp" class="kop-addons-name-inp" placeholder="Nombre opcional (si pegas 1 enlace; si no, se detecta solo)">
+     <div class="kop-addons-form-btns">
+      <button type="button" class="kop-addon-btn kop-addon-btn-sec" onclick="pasteKopAddonsClipboard()">📋 Pegar</button>
+      <button type="button" id="kop-addons-submit-btn" class="kop-addon-btn kop-addon-btn-pri" onclick="submitKopAddonsBulk()">➕ Añadir Addon(s)</button>
+     </div>
+    </div>
+   </div>
+   <div class="kop-addons-subhdr">Tus addons personalizados</div>
+   <div id="kop-addons-list" class="kop-addons-list">Cargando addons...</div>
+   <div class="kop-addons-footer">
+    <button type="button" class="kv-btn-search" onclick="loadKopAddonsList()">🔄 Actualizar</button>
+    <button type="button" class="kv-btn-trailer" onclick="closeKopAddonsModal()">Cerrar</button>
+   </div>
   </div>
  </div>
 </div>
@@ -991,7 +1012,7 @@ window.__KOP_PAGE__ = {
   prevEpLabel: {{ (prev_ep_label or '')|tojson }}
 };
 </script>
-<script src="/static/kop.js?v=24"></script>
-<script src="/static/kop_player_pro.js?v=24"></script>
-<script src="/static/kop_series.js?v=24"></script>
+<script src="/static/kop.js?v=26"></script>
+<script src="/kop_player_pro.js?v=26"></script>
+<script src="/kop_series.js?v=26"></script>
 </body></html>

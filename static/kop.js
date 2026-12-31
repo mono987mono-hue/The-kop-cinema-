@@ -32,9 +32,9 @@ function toggleSubsDirect(cardId) {
 function openSubdivxWithCopy(textToCopy) {
   let finalCopy = (textToCopy || '').trim();
   const urlQ = new URLSearchParams(window.location.search).get('q') || '';
-  const epMatch = urlQ.match(/S\d{1,2}E\d{1,2}/i);
+  const epMatch = urlQ.match(/\bS\d{1,2}E\d{1,2}\b/i);
   if (epMatch && !/S\d{1,2}E\d{1,2}/i.test(finalCopy)) {
-    finalCopy = finalCopy.replace(/(19|20)\d{2}/, '').trim() + ' ' + epMatch[0].toUpperCase();
+    finalCopy = finalCopy.replace(/\b(19|20)\d{2}\b/, '').trim() + ' ' + epMatch[0].toUpperCase();
   }
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(finalCopy).catch(()=>{});
@@ -1309,18 +1309,10 @@ document.addEventListener('DOMContentLoaded', () => {
   var audio = new Audio("/tudum.mp3");
   var started = false, tFade = null, tEnd = null, vInterval = null, unlockFn = null;
 
-  function cleanupUnlock(){
-    if(unlockFn){
-      document.removeEventListener('touchstart', unlockFn);
-      document.removeEventListener('click', unlockFn);
-      unlockFn = null;
-    }
-  }
-
   window.endKopIntro = function(e){
     if(e) e.stopPropagation();
     clearTimeout(tFade); clearTimeout(tEnd); clearInterval(vInterval);
-    cleanupUnlock();
+    if(unlockFn){ document.removeEventListener('touchstart', unlockFn); document.removeEventListener('click', unlockFn); unlockFn = null; }
     try { audio.pause(); } catch(err){}
     if(el){
       el.classList.add('knf-fadeout');
@@ -1352,7 +1344,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if(p && p.then){
       p.then(runGpuShow).catch(function(){
         runGpuShow();
-        unlockFn = function(){ cleanupUnlock(); if(el && el.style.display !== 'none') audio.play().catch(function(){}); };
+        unlockFn = function(){
+          if(el && el.style.display === 'none') return;
+          audio.play().catch(function(){});
+          document.removeEventListener('touchstart', unlockFn);
+          document.removeEventListener('click', unlockFn);
+          unlockFn = null;
+        };
         document.addEventListener('touchstart', unlockFn, {once:true, passive:true});
         document.addEventListener('click', unlockFn, {once:true});
       });
@@ -1450,21 +1448,57 @@ function openStreamMenu(m, t, useRD, forceMenu) {
   if (fav && !forceMenu) { startStreamAndOpen(fav); return; }
   // v21: Zero premature RD/Node pre-warming! Wait until user explicitly chooses a player.
 }
-var kopTvRawUrl = '', kopTvRemux = true, kopTvAudio = 0, kopTvOffset = 0, kopTvTotalDur = 0, kopTvDragging = false, kopTvAudioCount = 2, kopTvTracks = [], kopTvHistoryPushed = false;
+var kopTvRawUrl = '', kopTvRemux = true, kopTvAudio = 0, kopTvOffset = 0, kopTvTotalDur = 0, kopTvDragging = false, kopTvAudioCount = 1, kopTvTracks = [], kopTvHistoryPushed = false;
+var kopTvVcodec = '', kopTvFormatName = '', kopTvDirectCompat = true, kopTvLoadSeq = 0, kopTvSeekTimer = null, kopTvPendingSeek = null, kopTvTriedMkvFallback = false, kopTvProbeDone = false;
 var kopDirectAuxAudio = null, kopDirectAudioBase = 0, kopDirectSeeking = false, kopLastSyncCheck = 0, kopNextEpPrefetched = false;
 var KOP_TV_SID = 'tab_' + Math.random().toString(36).slice(2, 10);
 window.KOP_TV_SID = KOP_TV_SID;
+window._kopRemuxHasSub = false;
 
 function kopLog() {}
+
+function kopTvToast(msg, ms) {
+  var t = document.getElementById('toast');
+  if (!t) return;
+  t.innerText = msg;
+  t.style.display = 'block';
+  clearTimeout(window._kopToastTmr);
+  window._kopToastTmr = setTimeout(function(){ t.style.display = 'none'; }, ms || 2600);
+}
+
+function kopTvSetLoading(show, txt) {
+  var el = document.getElementById('kop-tv-loading');
+  var lb = document.getElementById('kop-tv-loading-txt');
+  if (lb && txt) lb.textContent = txt;
+  if (el) el.style.display = show ? 'flex' : 'none';
+}
+
+function kopNeedsAuxAudioInDirect() {
+  if (kopTvRemux) return false;
+  var tr = (kopTvTracks && kopTvTracks[kopTvAudio]) ? kopTvTracks[kopTvAudio] : null;
+  if (kopTvAudio > 0) return true;
+  if (tr && typeof tr.native_ok === 'boolean') return !tr.native_ok;
+  if (/\.mp4($|\?)/i.test(kopTvRawUrl) || /mp4|mov/i.test(kopTvFormatName || '')) return false;
+  return true;
+}
+
+function kopBuildDirectUrl(rawUrl) {
+  if (!rawUrl) return '';
+  if (rawUrl.indexOf('/rd_proxy/') >= 0 || rawUrl.indexOf('/tv_direct?') >= 0) return rawUrl;
+  if (/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//i.test(rawUrl)) return rawUrl;
+  if (rawUrl.indexOf(location.origin) === 0) return rawUrl;
+  return '/tv_direct?u=' + encodeURIComponent(rawUrl);
+}
 
 function kopStopAuxAudio() {
   if (kopDirectAuxAudio) {
     try { kopDirectAuxAudio.pause(); kopDirectAuxAudio.removeAttribute('src'); kopDirectAuxAudio.load(); } catch(e){}
   }
 }
+
 function kopSyncAuxAudio(forceReload) {
   var v = document.getElementById('kop-tv-video');
-  if (!v || kopTvRemux || (/\.mp4($|\?)/i.test(kopTvRawUrl))) {
+  if (!v || !kopNeedsAuxAudioInDirect()) {
     kopStopAuxAudio();
     if (v) v.muted = false;
     return;
@@ -1475,7 +1509,7 @@ function kopSyncAuxAudio(forceReload) {
   var vTime = v.currentTime || 0;
   var aTime = kopDirectAudioBase + (kopDirectAuxAudio.currentTime || 0);
   var drift = +(vTime - aTime).toFixed(3);
-  if (forceReload || !kopDirectAuxAudio.src || Math.abs(drift) > 1.8) {
+  if (forceReload || !kopDirectAuxAudio.src || Math.abs(drift) > 2.2) {
     kopDirectAudioBase = vTime;
     kopDirectAuxAudio.src = '/tv_audio?sid=' + encodeURIComponent(KOP_TV_SID) + '&u=' + encodeURIComponent(kopTvRawUrl) + '&a=' + kopTvAudio + '&ss=' + vTime.toFixed(2) + '&t=' + Date.now();
     kopDirectAuxAudio.onplaying = function() {
@@ -1489,25 +1523,69 @@ function kopSyncAuxAudio(forceReload) {
     }
   }
 }
+
 function kopFmtTime(sec) {
   sec = Math.max(0, Math.floor(sec || 0));
   var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
   return (h > 0 ? h + ':' + (m < 10 ? '0' : '') : '') + m + ':' + (s < 10 ? '0' : '') + s;
 }
+
 function kopUpdateAudBtn() {
   var ab = document.getElementById('kop-tv-aud-btn');
   if (!ab) return;
-  var total = Math.max(kopTvAudioCount, (kopTvTracks ? kopTvTracks.length : 0), 1);
+  var total = (kopTvTracks && kopTvTracks.length) ? kopTvTracks.length : Math.max(kopTvAudioCount || 1, 1);
   var curIdx = (kopTvAudio || 0) + 1;
   var trackInfo = (kopTvTracks && kopTvTracks[kopTvAudio]) ? kopTvTracks[kopTvAudio].lang : '';
-  var lbl = '[' + curIdx + '/' + total + ']';
-  if (trackInfo) {
-    lbl += ' ' + trackInfo;
-  } else {
-    lbl += ' Audio ' + curIdx;
-  }
-  ab.textContent = '🔊 ' + lbl;
+  var shortInfo = trackInfo ? trackInfo.replace(/\s*\([^)]*\)\s*$/, '').slice(0, 18) : ('Audio ' + curIdx);
+  ab.textContent = '🔊 ' + shortInfo + ' (' + curIdx + '/' + total + ')';
 }
+
+window.kopApplyProbeData = function(d, allowAutoAudio) {
+  if (!d) return;
+  if (d.duration > 0 && d.duration !== kopTvTotalDur) {
+    kopTvTotalDur = Math.floor(d.duration);
+    var sl = document.getElementById('kop-tv-slider'), dl = document.getElementById('kop-tv-dur-lbl');
+    if (sl) sl.max = kopTvTotalDur;
+    if (dl) dl.textContent = kopFmtTime(kopTvTotalDur);
+  }
+  if (d.vcodec) kopTvVcodec = d.vcodec;
+  if (d.format_name) kopTvFormatName = d.format_name;
+  if (typeof d.direct_compat === 'boolean') kopTvDirectCompat = d.direct_compat;
+
+  var tracksChanged = false;
+  if (Array.isArray(d.tracks) && d.tracks.length > 0) {
+    if (d.tracks.length >= kopTvTracks.length || d.probed_by === 'ffprobe') {
+      kopTvTracks = d.tracks;
+      kopTvAudioCount = d.tracks.length;
+      tracksChanged = true;
+    }
+    if (allowAutoAudio && kopTvAudio === 0 && kopTvTracks.length > 1) {
+      var latIdx = kopTvTracks.findIndex(function(t){ return t.prio === 0 || /latino/i.test(t.lang || ''); });
+      var espIdx = latIdx >= 0 ? latIdx : kopTvTracks.findIndex(function(t){ return t.is_latino || /español/i.test(t.lang || ''); });
+      if (espIdx > 0) {
+        kopTvAudio = espIdx;
+      }
+    }
+  } else if (d.audios > 0 && kopTvTracks.length === 0) {
+    kopTvAudioCount = d.audios;
+  }
+
+  if (Array.isArray(d.mkv_subs) && d.mkv_subs.length > 0) {
+    var prevSubLen = (window.kopMkvSubs || []).length;
+    if (d.mkv_subs.length >= prevSubLen || d.probed_by === 'ffprobe') {
+      window.kopMkvSubs = d.mkv_subs;
+      if (prevSubLen === 0 && window.kopAutoStartSub) window.kopAutoStartSub();
+      var spk = document.getElementById('kop-sub-picker');
+      if (spk && spk.classList.contains('open') && window.kopRenderSubPicker) window.kopRenderSubPicker();
+    }
+  }
+  kopUpdateAudBtn();
+  if (tracksChanged) {
+    var apk = document.getElementById('kop-aud-picker');
+    if (apk && apk.classList.contains('open')) window.kopRenderAudioPicker();
+  }
+};
+
 var kopResumeKey = '';
 function kopGetResumeMap() { try { return JSON.parse(localStorage.getItem('kop_resume_times') || '{}'); } catch(e) { return {}; } }
 function kopSaveResumePos(sec) {
@@ -1520,6 +1598,7 @@ function kopSaveResumePos(sec) {
     localStorage.setItem('kop_resume_times', JSON.stringify(m));
   } catch(e) {}
 }
+
 function kopTvGoEpisode(dir) {
   var pg = window.__KOP_PAGE__ || {};
   var url = dir === 'prev' ? (pg.prev_ep_url || pg.prevEpUrl) : (pg.next_ep_url || pg.nextEpUrl);
@@ -1529,22 +1608,42 @@ function kopTvGoEpisode(dir) {
   if (window.triggerSearchLoading) window.triggerSearchLoading(lbl || 'Episodio');
   window.location.href = url;
 }
+
 function kopOpenTvPlayer(rawUrl, title) {
   closeStreamModal();
   kopStopAuxAudio();
+  clearTimeout(kopTvSeekTimer);
+  kopTvPendingSeek = null;
   kopNextEpPrefetched = false;
+  kopTvTriedMkvFallback = false;
+  kopTvProbeDone = false;
+  window._kopRemuxHasSub = false;
   if (window.kopMarkCurrentEpisodeWatched) window.kopMarkCurrentEpisodeWatched();
   kopResumeKey = String(title || rawUrl || '').trim().toLowerCase().slice(0, 120);
   var savedResume = (kopGetResumeMap()[kopResumeKey] || {}).sec || 0;
-  kopTvRawUrl = rawUrl; kopTvAudio = 0; kopTvOffset = savedResume > 15 ? savedResume : 0; kopTvTotalDur = 0; kopTvTracks = []; kopTvAudioCount = 2;
+  kopTvRawUrl = rawUrl;
+  kopTvAudio = 0;
+  kopTvOffset = savedResume > 15 ? savedResume : 0;
+  kopTvTotalDur = 0;
+  kopTvTracks = [];
+  kopTvAudioCount = 1;
+  kopTvVcodec = '';
+  kopTvFormatName = '';
+  kopTvDirectCompat = true;
+  window.kopMkvSubs = [];
+  window.kopActiveSubMode = 'none';
+  window.kopActiveMkvIdx = -1;
+  window.kopSubCues = [];
+
   if (kopTvOffset > 0) {
-    var t = document.getElementById('toast');
-    if (t) { t.innerText = '⏪ Reanudando en ' + kopFmtTime(kopTvOffset); t.style.display = 'block'; setTimeout(function(){ t.style.display = 'none'; }, 3000); }
+    kopTvToast('⏪ Reanudando en ' + kopFmtTime(kopTvOffset), 2800);
   }
   kopTvRemux = !(/\.mp4($|\?)/i.test(rawUrl)) || (/:\d{4,5}\//.test(rawUrl) && rawUrl.indexOf(':5000/') === -1);
   var m = document.getElementById('kop-tv-modal'), t = document.getElementById('kop-tv-title');
   if (t) t.textContent = title || 'The Kop Cinema';
   if (m) m.style.display = 'flex';
+  var apk = document.getElementById('kop-aud-picker'); if (apk) apk.classList.remove('open');
+  var spk = document.getElementById('kop-sub-picker'); if (spk) spk.classList.remove('open');
   var pg = window.__KOP_PAGE__ || {};
   var pBtn = document.getElementById('kop-tv-prev-ep-btn');
   var nBtn = document.getElementById('kop-tv-next-ep-btn');
@@ -1553,38 +1652,45 @@ function kopOpenTvPlayer(rawUrl, title) {
   if (!kopTvHistoryPushed) {
     try { history.pushState({kopPlayerOpen: true}, ''); kopTvHistoryPushed = true; } catch(e){}
   }
-  var dl = document.getElementById('kop-tv-dur-lbl');
+  var dl = document.getElementById('kop-tv-dur-lbl'), cl = document.getElementById('kop-tv-cur-lbl');
   if (dl) dl.textContent = 'Cargando...';
+  if (cl) cl.textContent = kopFmtTime(kopTvOffset);
   kopUpdateAudBtn();
-  fetch('/tv_probe?sid=' + encodeURIComponent(KOP_TV_SID) + '&u=' + encodeURIComponent(rawUrl)).then(function(r){return r.json();}).then(function(d){
-    if (d) {
-      if (d.duration > 0) {
-        kopTvTotalDur = d.duration;
-        var sl = document.getElementById('kop-tv-slider'), dl = document.getElementById('kop-tv-dur-lbl');
-        if (sl) sl.max = kopTvTotalDur;
-        if (dl) dl.textContent = kopFmtTime(kopTvTotalDur);
-      }
-      if (d.tracks && d.tracks.length > 0) {
-        kopTvTracks = d.tracks;
-        kopTvAudioCount = d.tracks.length;
-        if (kopTvAudio === 0 && d.tracks.length > 1) {
-          var sIdx = d.tracks.findIndex(function(t){ return t.is_latino || /español|latino/i.test(t.lang); });
-          if (sIdx > 0) {
-            kopTvAudio = sIdx;
-            if (kopTvRemux) kopTvReloadVideo();
-          }
-        }
-      } else if (d.audios > 0) {
-        kopTvAudioCount = d.audios;
-      }
-      window.kopMkvSubs = d.mkv_subs || [];
-      if (window.kopAutoStartSub) window.kopAutoStartSub();
-      kopUpdateAudBtn();
-    }
-  }).catch(function(){});
   kopTvBindVideoEvents();
-  kopTvReloadVideo();
+  kopTvSetLoading(true, 'Analizando pistas y cargando...');
+
+  var openSeq = ++kopTvLoadSeq;
+  var started = false;
+  var launchOnce = function() {
+    if (started || openSeq !== kopTvLoadSeq) return;
+    started = true;
+    kopTvReloadVideo();
+  };
+
+  // Race ffprobe (up to 1.2s) so cached/fast probes pick Latino audio & subs BEFORE starting FFmpeg (zero double-start)
+  var probeTimer = setTimeout(launchOnce, 1200);
+  fetch('/tv_probe?sid=' + encodeURIComponent(KOP_TV_SID) + '&u=' + encodeURIComponent(rawUrl))
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      clearTimeout(probeTimer);
+      kopTvProbeDone = true;
+      if (openSeq !== kopTvLoadSeq) return;
+      var prevAudio = kopTvAudio;
+      var v = document.getElementById('kop-tv-video');
+      var canAutoSwitch = !started || (v && (v.currentTime || 0) < 3 && kopTvAudio === 0);
+      window.kopApplyProbeData(d, canAutoSwitch);
+      if (!started) {
+        launchOnce();
+      } else if (canAutoSwitch && kopTvAudio !== prevAudio && kopTvRemux) {
+        kopTvReloadVideo('Cambiando a ' + ((kopTvTracks[kopTvAudio] && kopTvTracks[kopTvAudio].lang) || 'Español') + '...');
+      }
+    })
+    .catch(function(){
+      clearTimeout(probeTimer);
+      launchOnce();
+    });
 }
+
 window.addEventListener('popstate', function() {
   var m = document.getElementById('kop-tv-modal');
   if (m && m.style.display === 'flex') {
@@ -1592,6 +1698,7 @@ window.addEventListener('popstate', function() {
     kopTvClose(true);
   }
 });
+
 function kopTvBindVideoEvents() {
   var v = document.getElementById('kop-tv-video');
   if (!v || v.dataset.bound === '1') return;
@@ -1599,15 +1706,26 @@ function kopTvBindVideoEvents() {
   v.addEventListener('loadedmetadata', function() {
     v.muted = false;
     v.volume = 1.0;
-    if (!kopTvRemux && v.duration && isFinite(v.duration) && v.duration > 60) {
+    if (!kopTvRemux && v.duration && isFinite(v.duration) && v.duration > 30) {
       kopTvTotalDur = Math.floor(v.duration);
       var sl = document.getElementById('kop-tv-slider'), dl = document.getElementById('kop-tv-dur-lbl');
       if (sl) sl.max = kopTvTotalDur;
       if (dl) dl.textContent = kopFmtTime(kopTvTotalDur);
     }
   });
+  v.addEventListener('canplay', function() {
+    kopTvSetLoading(false);
+  });
+  v.addEventListener('playing', function() {
+    kopTvSetLoading(false);
+    var pb = document.getElementById('kop-tv-play-btn');
+    if (pb) pb.textContent = '⏸️ Pausa';
+    if (!kopTvRemux && kopNeedsAuxAudioInDirect()) {
+      kopSyncAuxAudio(false);
+    }
+  });
   v.addEventListener('play', function() {
-    if (!kopTvRemux && !(/\.mp4($|\?)/i.test(kopTvRawUrl))) {
+    if (!kopTvRemux && kopNeedsAuxAudioInDirect()) {
       kopSyncAuxAudio(false);
     }
   });
@@ -1616,33 +1734,48 @@ function kopTvBindVideoEvents() {
   });
   v.addEventListener('seeking', function() {
     kopDirectSeeking = true;
+    kopTvSetLoading(true, 'Saltando...');
     if (kopDirectAuxAudio) { try { kopDirectAuxAudio.pause(); } catch(e){} }
   });
   v.addEventListener('seeked', function() {
     kopDirectSeeking = false;
-    if (!kopTvRemux && !(/\.mp4($|\?)/i.test(kopTvRawUrl))) {
+    kopTvSetLoading(false);
+    if (!kopTvRemux && kopNeedsAuxAudioInDirect()) {
       setTimeout(function() {
         if (!kopDirectSeeking) kopSyncAuxAudio(true);
-      }, 180);
+      }, 150);
     }
   });
   v.addEventListener('waiting', function() {
+    if (v.getAttribute('src')) kopTvSetLoading(true, 'Cargando buffer...');
     if (kopDirectAuxAudio) { try { kopDirectAuxAudio.pause(); } catch(e){} }
   });
-  v.addEventListener('playing', function() {
-    if (!kopTvRemux && !(/\.mp4($|\?)/i.test(kopTvRawUrl))) {
-      kopSyncAuxAudio(false);
+  v.addEventListener('error', function() {
+    if (!v.getAttribute('src')) return;
+    var m = document.getElementById('kop-tv-modal');
+    if (!m || m.style.display === 'none') return;
+    if (!kopTvRemux) {
+      kopTvToast('⚠️ Este archivo no se puede reproducir en Directo — cambiando a FFmpeg...', 3200);
+      kopTvRemux = true;
+      kopTvReloadVideo('Cambiando a FFmpeg...');
+    } else if (!kopTvTriedMkvFallback) {
+      kopTvTriedMkvFallback = true;
+      kopTvToast('🔄 Reintentando stream en formato alternativo...', 2400);
+      kopTvReloadVideo('Reintentando...', 'mkv');
+    } else {
+      kopTvSetLoading(false);
+      kopTvToast('⚠️ Error cargando video. Prueba otro enlace o abrir en VLC/Just.', 3800);
     }
   });
   v.addEventListener('timeupdate', function() {
-    if (kopTvDragging) return;
+    if (!v.paused && v.currentTime > 0.1) kopTvSetLoading(false);
+    if (kopTvDragging || kopTvPendingSeek !== null) return;
     var realPos = kopTvRemux ? (kopTvOffset + (v.currentTime || 0)) : (v.currentTime || 0);
     if (!v.paused && Math.floor(realPos) % 4 === 0) kopSaveResumePos(realPos);
     var cl = document.getElementById('kop-tv-cur-lbl'), sl = document.getElementById('kop-tv-slider');
     if (cl) cl.textContent = kopFmtTime(realPos);
     if (sl && kopTvTotalDur > 0) sl.value = Math.min(kopTvTotalDur, Math.floor(realPos));
 
-    // v21: Prefetch next episode via lightweight /api/search when reaching 85% of current episode
     if (!kopNextEpPrefetched && kopTvTotalDur > 120 && (realPos / kopTvTotalDur) >= 0.85) {
       var pg = window.__KOP_PAGE__ || {};
       var nextUrl = pg.next_ep_url || pg.nextEpUrl || '';
@@ -1654,23 +1787,27 @@ function kopTvBindVideoEvents() {
     }
 
     var now = Date.now();
-    if (!kopTvRemux && !kopDirectSeeking && kopDirectAuxAudio && !v.paused && (now - kopLastSyncCheck > 1500) && !(/\.mp4($|\?)/i.test(kopTvRawUrl))) {
+    if (!kopTvRemux && !kopDirectSeeking && kopDirectAuxAudio && !v.paused && (now - kopLastSyncCheck > 2000) && kopNeedsAuxAudioInDirect()) {
       kopLastSyncCheck = now;
       var aTime = kopDirectAudioBase + (kopDirectAuxAudio.currentTime || 0);
       var drift = (v.currentTime || 0) - aTime;
-      if (Math.abs(drift) > 1.8) {
+      if (Math.abs(drift) > 2.2) {
         kopSyncAuxAudio(true);
       }
     }
   });
 }
+
 function kopTvSliderInput(val) {
   kopTvDragging = true;
   var cl = document.getElementById('kop-tv-cur-lbl');
   if (cl) cl.textContent = kopFmtTime(val);
 }
+
 function kopTvSliderCommit(val) {
   kopTvDragging = false;
+  clearTimeout(kopTvSeekTimer);
+  kopTvPendingSeek = null;
   var target = Math.max(0, parseInt(val || 0, 10));
   var v = document.getElementById('kop-tv-video');
   if (!kopTvRemux && v) {
@@ -1678,47 +1815,78 @@ function kopTvSliderCommit(val) {
     try { v.currentTime = target; } catch(e){}
   } else {
     kopTvOffset = target;
-    kopTvReloadVideo();
+    kopTvReloadVideo('Saltando a ' + kopFmtTime(target) + '...');
   }
 }
-function kopTvReloadVideo() {
+
+function kopTvReloadVideo(loadingMsg, forceFmt) {
   var v = document.getElementById('kop-tv-video'), mb = document.getElementById('kop-tv-mode-btn');
   if (!v) return;
+  var mySeq = ++kopTvLoadSeq;
   kopStopAuxAudio();
+  if (!forceFmt) kopTvTriedMkvFallback = false;
   if (mb) mb.textContent = kopTvRemux ? '🔧 FFmpeg (AAC)' : '⚡ Directo';
   kopUpdateAudBtn();
+  kopTvSetLoading(true, loadingMsg || (kopTvRemux ? ('Cargando en ' + kopFmtTime(kopTvOffset) + '...') : 'Cargando modo Directo...'));
+
   v.pause();
   v.removeAttribute('src');
   v.load();
-  var src = kopTvRemux
-    ? ('/tv_remux?sid=' + encodeURIComponent(KOP_TV_SID) + '&u=' + encodeURIComponent(kopTvRawUrl) + '&a=' + kopTvAudio + '&ss=' + Math.floor(kopTvOffset) + '&t=' + Date.now())
-    : kopTvRawUrl;
-  v.innerHTML = '';
-  var subHref = window.kopSelectedSubUrl || (document.querySelector('a.sub-dl-btn') ? document.querySelector('a.sub-dl-btn').getAttribute('href') : '');
-  if (subHref) {
-    var tr = document.createElement('track');
-    tr.kind = 'subtitles'; tr.label = 'Español'; tr.srclang = 'es'; tr.default = true;
-    tr.src = subHref.replace('/sub_dl?', '/sub_vtt?');
-    v.controls = false; v.removeAttribute('controls');
+
+  var subParam = '';
+  window._kopRemuxHasSub = false;
+  if (kopTvRemux && window.kopActiveSubMode === 'mkv' && typeof window.kopActiveMkvIdx === 'number' && window.kopActiveMkvIdx >= 0) {
+    var activeSubObj = (window.kopMkvSubs || []).find(function(x){ return x.idx === window.kopActiveMkvIdx; });
+    if (!activeSubObj || !activeSubObj.is_image) {
+      subParam = '&s=' + window.kopActiveMkvIdx;
+      window._kopRemuxHasSub = true;
+      window.kopSubCues = [];
+      window.kopLiveSubSs = Math.floor(kopTvOffset);
+      window.kopSubAbs = true;
+    }
   }
+
+  var fmtParam = forceFmt ? ('&fmt=' + encodeURIComponent(forceFmt)) : '';
+  var src = kopTvRemux
+    ? ('/tv_remux?sid=' + encodeURIComponent(KOP_TV_SID) + '&u=' + encodeURIComponent(kopTvRawUrl) + '&a=' + kopTvAudio + subParam + fmtParam + '&ss=' + Math.floor(kopTvOffset) + '&t=' + Date.now())
+    : kopBuildDirectUrl(kopTvRawUrl);
+
+  v.innerHTML = '';
+  v.controls = false;
+  v.removeAttribute('controls');
+
   setTimeout(function() {
+    if (mySeq !== kopTvLoadSeq) return;
     v.muted = false;
     v.volume = 1.0;
-    v.src = src;
-    v.load();
     if (!kopTvRemux && kopTvOffset > 0) {
       var targetTime = kopTvOffset;
+      var restored = false;
       var restorePos = function() {
-        try { v.currentTime = targetTime; } catch(e){}
-        v.removeEventListener('loadeddata', restorePos);
+        if (restored || mySeq !== kopTvLoadSeq) return;
+        restored = true;
+        v.removeEventListener('loadedmetadata', restorePos);
+        v.removeEventListener('canplay', restorePos);
+        try {
+          if (v.duration && isFinite(v.duration) && targetTime >= v.duration - 2) {
+            targetTime = Math.max(0, v.duration - 5);
+          }
+          v.currentTime = targetTime;
+        } catch(e){}
       };
-      v.addEventListener('loadeddata', restorePos);
+      v.addEventListener('loadedmetadata', restorePos);
+      v.addEventListener('canplay', restorePos);
     }
+    v.src = src;
+    v.load();
     var p = v.play();
     if (p && p.catch) p.catch(function(){});
-  }, 10);
+  }, 40);
 }
+
 function kopTvToggleMode() {
+  clearTimeout(kopTvSeekTimer);
+  kopTvPendingSeek = null;
   var v = document.getElementById('kop-tv-video');
   if (v) {
     var cur = kopTvRemux ? (kopTvOffset + Math.floor(v.currentTime || 0)) : Math.floor(v.currentTime || 0);
@@ -1726,85 +1894,151 @@ function kopTvToggleMode() {
   }
   kopTvRemux = !kopTvRemux;
   kopLog('player_toggle_mode', {new_mode: kopTvRemux ? 'ffmpeg' : 'direct', at_sec: kopTvOffset});
-  kopTvReloadVideo();
-}
-function kopTvCycleAudio() {
-  var v = document.getElementById('kop-tv-video');
-  if (!v) return;
-  var curPos = kopTvRemux ? (kopTvOffset + Math.floor(v.currentTime || 0)) : Math.floor(v.currentTime || 0);
-  if (curPos > 0) kopTvOffset = curPos;
-
-  var total = Math.max(kopTvAudioCount, (kopTvTracks ? kopTvTracks.length : 0), 4);
-  kopTvAudio = (kopTvAudio + 1) % total;
-  kopUpdateAudBtn();
-
-  var t = document.getElementById('toast');
-  var trackName = (kopTvTracks && kopTvTracks[kopTvAudio]) ? kopTvTracks[kopTvAudio].lang : ('Pista ' + (kopTvAudio + 1));
-  if (t) {
-    t.innerText = '🔊 Pista seleccionada: [' + (kopTvAudio + 1) + '/' + total + '] ' + trackName;
-    t.style.display = 'block';
-    setTimeout(function(){ t.style.display = 'none'; }, 2500);
-  }
-
   if (!kopTvRemux) {
-    if (!(/\.mp4($|\?)/i.test(kopTvRawUrl))) {
-      kopSyncAuxAudio(true);
-    }
+    // Free upstream connection from FFmpeg before starting Direct mode
+    fetch('/tv_stop?sid=' + encodeURIComponent(KOP_TV_SID), { method: 'POST' })
+      .catch(function(){})
+      .finally(function(){ kopTvReloadVideo('Cambiando a modo Directo...'); });
+  } else {
+    kopTvReloadVideo('Cambiando a FFmpeg (AAC)...');
+  }
+}
+
+window.kopForceAudioProbe = function() {
+  if (!kopTvRawUrl) return;
+  var pk = document.getElementById('kop-aud-picker');
+  if (pk) pk.innerHTML = '<div style="padding:14px;text-align:center;color:#fde68a;font-size:0.8rem;">⏳ Escaneando todas las pistas del archivo...</div>';
+  fetch('/tv_probe?force=1&sid=' + encodeURIComponent(KOP_TV_SID) + '&u=' + encodeURIComponent(kopTvRawUrl))
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      window.kopApplyProbeData(d, false);
+      window.kopRenderAudioPicker();
+    })
+    .catch(function(){
+      window.kopRenderAudioPicker();
+    });
+};
+
+window.kopSelectAudioTrack = function(idx) {
+  var pk = document.getElementById('kop-aud-picker');
+  if (pk) pk.classList.remove('open');
+  var v = document.getElementById('kop-tv-video');
+  if (v) {
+    var curPos = kopTvRemux ? (kopTvOffset + Math.floor(v.currentTime || 0)) : Math.floor(v.currentTime || 0);
+    if (curPos > 0) kopTvOffset = curPos;
+  }
+  kopTvAudio = Math.max(0, parseInt(idx || 0, 10));
+  kopUpdateAudBtn();
+  var trackName = (kopTvTracks && kopTvTracks[kopTvAudio]) ? kopTvTracks[kopTvAudio].lang : ('Pista ' + (kopTvAudio + 1));
+  kopTvToast('🔊 Audio: ' + trackName, 2400);
+  if (!kopTvRemux) {
+    kopSyncAuxAudio(true);
     return;
   }
-  kopTvReloadVideo();
+  kopTvReloadVideo('Cambiando audio: ' + trackName + '...');
+};
+
+window.kopRenderAudioPicker = function() {
+  var pk = document.getElementById('kop-aud-picker');
+  if (!pk) return;
+  var m = document.getElementById('kop-tv-modal');
+  if (m && pk.parentElement !== m) m.appendChild(pk);
+  var h = '<div style="font-size:0.8rem;font-weight:800;color:#d8b4fe;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;"><span>🔊 Pistas de Audio (' + (kopTvTracks.length || kopTvAudioCount || 1) + ')</span><span onclick="event.stopPropagation();document.getElementById(\'kop-aud-picker\').classList.remove(\'open\')" style="cursor:pointer;padding:2px 7px;">✕</span></div>';
+  if (kopTvTracks && kopTvTracks.length) {
+    kopTvTracks.forEach(function(tr) {
+      var act = (kopTvAudio === tr.idx) ? ' active' : '';
+      var escLbl = String(tr.lang || ('Audio ' + (tr.idx + 1))).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+      h += '<div class="kop-sp-item' + act + '" onclick="event.stopPropagation();window.kopSelectAudioTrack(' + tr.idx + ')"><span>' + (kopTvAudio === tr.idx ? '✓ ' : '') + escLbl + '</span><span class="kop-sp-badge">#' + (tr.idx + 1) + '</span></div>';
+    });
+  } else {
+    h += '<div class="kop-sp-item active" onclick="event.stopPropagation();window.kopSelectAudioTrack(0)"><span>Audio #1 (Detectando pistas...)</span><span class="kop-sp-badge">#1</span></div>';
+  }
+  h += '<div class="kop-sp-item" onclick="event.stopPropagation();window.kopForceAudioProbe()" style="border-style:dashed;color:#fde68a;"><span>🔄 Re-escanear todas las pistas del torrent</span><span>Probar</span></div>';
+  pk.innerHTML = h;
+};
+
+function kopTvCycleAudio(ev) {
+  if (ev && ev.stopPropagation) ev.stopPropagation();
+  var spk = document.getElementById('kop-sub-picker');
+  if (spk) spk.classList.remove('open');
+  var pk = document.getElementById('kop-aud-picker');
+  if (!pk) return;
+  if (pk.classList.contains('open')) {
+    pk.classList.remove('open');
+    return;
+  }
+  window.kopRenderAudioPicker();
+  pk.classList.add('open');
+  fetch('/tv_live_state?sid=' + encodeURIComponent(KOP_TV_SID))
+    .then(function(r){ return r.json(); })
+    .then(function(d){
+      window.kopApplyProbeData(d, false);
+      if (!kopTvTracks.length) window.kopForceAudioProbe();
+      else window.kopRenderAudioPicker();
+    })
+    .catch(function(){});
 }
+
 function kopTvSeek(sec) {
   var v = document.getElementById('kop-tv-video');
   if (!v) return;
   if (!kopTvRemux) {
-    var nextPos = Math.max(0, Math.floor(v.currentTime || 0) + sec);
+    var curDirect = Math.floor(v.currentTime || 0);
+    var nextPos = Math.max(0, curDirect + sec);
+    if (kopTvTotalDur > 0) nextPos = Math.min(kopTvTotalDur - 1, nextPos);
     kopTvOffset = nextPos;
     kopLog('player_seek_btn', {delta: sec, target_sec: nextPos, mode: 'direct'});
     try { v.currentTime = nextPos; } catch(e){}
   } else {
-    var cur = kopTvOffset + Math.floor(v.currentTime || 0);
-    kopTvOffset = Math.max(0, cur + sec);
-    kopLog('player_seek_btn', {delta: sec, target_sec: kopTvOffset, mode: 'ffmpeg'});
-    kopTvReloadVideo();
+    var basePos = (kopTvPendingSeek !== null) ? kopTvPendingSeek : (kopTvOffset + Math.floor(v.currentTime || 0));
+    var nextTarget = Math.max(0, basePos + sec);
+    if (kopTvTotalDur > 0) nextTarget = Math.min(kopTvTotalDur - 1, nextTarget);
+    kopTvPendingSeek = nextTarget;
+    var cl = document.getElementById('kop-tv-cur-lbl'), sl = document.getElementById('kop-tv-slider');
+    if (cl) cl.textContent = kopFmtTime(nextTarget);
+    if (sl && kopTvTotalDur > 0) sl.value = nextTarget;
+    kopTvSetLoading(true, 'Saltando a ' + kopFmtTime(nextTarget) + '...');
+    clearTimeout(kopTvSeekTimer);
+    kopTvSeekTimer = setTimeout(function() {
+      var finalPos = kopTvPendingSeek;
+      kopTvPendingSeek = null;
+      if (finalPos === null) return;
+      kopTvOffset = finalPos;
+      kopLog('player_seek_btn', {delta: sec, target_sec: kopTvOffset, mode: 'ffmpeg'});
+      kopTvReloadVideo('Saltando a ' + kopFmtTime(kopTvOffset) + '...');
+    }, 380);
   }
 }
+
 var kopTvSubIdx = 0;
-function kopTvCycleSub() { var pk=document.getElementById('kop-sub-picker'); if(pk && window.kopRenderSubPicker){ pk.classList.toggle('open'); if(pk.classList.contains('open')) window.kopRenderSubPicker(); return; }
-  var v = document.getElementById('kop-tv-video');
-  var sbBtn = document.getElementById('kop-tv-sub-btn');
-  var links = Array.from(document.querySelectorAll('a.sub-dl-btn')).map(function(a){ return a.getAttribute('href'); }).filter(Boolean);
-  var uniqueLinks = Array.from(new Set(links));
-  if (!v || uniqueLinks.length === 0) {
-    if (sbBtn) sbBtn.textContent = '💬 Sin Sub';
+function kopTvCycleSub() {
+  var apk = document.getElementById('kop-aud-picker'); if (apk) apk.classList.remove('open');
+  var pk = document.getElementById('kop-sub-picker');
+  if (pk && window.kopRenderSubPicker) {
+    pk.classList.toggle('open');
+    if (pk.classList.contains('open')) window.kopRenderSubPicker();
     return;
   }
-  kopTvSubIdx = (kopTvSubIdx + 1) % (uniqueLinks.length + 1);
-  v.querySelectorAll('track').forEach(function(t){ t.remove(); });
-  if (kopTvSubIdx === uniqueLinks.length) {
-    if (sbBtn) sbBtn.textContent = '💬 Sub: OFF';
-    return;
-  }
-  var chosenHref = uniqueLinks[kopTvSubIdx];
-  window.kopSelectedSubUrl = chosenHref;
-  var tr = document.createElement('track');
-  tr.kind = 'subtitles'; tr.label = 'Español ' + (kopTvSubIdx + 1); tr.srclang = 'es'; tr.default = true;
-  tr.src = chosenHref.replace('/sub_dl?', '/sub_vtt?');
-  v.controls = false; v.removeAttribute('controls');
-  setTimeout(function(){
-    if (v.textTracks && v.textTracks[0]) v.textTracks[0].mode = 'showing';
-  }, 150);
-  if (sbBtn) sbBtn.textContent = '💬 Sub ' + (kopTvSubIdx + 1) + '/' + uniqueLinks.length;
 }
+
 function kopTvPiP() { var v = document.getElementById('kop-tv-video'); if (v && v.requestPictureInPicture) v.requestPictureInPicture().catch(function(){}); }
 function kopTvFull() { var m = document.getElementById('kop-tv-modal'); if (!m) return; if (document.fullscreenElement || document.webkitFullscreenElement) { if (document.exitFullscreen) document.exitFullscreen(); else if (document.webkitExitFullscreen) document.webkitExitFullscreen(); } else { if (m.requestFullscreen) m.requestFullscreen(); else if (m.webkitRequestFullscreen) m.webkitRequestFullscreen(); } }
+
 function kopTvClose(fromPop) {
   kopLog('player_close', {from_back_btn: !!fromPop});
+  clearTimeout(kopTvSeekTimer);
+  kopTvPendingSeek = null;
+  kopTvLoadSeq++;
+  kopTvSetLoading(false);
   kopStopAuxAudio();
+  var apk = document.getElementById('kop-aud-picker'); if (apk) apk.classList.remove('open');
+  var spk = document.getElementById('kop-sub-picker'); if (spk) spk.classList.remove('open');
+  if (typeof window.kopExpandFromMini === 'function') { try { window.kopExpandFromMini(); } catch(e){} }
+  fetch('/tv_stop?sid=' + encodeURIComponent(KOP_TV_SID), { method: 'POST', keepalive: true }).catch(function(){});
   var v = document.getElementById('kop-tv-video');
   if (v) { v.pause(); v.removeAttribute('src'); v.load(); }
   var m = document.getElementById('kop-tv-modal');
-  if (m) m.style.display = 'none';
+  if (m) { m.classList.remove('kop-locked'); m.style.display = 'none'; }
   if (!fromPop && kopTvHistoryPushed) {
     kopTvHistoryPushed = false;
     try { history.back(); } catch(e){}
@@ -1903,6 +2137,10 @@ window.kopSelectSub = function(url, btn) {
   window.kopSelectedSubUrl = url;
   document.querySelectorAll('button.sub-dl-btn').forEach(b => { b.textContent = '🎯 Usar en Video'; });
   if (btn) btn.textContent = '✅ Sub Activo';
+  const modal = document.getElementById('kop-tv-modal');
+  if (modal && modal.style.display !== 'none' && typeof window.kopActivateExtSub === 'function') {
+    window.kopActivateExtSub(url);
+  }
   const t = document.getElementById('toast');
   if (t) { t.innerText = '✅ Subtítulo seleccionado para el reproductor'; t.style.display = 'block'; setTimeout(() => { t.style.display = 'none'; }, 2500); }
 };
@@ -2276,10 +2514,11 @@ if (document.readyState === 'loading') {
   }
 
   window._kopAddonsCache = [];
+  window._kopAllAddonsCache = [];
   window._kopLegacyAddons = null;
   window._kopAddonOrder = [];
   try {
-    const _savedOrd = JSON.parse(localStorage.getItem('kop_addon_order') || '[]');
+    const _savedOrd = JSON.parse(localStorage.getItem('kop_addon_order_v25') || localStorage.getItem('kop_addon_order') || '[]');
     if (Array.isArray(_savedOrd)) window._kopAddonOrder = _savedOrd;
   } catch(e) {}
 
@@ -2292,16 +2531,22 @@ if (document.readyState === 'loading') {
   }
   window._kopNormalizeAddonKey = _normalizeAddonKey;
 
-  function _syncAddonOrderCache(addons, legacy) {
+  function _syncAddonOrderCache(addons, legacy, allAddons) {
     if (Array.isArray(addons)) {
       window._kopAddonsCache = addons.slice();
-      window._kopAddonOrder = addons.map(a => ({
+    }
+    const unified = Array.isArray(allAddons) && allAddons.length ? allAddons.slice() : (Array.isArray(addons) ? addons.slice() : null);
+    if (unified) {
+      window._kopAllAddonsCache = unified;
+      window._kopAddonOrder = unified.map(a => ({
         id: a.id,
         name: a.name,
         key: _normalizeAddonKey(a.name),
+        match_keys: Array.isArray(a.match_keys) && a.match_keys.length ? a.match_keys : [_normalizeAddonKey(a.name)],
+        is_builtin: !!a.is_builtin,
         enabled: !!a.enabled
       }));
-      try { localStorage.setItem('kop_addon_order', JSON.stringify(window._kopAddonOrder)); } catch(e) {}
+      try { localStorage.setItem('kop_addon_order_v25', JSON.stringify(window._kopAddonOrder)); } catch(e) {}
     }
     if (legacy) window._kopLegacyAddons = legacy;
   }
@@ -2311,11 +2556,26 @@ if (document.readyState === 'loading') {
     const raw = String(sourceName || '').trim().toLowerCase();
     const norm = _normalizeAddonKey(sourceName);
     const ord = Array.isArray(window._kopAddonOrder) ? window._kopAddonOrder : [];
+    let bestRank = -1;
+    let bestScore = -1;
     for (let i = 0; i < ord.length; i++) {
-      const k = ord[i] && (ord[i].key || _normalizeAddonKey(ord[i].name));
-      if (!k) continue;
-      if (norm === k || raw === k || raw.indexOf(k) === 0) return i;
+      const item = ord[i];
+      if (!item) continue;
+      const keys = (Array.isArray(item.match_keys) && item.match_keys.length) ? item.match_keys : [item.key || _normalizeAddonKey(item.name)];
+      for (let j = 0; j < keys.length; j++) {
+        const k = String(keys[j] || '').trim().toLowerCase();
+        if (!k) continue;
+        let score = -1;
+        if (norm === k || raw === k) score = 1000 + k.length;
+        else if (norm.indexOf(k + ' ') === 0 || norm.indexOf(k + '(') === 0 || raw.indexOf(k + ' ') === 0 || raw.indexOf(k + '(') === 0) score = 500 + k.length;
+        else if (k.length >= 4 && (norm.indexOf(k) >= 0 || raw.indexOf(k) >= 0)) score = 100 + k.length;
+        if (score > bestScore) {
+          bestScore = score;
+          bestRank = i;
+        }
+      }
     }
+    if (bestRank >= 0) return bestRank;
     if (typeof fallbackRank === 'number' && !isNaN(fallbackRank) && fallbackRank < 900) return fallbackRank;
     if (raw.indexOf('latinobrid') >= 0 || raw === 'lat-add') return 900;
     if (raw.indexOf('addon latam') >= 0) return 901;
@@ -2346,6 +2606,13 @@ if (document.readyState === 'loading') {
     list.appendChild(frag);
   };
 
+  window.applyAllAddonPriorities = function() {
+    ['section-dmm', 'section-direct', 'section-nyaa'].forEach(function(id) {
+      if (document.getElementById(id)) window.applyAddonPriorityToCards(id);
+    });
+    if (window.rebuildAllAddonTabs) window.rebuildAllAddonTabs();
+  };
+
   window.toggleKopHdrMenu = function(ev) {
     if (ev) ev.stopPropagation();
     const pop = document.getElementById('kop-hdr-menu-pop');
@@ -2355,8 +2622,8 @@ if (document.readyState === 'loading') {
     pop.classList.toggle('open', next);
     btn.setAttribute('aria-expanded', next ? 'true' : 'false');
     if (next) {
-      if (window._kopAddonsCache && window._kopAddonsCache.length) {
-        if (window.renderKopHdrQuickAddons) window.renderKopHdrQuickAddons(window._kopAddonsCache, window._kopLegacyAddons);
+      if (window._kopAllAddonsCache && window._kopAllAddonsCache.length) {
+        if (window.renderKopHdrQuickAddons) window.renderKopHdrQuickAddons(window._kopAllAddonsCache);
       }
       if (typeof window.refreshKopAddonsBadge === 'function') window.refreshKopAddonsBadge();
     }
@@ -2977,6 +3244,7 @@ if (document.readyState === 'loading') {
             if (noDmm) noDmm.remove();
             if (dList) {
               dList.insertAdjacentHTML('beforeend', data.dmm_html);
+              if (window.applyAddonPriorityToCards) window.applyAddonPriorityToCards('section-dmm');
               if (window.rebuildAddonTabs) window.rebuildAddonTabs('section-dmm');
               if (window.applySectionFilters) window.applySectionFilters('section-dmm');
             }
@@ -3009,11 +3277,40 @@ if (document.readyState === 'loading') {
             if (noNyaa) noNyaa.remove();
             if (nList) {
               nList.insertAdjacentHTML('beforeend', data.nyaa_html);
+              if (window.applyAddonPriorityToCards) window.applyAddonPriorityToCards('section-nyaa');
               if (window.rebuildAddonTabs) window.rebuildAddonTabs('section-nyaa');
               if (window.applySectionFilters) window.applySectionFilters('section-nyaa');
             }
             const nBadge = document.querySelector('#tab-btn-nyaa .tab-count');
             if (nBadge && typeof data.nyaa_count === 'number') nBadge.textContent = data.nyaa_count;
+          }
+          if (Array.isArray(data.subtitles) && data.subtitles.length) {
+            const escH = function(s) { return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); };
+            const buildMenu = function(uid) {
+              const itemsHtml = data.subtitles.map(function(s) {
+                const dl = '/sub_dl?url=' + encodeURIComponent(s.link || '');
+                return '<div class="sub-item-card"><div class="sub-item-header"><span class="sub-item-uploader">Uploader: ' + escH(s.uploader || 'YIFY') + '</span>' +
+                  '<div style="display:flex;gap:5px;"><button type="button" class="sub-dl-btn" style="border:none;cursor:pointer;background:#e5b828;color:#0a0907;" onclick="kopSelectSub(\'' + dl + '\', this)">🎯 Usar en Video</button>' +
+                  '<a class="sub-dl-btn" href="' + dl + '" title="Descarga directa de subtítulo .SRT">Descargar .SRT</a></div></div>' +
+                  '<div class="sub-item-version">' + escH(s.version || '') + '</div></div>';
+              }).join('');
+              return '<div id="subs-' + uid + '" class="sub-vertical-menu"><div style="font-size:0.75rem; color:#fde68a; margin-bottom:8px; font-weight:bold;">Subtítulos en Español disponibles:</div>' + itemsHtml + '</div>';
+            };
+            document.querySelectorAll('.torrent-card').forEach(function(card, idx) {
+              if (card.querySelector('.sub-vertical-menu')) return;
+              const acts = card.querySelector('.actions-row') || card.querySelector('.actions') || card.querySelector('.kop-sc-actions');
+              if (!acts) return;
+              const sec = card.closest('#section-dmm') ? 'dmm' : (card.closest('#section-nyaa') ? 'nyaa' : 'direct');
+              const uid = sec + '-late-' + (idx + 1);
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'btn-sub-toggle kop-act-sec';
+              btn.textContent = '🌩️ Yify (' + data.subtitles.length + ')';
+              btn.onclick = function() { if (window.toggleSubs) window.toggleSubs(uid); };
+              const subDivxBtn = acts.querySelector('.btn-subdivx');
+              if (subDivxBtn) acts.insertBefore(btn, subDivxBtn); else acts.appendChild(btn);
+              card.insertAdjacentHTML('beforeend', buildMenu(uid));
+            });
           }
           if (window.initPlayBtns) window.initPlayBtns();
           if (data.done || attempts >= 22) {
@@ -3241,134 +3538,260 @@ if (document.readyState === 'loading') {
     el.style.borderColor = isErr ? 'rgba(248,113,113,0.4)' : 'rgba(52,211,153,0.35)';
     el.style.color = isErr ? '#fca5a5' : '#a7f3d0';
   }
-  function _updateAddonCountBadges(addons, legacy) {
+  function _getUnifiedAddons(allAddons, addons) {
+    if (Array.isArray(allAddons) && allAddons.length) return allAddons;
+    if (Array.isArray(window._kopAllAddonsCache) && window._kopAllAddonsCache.length && !allAddons) return window._kopAllAddonsCache;
+    return Array.isArray(addons) ? addons : [];
+  }
+
+  function _updateAddonCountBadges(addons, legacy, allAddons) {
+    const unified = _getUnifiedAddons(allAddons, addons);
     if (typeof window._kopSyncAddonOrderCache === 'function') {
-      window._kopSyncAddonOrderCache(addons, legacy);
+      window._kopSyncAddonOrderCache(addons, legacy, unified);
     }
-    const active = Array.isArray(addons) ? addons.filter(a => a && a.enabled).length : 0;
+    const active = unified.filter(a => a && a.enabled).length;
     document.querySelectorAll('.kop-addons-badge-cnt, .kop-addons-badge-cnt-txt').forEach(el => { el.textContent = String(active); });
-    if (window.renderKopHdrQuickAddons) window.renderKopHdrQuickAddons(addons || [], legacy || window._kopLegacyAddons);
+    const pill = document.getElementById('kop-addons-modal-cnt');
+    if (pill) pill.textContent = active + '/' + unified.length + ' activos';
+    if (window.renderKopHdrQuickAddons) window.renderKopHdrQuickAddons(unified);
   }
 
   window.jumpToAddonFromMenu = function(addonName) {
     window.closeKopHdrMenu();
     const normFn = window._kopNormalizeAddonKey || (s => String(s || '').trim().toLowerCase());
     const targetNorm = normFn(addonName);
-    const sec = document.getElementById('section-direct');
-    if (sec) {
+    const scopes = [
+      { id: 'section-direct', tab: 'direct' },
+      { id: 'section-dmm', tab: 'dmm' },
+      { id: 'section-nyaa', tab: 'nyaa' }
+    ];
+    for (let i = 0; i < scopes.length; i++) {
+      const sec = document.getElementById(scopes[i].id);
+      if (!sec) continue;
       const tabs = Array.from(sec.querySelectorAll('.kop-addon-tab'));
       const match = tabs.find(t => {
         const k = t.dataset.addonKey || '';
         if (k === '__all__') return false;
         const kn = normFn(k);
-        return kn === targetNorm || k.toLowerCase().indexOf(targetNorm) === 0;
+        return kn === targetNorm || kn.indexOf(targetNorm) === 0 || k.toLowerCase().indexOf(targetNorm) === 0;
       });
       if (match) {
-        if (typeof switchSectionTab === 'function') switchSectionTab('direct');
-        window.selectAddonTab('section-direct', match.dataset.addonKey);
+        if (typeof switchSectionTab === 'function') switchSectionTab(scopes[i].tab);
+        window.selectAddonTab(scopes[i].id, match.dataset.addonKey);
         match.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
         return;
       }
     }
-    window.openKopAddonsModal();
+    window.openKopAddonsModal('order');
   };
 
-  window.renderKopHdrQuickAddons = function(addons, legacy) {
+  window.renderKopHdrQuickAddons = function(allAddons) {
     const box = document.getElementById('kop-hdr-addons-quick');
     if (!box) return;
-    const list = Array.isArray(addons) ? addons : [];
+    const list = Array.isArray(allAddons) ? allAddons : (window._kopAllAddonsCache || []);
     const enabledList = list.filter(a => a && a.enabled);
-    let html = '';
-    if (enabledList.length) {
-      html += enabledList.map((a, idx) => {
-        const safeId = _escAddonHtml(a.id);
-        const safeName = _escAddonHtml(a.name);
-        const isFirst = idx === 0;
-        const isLast = idx === enabledList.length - 1;
-        return `<div class="kop-hdr-quick-row ${idx === 0 ? 'is-top' : ''}">
-          <button type="button" class="kop-hdr-q-pick" onclick="jumpToAddonFromMenu('${safeName.replace(/'/g, "\\'")}')" title="Ver resultados de ${safeName}">
-            <span class="kop-hdr-q-rank">#${idx + 1}</span>
-            <span class="kop-hdr-q-name">${safeName}</span>
-          </button>
-          <button type="button" class="kop-hdr-q-mv" onclick="moveKopAddon('${safeId}','up',event,true)" ${isFirst ? 'disabled' : ''} aria-label="Subir prioridad de ${safeName}" title="Subir prioridad">▲</button>
-          <button type="button" class="kop-hdr-q-mv" onclick="moveKopAddon('${safeId}','down',event,true)" ${isLast ? 'disabled' : ''} aria-label="Bajar prioridad de ${safeName}" title="Bajar prioridad">▼</button>
-        </div>`;
-      }).join('');
-    } else {
-      html += '<div class="kop-hdr-quick-empty">Sin addons personalizados activos</div>';
-    }
-    const leg = legacy || window._kopLegacyAddons;
-    if (leg) {
-      html += `<div class="kop-hdr-quick-row is-base">
-        <button type="button" class="kop-hdr-q-pick" onclick="jumpToAddonFromMenu('Latinobrid')">
-          <span class="kop-hdr-q-rank">★</span>
-          <span class="kop-hdr-q-name">Latinobrid | TB</span>
-        </button>
-        <span class="kop-hdr-q-base-tag">Base</span>
-      </div>
-      <div class="kop-hdr-quick-row is-base">
-        <button type="button" class="kop-hdr-q-pick" onclick="jumpToAddonFromMenu('Addon Latam')">
-          <span class="kop-hdr-q-rank">★</span>
-          <span class="kop-hdr-q-name">Addon Latam</span>
-        </button>
-        <span class="kop-hdr-q-base-tag">Base</span>
-      </div>`;
-    }
-    box.innerHTML = html;
-  };
-
-  window._kopAddonsFormTouched = false;
-  window.toggleKopAddonsForm = function(forceOpen) {
-    const wrap = document.getElementById('kop-addons-form-wrap');
-    const btn = document.getElementById('kop-addons-add-toggle');
-    if (!wrap || !btn) return;
-    window._kopAddonsFormTouched = true;
-    const isOpen = wrap.style.display !== 'none';
-    const next = typeof forceOpen === 'boolean' ? forceOpen : !isOpen;
-    wrap.style.display = next ? 'block' : 'none';
-    btn.setAttribute('aria-expanded', next ? 'true' : 'false');
-  };
-
-  function _renderKopAddonsList(addons, legacy) {
-    _updateAddonCountBadges(addons, legacy);
-    const box = document.getElementById('kop-addons-list');
-    const legBox = document.getElementById('kop-addons-legacy');
-    const formWrap = document.getElementById('kop-addons-form-wrap');
-    const addTgl = document.getElementById('kop-addons-add-toggle');
-    if (formWrap && addTgl && !window._kopAddonsFormTouched) {
-      const openByDefault = !addons || !addons.length;
-      formWrap.style.display = openByDefault ? 'block' : 'none';
-      addTgl.setAttribute('aria-expanded', openByDefault ? 'true' : 'false');
-    }
-    const leg = legacy || window._kopLegacyAddons;
-    if (legBox && leg) {
-      legBox.innerHTML = `<div>Base fija activa: <b>Latinobrid | TB</b> (${_escAddonHtml(leg.lat_add)}) · <b>Addon Latam</b> (${_escAddonHtml(leg.addon_latam)})</div>`;
-    }
-    if (!box) return;
-    if (!addons || !addons.length) {
-      box.innerHTML = '<div class="kop-status-row"><span>Aún no tienes addons personalizados. Pega arriba tus enlaces Stremio / TorBox (puedes pegar 5 o más a la vez).</span></div>';
+    if (!enabledList.length) {
+      box.innerHTML = '<div class="kop-hdr-quick-empty">Sin addons activos</div>';
       return;
     }
-    const total = addons.length;
-    box.innerHTML = addons.map((a, idx) => {
-      const on = !!a.enabled;
+    box.innerHTML = enabledList.map((a, idx) => {
       const safeId = _escAddonHtml(a.id);
       const safeName = _escAddonHtml(a.name);
       const isFirst = idx === 0;
+      const isLast = idx === enabledList.length - 1;
+      return `<div class="kop-hdr-quick-row ${idx === 0 ? 'is-top' : ''} ${a.is_builtin ? 'is-base' : ''}">
+        <button type="button" class="kop-hdr-q-pick" onclick="jumpToAddonFromMenu('${safeName.replace(/'/g, "\\'")}')" title="Ver resultados de ${safeName}">
+          <span class="kop-hdr-q-rank">#${idx + 1}</span>
+          <span class="kop-hdr-q-name">${safeName}</span>
+        </button>
+        <button type="button" class="kop-hdr-q-mv" onclick="moveKopAddon('${safeId}','up',event,true)" ${isFirst ? 'disabled' : ''} aria-label="Subir ${safeName}" title="Subir prioridad">▲</button>
+        <button type="button" class="kop-hdr-q-mv" onclick="moveKopAddon('${safeId}','down',event,true)" ${isLast ? 'disabled' : ''} aria-label="Bajar ${safeName}" title="Bajar prioridad">▼</button>
+      </div>`;
+    }).join('');
+  };
+
+  window._kopAddonsActiveTab = 'order';
+  window.switchKopAddonsTab = function(tab) {
+    const next = (tab === 'manage') ? 'manage' : 'order';
+    window._kopAddonsActiveTab = next;
+    const pOrd = document.getElementById('kop-addons-pane-order');
+    const pMan = document.getElementById('kop-addons-pane-manage');
+    const tOrd = document.getElementById('kop-addons-tab-order');
+    const tMan = document.getElementById('kop-addons-tab-manage');
+    if (pOrd) pOrd.style.display = (next === 'order') ? 'block' : 'none';
+    if (pMan) pMan.style.display = (next === 'manage') ? 'block' : 'none';
+    if (tOrd) { tOrd.classList.toggle('active', next === 'order'); tOrd.setAttribute('aria-selected', next === 'order' ? 'true' : 'false'); }
+    if (tMan) { tMan.classList.toggle('active', next === 'manage'); tMan.setAttribute('aria-selected', next === 'manage' ? 'true' : 'false'); }
+  };
+
+  function _commitUnifiedOrder(newList, msgTxt) {
+    const ids = newList.map(x => x.id);
+    const customOnly = newList.filter(x => !x.is_builtin);
+    _renderKopAddonsList(customOnly, window._kopLegacyAddons, newList);
+    if (window.applyAllAddonPriorities) window.applyAllAddonPriorities();
+    fetch('/api/kop/addons/reorder', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ order: ids })
+    })
+      .then(r => r.json())
+      .then(d => {
+        if (d && d.ok) {
+          _renderKopAddonsList(d.addons || customOnly, window._kopLegacyAddons, d.all_addons || newList);
+          if (window.applyAllAddonPriorities) window.applyAllAddonPriorities();
+          if (msgTxt) _setAddonsMsg(msgTxt, false);
+        }
+      })
+      .catch(function(){});
+  }
+
+  function _bindKopOrderDrag(box) {
+    if (!box || box.dataset.kopDragBound) return;
+    box.dataset.kopDragBound = '1';
+    let dragId = null;
+    let dragRow = null;
+    let dropTargetRow = null;
+    let dropAfter = false;
+
+    const clearDropMarks = () => {
+      box.querySelectorAll('.kop-order-row').forEach(r => {
+        r.classList.remove('is-dragging', 'is-drop-above', 'is-drop-below');
+      });
+    };
+
+    box.addEventListener('pointerdown', function(ev) {
+      const grip = ev.target.closest('.kop-ord-grip');
+      if (!grip) return;
+      const row = grip.closest('.kop-order-row');
+      if (!row || !row.dataset.addonId) return;
+      ev.preventDefault();
+      dragId = row.dataset.addonId;
+      dragRow = row;
+      dropTargetRow = null;
+      dropAfter = false;
+      row.classList.add('is-dragging');
+      try { grip.setPointerCapture(ev.pointerId); } catch(e) {}
+
+      const onMove = (mv) => {
+        if (!dragRow) return;
+        mv.preventDefault();
+        const y = mv.clientY;
+        const rows = Array.from(box.querySelectorAll('.kop-order-row'));
+        rows.forEach(r => r.classList.remove('is-drop-above', 'is-drop-below'));
+        let best = null;
+        let bestDist = Infinity;
+        let after = false;
+        for (let i = 0; i < rows.length; i++) {
+          const r = rows[i];
+          if (r === dragRow) continue;
+          const rect = r.getBoundingClientRect();
+          const mid = rect.top + rect.height / 2;
+          const dist = Math.abs(y - mid);
+          if (dist < bestDist) {
+            bestDist = dist;
+            best = r;
+            after = y > mid;
+          }
+        }
+        dropTargetRow = best;
+        dropAfter = after;
+        if (best) best.classList.add(after ? 'is-drop-below' : 'is-drop-above');
+      };
+
+      const onEnd = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onEnd);
+        window.removeEventListener('pointercancel', onEnd);
+        const curDragId = dragId;
+        const targetId = dropTargetRow ? dropTargetRow.dataset.addonId : null;
+        const putAfter = dropAfter;
+        dragId = null;
+        dragRow = null;
+        dropTargetRow = null;
+        clearDropMarks();
+        if (!curDragId || !targetId || curDragId === targetId) return;
+        const list = (window._kopAllAddonsCache || []).slice();
+        const fromIdx = list.findIndex(x => x.id === curDragId);
+        if (fromIdx < 0) return;
+        const moved = list.splice(fromIdx, 1)[0];
+        let toIdx = list.findIndex(x => x.id === targetId);
+        if (toIdx < 0) return;
+        if (putAfter) toIdx += 1;
+        list.splice(toIdx, 0, moved);
+        _commitUnifiedOrder(list, '✅ Orden actualizado.');
+      };
+
+      window.addEventListener('pointermove', onMove, { passive: false });
+      window.addEventListener('pointerup', onEnd);
+      window.addEventListener('pointercancel', onEnd);
+    });
+  }
+
+  function _renderKopOrderList(allAddons) {
+    const box = document.getElementById('kop-addons-order-list');
+    if (!box) return;
+    _bindKopOrderDrag(box);
+    if (!allAddons || !allAddons.length) {
+      box.innerHTML = '<div class="kop-status-row"><span>No hay addons cargados.</span></div>';
+      return;
+    }
+    const total = allAddons.length;
+    box.innerHTML = allAddons.map((a, idx) => {
+      const on = !!a.enabled;
+      const safeId = _escAddonHtml(a.id);
+      const safeName = _escAddonHtml(a.name);
+      const safeSub = _escAddonHtml(a.masked_url || '');
+      const isFirst = idx === 0;
       const isLast = idx === total - 1;
-      return `<div class="kop-addon-card ${on ? '' : 'is-off'} ${idx === 0 && on ? 'is-top' : ''}" id="kop-addon-card-${safeId}">
+      const tagCls = a.is_builtin ? 'is-page' : 'is-custom';
+      const tagTxt = a.is_builtin ? 'Página' : 'Addon';
+      return `<div class="kop-order-row ${on ? '' : 'is-off'} ${idx === 0 && on ? 'is-top' : ''}" data-addon-id="${safeId}">
+        <span class="kop-ord-grip" title="Arrastra para reordenar" aria-hidden="true">⠿</span>
+        <span class="kop-ord-rank">#${idx + 1}</span>
+        <div class="kop-ord-main">
+          <div class="kop-ord-name-line">
+            <span class="kop-ord-name">${safeName}</span>
+          </div>
+          <div class="kop-ord-meta">
+            <span class="kop-ord-tag ${tagCls}">${tagTxt}</span>
+            <span class="kop-ord-sub">${safeSub}</span>
+          </div>
+        </div>
+        <button type="button" class="kop-ord-toggle ${on ? 'on' : 'off'}" onclick="toggleKopAddon('${safeId}')" title="${on ? 'Pausar fuente' : 'Activar fuente'}">${on ? 'ON' : 'OFF'}</button>
+        <div class="kop-ord-btns">
+          <button type="button" class="kop-ord-mv" onclick="moveKopAddon('${safeId}','up',event)" ${isFirst ? 'disabled' : ''} aria-label="Subir ${safeName}" title="Subir">▲</button>
+          <button type="button" class="kop-ord-mv" onclick="moveKopAddon('${safeId}','down',event)" ${isLast ? 'disabled' : ''} aria-label="Bajar ${safeName}" title="Bajar">▼</button>
+          <button type="button" class="kop-ord-mv" onclick="moveKopAddon('${safeId}','top',event)" ${isFirst ? 'disabled' : ''} aria-label="Enviar ${safeName} al #1" title="Poner #1">⤒</button>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function _renderKopAddonsList(addons, legacy, allAddons) {
+    const unified = _getUnifiedAddons(allAddons, addons);
+    _updateAddonCountBadges(addons, legacy, unified);
+    _renderKopOrderList(unified);
+
+    const box = document.getElementById('kop-addons-list');
+    if (!box) return;
+    const customList = Array.isArray(addons) ? addons : unified.filter(a => !a.is_builtin);
+    if (!customList.length) {
+      box.innerHTML = '<div class="kop-status-row"><span>Aún no tienes addons personalizados. Pega arriba tus enlaces Stremio / TorBox para añadirlos.</span></div>';
+      return;
+    }
+    box.innerHTML = customList.map((a) => {
+      const on = !!a.enabled;
+      const safeId = _escAddonHtml(a.id);
+      const safeName = _escAddonHtml(a.name);
+      const prio = a.priority || 1;
+      return `<div class="kop-addon-card ${on ? '' : 'is-off'} ${prio === 1 && on ? 'is-top' : ''}" id="kop-addon-card-${safeId}">
         <div class="kop-addon-top">
           <div style="min-width:0;flex:1;">
             <div class="kop-addon-name-row">
-              <span class="kop-addon-rank">#${idx + 1}</span>
+              <span class="kop-addon-rank">#${prio}</span>
               <div class="kop-addon-name">${on ? '🟢' : '⚪'} ${safeName}</div>
             </div>
             <div class="kop-addon-url">${_escAddonHtml(a.masked_url)}</div>
-          </div>
-          <div class="kop-addon-move-grp">
-            <button type="button" class="kop-addon-mv" onclick="moveKopAddon('${safeId}','up',event)" ${isFirst ? 'disabled' : ''} aria-label="Subir ${safeName}" title="Subir prioridad">▲</button>
-            <button type="button" class="kop-addon-mv" onclick="moveKopAddon('${safeId}','down',event)" ${isLast ? 'disabled' : ''} aria-label="Bajar ${safeName}" title="Bajar prioridad">▼</button>
-            ${idx >= 2 ? `<button type="button" class="kop-addon-mv" onclick="moveKopAddon('${safeId}','top',event)" aria-label="Mover ${safeName} al primero" title="Poner #1">⏫</button>` : ''}
           </div>
         </div>
         <div class="kop-addon-actions">
@@ -3388,7 +3811,7 @@ if (document.readyState === 'loading') {
 
   window.moveKopAddon = async function(id, direction, ev, enabledOnly) {
     if (ev) ev.stopPropagation();
-    const list = Array.isArray(window._kopAddonsCache) ? window._kopAddonsCache.slice() : [];
+    const list = Array.isArray(window._kopAllAddonsCache) ? window._kopAllAddonsCache.slice() : [];
     const idx = list.findIndex(x => x.id === id);
     let payload = { id: id, direction: direction };
     if (idx >= 0) {
@@ -3407,15 +3830,18 @@ if (document.readyState === 'loading') {
         }
       } else if (direction === 'up' && idx > 0) {
         const tmp = list[idx - 1]; list[idx - 1] = list[idx]; list[idx] = tmp;
+        payload = { order: list.map(x => x.id) };
       } else if (direction === 'down' && idx < list.length - 1) {
         const tmp = list[idx + 1]; list[idx + 1] = list[idx]; list[idx] = tmp;
+        payload = { order: list.map(x => x.id) };
       } else if (direction === 'top' && idx > 0) {
         const item = list.splice(idx, 1)[0];
         list.unshift(item);
+        payload = { order: list.map(x => x.id) };
       }
-      _renderKopAddonsList(list, window._kopLegacyAddons);
-      if (window.applyAddonPriorityToCards) window.applyAddonPriorityToCards('section-direct');
-      if (window.rebuildAllAddonTabs) window.rebuildAllAddonTabs();
+      const customOnly = list.filter(x => !x.is_builtin);
+      _renderKopAddonsList(customOnly, window._kopLegacyAddons, list);
+      if (window.applyAllAddonPriorities) window.applyAllAddonPriorities();
     }
     try {
       const r = await fetch('/api/kop/addons/reorder', {
@@ -3424,20 +3850,35 @@ if (document.readyState === 'loading') {
         body: JSON.stringify(payload)
       });
       const d = await r.json();
-      if (d && d.ok && Array.isArray(d.addons)) {
-        _renderKopAddonsList(d.addons, window._kopLegacyAddons);
-        if (window.applyAddonPriorityToCards) window.applyAddonPriorityToCards('section-direct');
-        if (window.rebuildAllAddonTabs) window.rebuildAllAddonTabs();
+      if (d && d.ok && Array.isArray(d.all_addons || d.addons)) {
+        _renderKopAddonsList(d.addons || [], window._kopLegacyAddons, d.all_addons || d.addons);
+        if (window.applyAllAddonPriorities) window.applyAllAddonPriorities();
         _setAddonsMsg('✅ Prioridad actualizada.', false);
       }
     } catch(e) {}
   };
 
-  window.openKopAddonsModal = function() {
+  window.resetKopAddonOrder = async function() {
+    try {
+      const r = await fetch('/api/kop/addons/reorder', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ reset: true })
+      });
+      const d = await r.json();
+      if (d && d.ok) {
+        _renderKopAddonsList(d.addons || [], window._kopLegacyAddons, d.all_addons || d.addons);
+        if (window.applyAllAddonPriorities) window.applyAllAddonPriorities();
+        _setAddonsMsg('↺ Orden restablecido al orden base.', false);
+      }
+    } catch(e) {}
+  };
+
+  window.openKopAddonsModal = function(tab) {
     const m = document.getElementById('kop-addons-modal');
     if (m) m.style.display = 'flex';
-    window._kopAddonsFormTouched = false;
     _setAddonsMsg('');
+    window.switchKopAddonsTab(tab === 'manage' ? 'manage' : 'order');
     window.loadKopAddonsList();
   };
   window.closeKopAddonsModal = function() {
@@ -3445,19 +3886,20 @@ if (document.readyState === 'loading') {
     if (m) m.style.display = 'none';
   };
   window.loadKopAddonsList = function() {
-    const box = document.getElementById('kop-addons-list');
-    if (box) box.innerHTML = '<div style="text-align:center;padding:16px;color:#fde68a;">⏳ Cargando addons...</div>';
+    const oBox = document.getElementById('kop-addons-order-list');
+    if (oBox && (!window._kopAllAddonsCache || !window._kopAllAddonsCache.length)) {
+      oBox.innerHTML = '<div style="text-align:center;padding:16px;color:#fde68a;">⏳ Cargando addons...</div>';
+    }
     fetch('/api/kop/addons')
       .then(r => r.json())
       .then(d => {
         if (d && d.ok) {
-          _renderKopAddonsList(d.addons || [], d.legacy || null);
-          if (window.applyAddonPriorityToCards) window.applyAddonPriorityToCards('section-direct');
-          if (window.rebuildAllAddonTabs) window.rebuildAllAddonTabs();
+          _renderKopAddonsList(d.addons || [], d.legacy || null, d.all_addons || d.addons || []);
+          if (window.applyAllAddonPriorities) window.applyAllAddonPriorities();
         }
       })
       .catch(() => {
-        if (box) box.innerHTML = '<div style="color:#fca5a5;">Error cargando addons</div>';
+        if (oBox) oBox.innerHTML = '<div style="color:#fca5a5;">Error cargando addons</div>';
       });
   };
   window.pasteKopAddonsClipboard = async function() {
@@ -3498,10 +3940,11 @@ if (document.readyState === 'loading') {
       if (d && d.ok) {
         if (ta) ta.value = '';
         if (nm) nm.value = '';
-        _renderKopAddonsList(d.addons || []);
+        _renderKopAddonsList(d.addons || [], window._kopLegacyAddons, d.all_addons || d.addons || []);
+        if (window.applyAllAddonPriorities) window.applyAllAddonPriorities();
         const nAdd = (d.added || []).length;
         const nSkip = (d.skipped || []).length;
-        _setAddonsMsg(`✅ Añadidos: ${nAdd}` + (nSkip ? ` · Omitidos/duplicados: ${nSkip}` : '') + '. Ya activos en Torrents Directos.', false);
+        _setAddonsMsg(`✅ Añadidos: ${nAdd}` + (nSkip ? ` · Omitidos/duplicados: ${nSkip}` : '') + '. Ya disponibles en "Ordenar todos".', false);
       } else {
         _setAddonsMsg((d && d.msg) || 'No se pudieron añadir los enlaces.', true);
       }
@@ -3516,8 +3959,9 @@ if (document.readyState === 'loading') {
       const r = await fetch('/api/kop/addons/' + encodeURIComponent(id) + '/toggle', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
       const d = await r.json();
       if (d && d.ok) {
-        _renderKopAddonsList(d.addons || []);
-        _setAddonsMsg(d.enabled ? '🟢 Addon activado.' : '⚪ Addon pausado.', false);
+        _renderKopAddonsList(d.addons || [], window._kopLegacyAddons, d.all_addons || d.addons || []);
+        if (window.applyAllAddonPriorities) window.applyAllAddonPriorities();
+        _setAddonsMsg(d.enabled ? '🟢 Fuente activada.' : '⚪ Fuente pausada.', false);
       }
     } catch(e) {}
   };
@@ -3562,7 +4006,8 @@ if (document.readyState === 'loading') {
       });
       const d = await r.json();
       if (d && d.ok) {
-        _renderKopAddonsList(d.addons || []);
+        _renderKopAddonsList(d.addons || [], window._kopLegacyAddons, d.all_addons || d.addons || []);
+        if (window.applyAllAddonPriorities) window.applyAllAddonPriorities();
         _setAddonsMsg(`✏️ Renombrado a "${d.name}".`, false);
       }
     } catch(e) {}
@@ -3572,7 +4017,8 @@ if (document.readyState === 'loading') {
       const r = await fetch('/api/kop/addons/' + encodeURIComponent(id) + '/delete', { method: 'POST' });
       const d = await r.json();
       if (d && d.ok) {
-        _renderKopAddonsList(d.addons || []);
+        _renderKopAddonsList(d.addons || [], window._kopLegacyAddons, d.all_addons || d.addons || []);
+        if (window.applyAllAddonPriorities) window.applyAllAddonPriorities();
         _setAddonsMsg('🗑️ Addon eliminado.', false);
       }
     } catch(e) {}
@@ -3582,9 +4028,8 @@ if (document.readyState === 'loading') {
       .then(r => r.json())
       .then(d => {
         if (d && d.ok) {
-          _updateAddonCountBadges(d.addons || [], d.legacy || null);
-          if (window.applyAddonPriorityToCards) window.applyAddonPriorityToCards('section-direct');
-          if (window.rebuildAllAddonTabs) window.rebuildAllAddonTabs();
+          _updateAddonCountBadges(d.addons || [], d.legacy || null, d.all_addons || d.addons || []);
+          if (window.applyAllAddonPriorities) window.applyAllAddonPriorities();
         }
       })
       .catch(function(){});
@@ -3746,10 +4191,11 @@ if (document.readyState === 'loading') {
     }, { passive: false });
 
     setInterval(function() {
-      const realPos = (typeof kopTvRemux !== 'undefined' && kopTvRemux) ? ((Number(kopTvOffset) || 0) + (video.currentTime || 0)) : (video.currentTime || 0);
-      const totalDur = (typeof kopTvTotalDur !== 'undefined' && kopTvTotalDur > 0) ? kopTvTotalDur : (isFinite(video.duration) ? video.duration : 0);
-      if (!video.paused && realPos > 15 && typeof window.kopSaveContinue === 'function') {
-        window.kopSaveContinue('', realPos, totalDur);
+      if (video.paused || typeof window.kopSaveContinue !== 'function') return;
+      const realPos = (typeof kopTvRemux !== 'undefined' && kopTvRemux) ? ((typeof kopTvOffset !== 'undefined' ? kopTvOffset : 0) + (video.currentTime || 0)) : (video.currentTime || 0);
+      const realDur = (typeof kopTvTotalDur !== 'undefined' && kopTvTotalDur > 0) ? kopTvTotalDur : (isFinite(video.duration) ? video.duration : 0);
+      if (realPos > 15) {
+        window.kopSaveContinue('', realPos, realDur);
       }
     }, 15000);
   }
