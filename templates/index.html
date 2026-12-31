@@ -1,0 +1,1014 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover"><title>The Kop Cinema</title>
+<meta name="theme-color" content="#0a0907">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="The Kop Cinema">
+<meta name="description" content="The Kop Cinema - Cine, Películas y Catálogo Streaming Stremio">
+<link rel="icon" type="image/svg+xml" href="/icon-192.png?v=lfc_gold_hd">
+<link rel="apple-touch-icon" href="/icon-192.png?v=lfc_gold_hd">
+<link rel="manifest" href="/manifest.json?v=lfc_gold_hd">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Permanent+Marker&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+
+<link id="kop-google-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
+
+    
+    
+
+<link rel="stylesheet" href="/kop_series.css?v=23">
+<link rel="stylesheet" href="/static/kop.css?v=23">
+</head><body>
+<div id="toast"></div>
+<!-- === KOP NETFLIX INTRO START === -->
+
+<div id="kop-nf-intro">
+  <div class="knf-ambient"></div>
+  
+  <div class="knf-stage">
+    <div class="knf-word-row">
+      <span class="knf-ch" style="--d:0"><b>T</b></span>
+      <span class="knf-ch" style="--d:1"><b>H</b></span>
+      <span class="knf-ch" style="--d:2"><b>E</b></span>
+      <span class="knf-space"></span>
+      <span class="knf-ch" style="--d:3"><b>K</b></span>
+      <span class="knf-ch" style="--d:4"><b>O</b></span>
+      <span class="knf-ch" style="--d:5"><b>P</b></span>
+    </div>
+    <div class="knf-sub-cin"><i>CINEMA</i></div>
+  </div>
+  <div class="knf-beams-box" id="knf-beams-box"></div>
+  <button type="button" onclick="endKopIntro(event)" style="position:absolute;bottom:26px;right:22px;z-index:30;background:rgba(20,16,10,0.8);border:1px solid rgba(253,230,138,0.35);color:#fde68a;font-size:0.74rem;font-weight:700;padding:7px 15px;border-radius:20px;">SALTAR ✕</button>
+</div>
+
+<!-- === KOP NETFLIX INTRO END === -->
+
+<div id="search-progress-bar" class="search-progress-bar"></div>
+
+<div id="kop-search-results-view" style="{% if not query %}display:none;{% endif %}">
+<div class="kop-header-bar">
+  <button type="button" id="kop-back-btn" class="kop-back-btn" onclick="handleKopBackNav()" title="Volver a The Kop Cinema" aria-label="Volver atrás">
+    <svg class="kop-back-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="19" y1="12" x2="5" y2="12"></line>
+      <polyline points="12 19 5 12 12 5"></polyline>
+    </svg>
+    <span class="kop-back-text">Atrás</span>
+  </button>
+
+  <div class="kop-header-center">
+    <button type="button" class="kop-brand-btn" onclick="window.location.href='/'" title="Abrir The Kop Cinema">
+      <div class="kop-logo-text">
+        <span class="kop-word-the-kop">THE KOP</span>
+        <span class="kop-word-cinema">CINEMA</span>
+      </div>
+    </button>
+  </div>
+
+  <div class="kop-header-spacer kop-hdr-menu-wrap">
+    <button type="button" id="kop-hdr-menu-btn" class="kop-hdr-menu-btn" onclick="toggleKopHdrMenu(event)" aria-expanded="false" aria-haspopup="menu" title="Addons y Estado de Fuentes">
+      <span class="kop-hdr-menu-ico" aria-hidden="true">🧩</span>
+      <span class="kop-addons-badge-cnt">0</span>
+      <span class="kop-hdr-chev" aria-hidden="true">▾</span>
+    </button>
+    <div id="kop-hdr-menu-pop" class="kop-hdr-menu-pop" role="menu" aria-label="Opciones de Addons y Fuentes">
+      <div class="kop-hdr-pop-head">
+        <span class="kop-hdr-pop-title">Addons activos (prioridad)</span>
+        <span class="kop-hdr-pop-sub"><span class="kop-addons-badge-cnt-txt">0</span> activos</span>
+      </div>
+      <div id="kop-hdr-addons-quick" class="kop-hdr-quick-list" aria-label="Lista de addons activos por prioridad">
+        <div class="kop-hdr-quick-empty">Cargando addons activos...</div>
+      </div>
+      <div class="kop-hdr-pop-divider"></div>
+      <button type="button" class="kop-hdr-menu-item" role="menuitem" onclick="closeKopHdrMenu();openKopAddonsModal();">
+        <span class="kop-hdr-mi-main">⚙️ Gestionar / Añadir Addons</span>
+        <span class="kop-hdr-mi-sub">Ordenar · +</span>
+      </button>
+      <button type="button" class="kop-hdr-menu-item" role="menuitem" onclick="closeKopHdrMenu();openKopStatusModal();">
+        <span class="kop-hdr-mi-main">📡 Estado de Fuentes y Latencia</span>
+        <span class="kop-hdr-mi-sub">Diagnóstico</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+{% if query %}
+<div class="search-view-ai-bar" style="margin-bottom: 14px; width: 100%;">
+  <button type="button" id="gemini-btn" class="gemini-btn" onclick="openGeminiModal()" title="J.A.R.V.I.S AI (Recomendaciones, duración, actores)" style="width: 100%; height: 46px; border-radius: 12px; font-size: 0.95rem; justify-content: center;">
+    <svg class="gemini-icon" viewBox="0 0 24 24" fill="none" style="width: 22px; height: 22px;">
+      <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" fill="url(#gemini-star-grad-py)" />
+      <defs>
+        <linearGradient id="gemini-star-grad-py" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+          <stop stop-color="#93bbfc" />
+          <stop offset="0.55" stop-color="#818cf8" />
+          <stop offset="1" stop-color="#9f7aea" />
+        </linearGradient>
+      </defs>
+    </svg>
+    <span class="gemini-btn-text" style="display: inline; font-size: 0.92rem; font-weight: 700; letter-spacing: 0.5px;">J.A.R.V.I.S AI (Recomendaciones, reparto y análisis)</span>
+  </button>
+</div>
+{% endif %}
+
+<div id="search-skeleton-container" class="skeleton-screen" style="display:none;">
+  <div class="kop-vip-loader">
+    <div class="kop-vip-hero-card">
+      <div class="kop-vip-poster-wrap" id="vip-load-poster-box">
+        <div class="kop-vip-poster-fallback">🎬</div>
+      </div>
+      <div class="kop-vip-title" id="vip-load-title">Buscando Película...</div>
+      <div class="kop-vip-badges">
+        <span class="kop-vip-badge" id="vip-load-year" style="display:none;"></span>
+        <span class="kop-vip-badge" id="vip-load-rating" style="display:none;"></span>
+        <span class="kop-vip-badge">✨ Sala VIP</span>
+      </div>
+      <div class="kop-vip-bar-bg">
+        <div class="kop-vip-bar-fill" id="vip-load-bar"></div>
+      </div>
+      <div class="kop-vip-steps">
+        <div class="kop-vip-step active" id="vip-step-1">
+          <span class="kop-step-icon" id="vip-ico-1"><span class="kop-step-spinner"></span></span>
+          <span>⚡ Verificando caché Instant RD (DMM)...</span>
+        </div>
+        <div class="kop-vip-step" id="vip-step-2">
+          <span class="kop-step-icon" id="vip-ico-2">⏳</span>
+          <span>🇲🇽 Buscando audio Latino (Latam & Cinecalidad)...</span>
+        </div>
+        <div class="kop-vip-step" id="vip-step-3">
+          <span class="kop-step-icon" id="vip-ico-3">⏳</span>
+          <span>🧲 Rastreando semillas P2P (TPB, YTS, Nyaa)...</span>
+        </div>
+        <div class="kop-vip-step" id="vip-step-4">
+          <span class="kop-step-icon" id="vip-ico-4">⏳</span>
+          <span>💬 Sincronizando subtítulos en Español (.SRT)...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if query %}
+<div id="main-search-content">
+
+{% if meta.found %}
+<div class="movie-hero">
+  {% if meta.poster_url %}
+  <img src="{{ meta.poster_url }}" alt="Poster">
+  {% endif %}
+  <div class="hero-info">
+    <div class="hero-title">{{ meta.title_latino }}</div>
+    <div class="hero-orig">Original: {{ meta.title_orig }}</div>
+    {% if meta.year %}<div class="hero-year">{{ meta.year }}</div>{% endif %}
+    {% if meta.overview %}<div class="hero-desc">{{ meta.overview }}</div>{% endif %}
+    <div class="hc-btns">
+      <button type="button" onclick="kopSmartPlay()" style="background:#f59e0b;color:#000;">⚡ Smart Play</button>
+      <button type="button" id="hero-wl-btn" onclick="kopToggleHeroWatchlist()">❤️ Guardar</button>
+      {% if meta.cast or meta.saga %}
+      <button type="button" onclick="const d=document.getElementById('hc-box');if(d)d.style.display=d.style.display==='block'?'none':'block';" style="border-color:#a855f7;color:#c084fc;">🎭 Actores ({{ meta.cast|length }}) ▾</button>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% if meta.cast or meta.saga %}
+<div id="hc-box" class="sub-vertical-menu" style="margin:-6px 0 14px;max-height:210px;">
+  <div class="hc-grid">
+    {% for c in meta.cast %}
+    <a href="/actor/{{ c.id }}" class="hc-item">{% if c.photo %}<img src="{{ c.photo }}">{% endif %}<span><b>{{ c.name }}</b>{% if c.role == 'Director' %} 🎬{% endif %}</span></a>
+    {% endfor %}
+  </div>
+  {% for sg in meta.saga %}
+  <a href="/?q={{ sg.title | urlencode }}" class="hc-saga">🎞️ {{ sg.title }} ({{ sg.year }})</a>
+  {% endfor %}
+</div>
+{% endif %}
+{% endif %}
+<!-- HTML SERIES EXPLORER -->
+        <div id="media-trailer-container" style="display: {% if meta.trailer_key %}block{% else %}none{% endif %}; margin: 14px 0 18px 0;">
+        <div style="position: relative; padding-bottom: 56.25%; height: 0; overflow: hidden; border-radius: 16px; border: 1px solid rgba(253, 230, 138, 0.25); background: #080705; box-shadow: 0 10px 26px -8px rgba(0, 0, 0, 0.85);">
+            <iframe id="trailer-iframe" {% if meta.trailer_key %}src="https://www.youtube.com/embed/{{ meta.trailer_key }}?rel=0"{% endif %} referrerpolicy="strict-origin-when-cross-origin" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: 0;" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        </div>
+    </div>
+    {% if meta.alt_list %}<div style="margin:-2px 0 14px 0;display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;">{% for al in meta.alt_list %}<a href="/?q={{ query | urlencode }}&type={{ al.type }}&tmdb_id={{ al.id }}&picked=1" class="kop-amber-btn" style="flex-shrink:0;display:inline-flex;padding:7px 11px;font-size:0.75rem;text-decoration:none;border-radius:10px;">{% if al.type == 'tv' %}📺 {{ al.title }}{% else %}🎬 {{ al.title }}{% endif %}</a>{% endfor %}</div>{% endif %}<div id="series-explorer" data-media-type="{{ meta.media_type or 'movie' }}" data-tmdb-id="{{ meta.tmdb_id or '' }}" data-imdb-id="{{ meta.imdb_id or '' }}" data-series-title="{{ meta.title_orig or meta.title_latino or query }}" style="display: none;">
+        <h3 style="color: white; font-size: 1.1rem; margin-bottom: 12px; font-family: 'Bebas Neue', sans-serif; letter-spacing: 1px;">Temporadas</h3>
+        <div id="seasons-carousel" class="carousel-container"></div>
+        <h3 id="episodes-title" style="color: white; font-size: 1.1rem; margin: 15px 0 12px 0; display: none; font-family: 'Bebas Neue', sans-serif; letter-spacing: 1px;">Episodios</h3>
+        <div id="episodes-carousel" class="carousel-container"></div>
+    </div>
+<div class="section-title">🌐 Abrir en Portales Oficiales</div>
+<div class="grid-cards">
+  <div class="ext-btn-card">
+    <div>
+      <div class="ext-site">DonTorrent</div>
+      <div class="ext-query">Buscar: "{{ target_es }}"</div>
+    </div>
+    <div class="portal-badges-row">
+      <form class="ext-form" action="{{ active_dontorrent or 'https://dontorrent.supply' }}/buscar" method="POST" target="_blank">
+        <input type="hidden" name="valor" value="{{ target_es }}">
+        <input type="hidden" name="Buscar" value="Buscar">
+        <button type="submit" class="ext-badge">DonTorrent →</button>
+      </form>
+      <form class="ext-form" action="{{ active_dontorrent or 'https://dontorrent.supply' }}/buscar" method="POST" target="_blank">
+        <input type="hidden" name="valor" value="{{ target_es }} 1080 multi">
+        <input type="hidden" name="Buscar" value="Buscar">
+        <button type="submit" class="ext-badge-multi">⭐ 1080 Multi →</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="ext-btn-card">
+    <div>
+      <div class="ext-site">GranTorrent</div>
+      <div class="ext-query">Buscar: "{{ target_es }}"</div>
+    </div>
+    <div class="portal-badges-row">
+      <a class="ext-badge" href="https://grantorrent.net/?s={{ target_es | urlencode }}" target="_blank">GranTorrent →</a>
+      <a class="ext-badge-multi" href="https://grantorrent.net/?s={{ (target_es ~ ' 1080 multi') | urlencode }}" target="_blank">⭐ 1080 Multi →</a>
+    </div>
+  </div>
+
+  <div class="ext-btn-card">
+    <div>
+      <div class="ext-site">Mega-MKV (MEGA)</div>
+      <div class="ext-query">Buscar: "{{ target_es }}"</div>
+    </div>
+    <div class="portal-badges-row">
+      <a class="ext-badge" href="https://mega-mkv.com/?s={{ target_es | urlencode }}" target="_blank">Mega-MKV →</a>
+      <a class="ext-badge-multi" href="https://mega-mkv.com/?s={{ (target_es ~ ' 1080 multi') | urlencode }}" target="_blank">⭐ 1080 Multi →</a>
+    </div>
+  </div>
+
+  <div class="ext-btn-card">
+    <div>
+      <div class="ext-site">EXT Torrents</div>
+      <div class="ext-query">Buscar: "{{ target_en }}"</div>
+    </div>
+    <div class="portal-badges-row">
+      <a class="ext-badge" href="https://ext.to/browse/?q={{ target_en | urlencode }}" target="_blank">EXT.to →</a>
+      <a class="ext-badge-multi" href="https://ext.to/browse/?q={{ (target_en ~ ' 1080 multi') | urlencode }}" target="_blank">⭐ 1080 Multi →</a>
+    </div>
+  </div>
+
+  <div class="ext-btn-card">
+    <div>
+      <div class="ext-site">BT4G (DHT)</div>
+      <div class="ext-query">Buscar: "{{ target_en }}"</div>
+    </div>
+    <div class="portal-badges-row">
+      <a class="ext-badge" href="https://bt4gprx.com/search?q={{ target_en | urlencode }}&category=movie" target="_blank">BT4G →</a>
+      <a class="ext-badge-multi" href="https://bt4gprx.com/search?q={{ (target_en ~ ' 1080 multi') | urlencode }}&category=movie" target="_blank">⭐ 1080 Multi →</a>
+    </div>
+  </div>
+
+  <div class="ext-btn-card">
+    <div>
+      <div class="ext-site">MejorTorrent</div>
+      <div class="ext-query">Buscar: "{{ target_es }}"</div>
+    </div>
+    <div class="portal-badges-row">
+      <form class="ext-form" action="https://mejortorrent.wtf/busqueda" method="GET" target="_blank">
+        <input type="hidden" name="q" value="{{ target_es }}">
+        <button type="submit" class="ext-badge">MejorTorrent →</button>
+      </form>
+      <form class="ext-form" action="https://mejortorrent.wtf/busqueda" method="GET" target="_blank">
+        <input type="hidden" name="q" value="{{ target_es }} 1080 multi">
+        <button type="submit" class="ext-badge-multi">⭐ 1080 Multi →</button>
+      </form>
+    </div>
+  </div>
+</div>
+
+<form class="search-bar" onsubmit="return openPortalMagnetBar(event)" style="margin: 14px 0 18px 0;">
+  <div class="search-wrapper">
+    <input type="text" id="portal-magnet-inp" class="search-inp" placeholder="Pegar enlace magnet:? aquí..." autocomplete="off" oninput="const b=document.getElementById('portal-magnet-clear');if(b)b.style.display=this.value?'block':'none';">
+    <button type="button" id="portal-magnet-clear" class="search-clear-btn" onclick="const i=document.getElementById('portal-magnet-inp');if(i){i.value='';i.focus();}this.style.display='none';" title="Borrar texto">✕</button>
+  </div>
+  <button type="button" onclick="pasteAndOpenPortalMagnet()" style="padding:10px 14px;border-radius:10px;border:1px solid #38bdf8;background:#162035;color:#38bdf8;font-weight:bold;font-size:0.86rem;cursor:pointer;flex-shrink:0;">📋 Pegar</button>
+  <button type="button" class="s" onclick="openPortalMagnetBar(event)">Ver</button>
+</form>
+
+<div class="tabs-nav">
+  <button type="button" id="tab-btn-dmm" class="tab-nav-btn {% if dmm_results|length > 0 %}active-dmm{% endif %}" onclick="switchSectionTab('dmm')">
+    ⚡ Debrid Media Manager <span class="tab-count">{{ dmm_results|length }}</span>
+  </button>
+  <button type="button" id="tab-btn-direct" class="tab-nav-btn {% if dmm_results|length == 0 and direct_results|length > 0 %}active-direct{% endif %}" onclick="switchSectionTab('direct')">
+    📁 Torrents Directos <span class="tab-count" id="direct-tab-count">{{ direct_results|length }}</span>
+  </button>
+  <button type="button" id="tab-btn-nyaa" class="tab-nav-btn {% if dmm_results|length == 0 and direct_results|length == 0 %}active-nyaa{% endif %}" onclick="switchSectionTab('nyaa')">
+    🌸 Nyaa Anime <span class="tab-count" id="nyaa-tab-count">{{ nyaa_results|length }}</span>
+  </button>
+</div>
+
+<div id="section-dmm" class="tab-content" style="display: {% if dmm_results|length > 0 %}block{% else %}none{% endif %};">
+  <div class="section-title" style="color:#e5b828;">⚡ Debrid Media Manager ({{ dmm_results|length }})</div>
+  <div class="kop-addon-tabs" id="addon-tabs-dmm" data-scope="section-dmm" role="tablist" aria-label="Filtrar Debrid por fuente"></div>
+  <div class="kop-facc" id="facc-section-dmm" data-scope="section-dmm">
+    <div class="kop-facc-head">
+      <button type="button" class="kop-facc-toggle" onclick="toggleFilterAccordion('section-dmm')" aria-expanded="false">
+        <span class="kop-facc-label">🎛️ Filtros</span>
+        <span class="kop-facc-summary" id="facc-sum-section-dmm">Sin filtros</span>
+      </button>
+      <button type="button" class="kop-facc-clear" id="facc-clr-section-dmm" onclick="resetSectionFilters('section-dmm')" style="display:none;">Limpiar</button>
+      <button type="button" class="kop-facc-chev-btn" onclick="toggleFilterAccordion('section-dmm')" aria-label="Desplegar filtros">▾</button>
+    </div>
+    <div class="kop-facc-body" id="facc-body-section-dmm">
+      <div class="kop-facc-group">
+        <div class="kop-facc-gtitle">Calidad</div>
+        <div class="kop-facc-chips">
+          <button type="button" class="filter-btn filter-btn-1080" onclick="toggleFilter('1080', 'section-dmm')">1080p</button>
+          <button type="button" class="filter-btn filter-btn-4k" onclick="toggleFilter('4k', 'section-dmm')">Incluir 4K/HDR</button>
+          <button type="button" class="filter-btn filter-btn-sdr" onclick="toggleFilter('sdr', 'section-dmm')">SDR</button>
+          <button type="button" class="filter-btn filter-btn-bluray" onclick="toggleFilter('bluray', 'section-dmm')">BluRay</button>
+          <button type="button" class="filter-btn filter-btn-under5gb" onclick="toggleFilter('under5gb', 'section-dmm')">&lt; 5 GB</button>
+        </div>
+      </div>
+      <div class="kop-facc-group">
+        <div class="kop-facc-gtitle">Idioma y Caché</div>
+        <div class="kop-facc-chips">
+          <button type="button" class="filter-btn filter-btn-instant_rd" onclick="toggleFilter('instant_rd', 'section-dmm')">⚡ Solo Instant RD</button>
+          <button type="button" class="filter-btn filter-btn-latino" onclick="toggleFilter('latino', 'section-dmm')">🇲🇽 Latino</button>
+          <button type="button" class="filter-btn multi filter-btn-multi" onclick="toggleFilter('multi', 'section-dmm')">⭐ Multi</button>
+        </div>
+      </div>
+      <div class="kop-facc-group">
+        <div class="kop-facc-gtitle">Códec y Salud</div>
+        <div class="kop-facc-chips">
+          <button type="button" class="filter-btn filter-btn-hevc" onclick="toggleFilter('hevc', 'section-dmm')">HEVC</button>
+          <button type="button" class="filter-btn filter-btn-av1" onclick="toggleFilter('av1', 'section-dmm')">AV1</button>
+          <button type="button" class="filter-btn filter-btn-10bit" onclick="toggleFilter('10bit', 'section-dmm')">10bit</button>
+          <button type="button" class="filter-btn filter-btn-hide0seeds" onclick="toggleFilter('hide0seeds', 'section-dmm')">Ocultar 0 Seeds</button>
+        </div>
+      </div>
+      <div class="kop-facc-group">
+        <div class="kop-facc-gtitle">Ordenar por</div>
+        <div class="kop-facc-chips">
+          <button type="button" class="filter-btn kop-sort-btn" data-sort="seeds" onclick="kopSortCards('section-dmm','seeds')">Más Seeds</button>
+          <button type="button" class="filter-btn kop-sort-btn" data-sort="gb" onclick="kopSortCards('section-dmm','gb')">Menor GB</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="dmm-cards-list">
+  {% if dmm_results %}
+    {% for r in dmm_results %}
+    {% set src_lbl = r.source or 'Debrid Media Manager' %}
+    {% set is_dir_http = r.is_direct_http or (not r.detail_url.startswith('magnet:') and not r.detail_url.startswith('/')) %}
+    <div class="torrent-card kop-stremio-card {% if r.is_multi %}highlight-multi{% endif %}" data-source="{{ src_lbl }}" data-addon-rank="{{ r.addon_rank if r.addon_rank is defined else 950 }}" data-direct="{{ 'true' if is_dir_http else 'false' }}" data-multi="{{ 'true' if r.is_multi else 'false' }}" data-latino="{{ 'true' if r.is_latino else 'false' }}" data-quality="{{ r.quality }}" data-instant="{{ 'true' if r.instant_rd else 'false' }}" data-is4k="{{ 'true' if ('2160' in (r.quality or '') or '4k' in (r.quality or '').lower()) else 'false' }}" data-sizemb="{{ r.size_mb or 0 }}" data-seeds="{{ r.seeds_int or 0 }}" data-codec="{{ r.codec or '' }}">
+      <div class="kop-sc-head">
+        <button type="button" class="kop-sc-play {% if is_dir_http %}is-direct{% elif r.instant_rd %}is-rd{% endif %}" aria-label="Reproducir">▶</button>
+        <div class="kop-sc-head-main">
+          <div class="kop-sc-qual">
+            <span>{{ r.quality or 'HD' }}</span>
+            {% if is_dir_http %}<span class="kop-sc-dot">·</span><span class="kop-sc-tag-direct">⚡ Directo</span>{% elif r.instant_rd %}<span class="kop-sc-dot">·</span><span class="kop-sc-tag-rd">⚡ Instant RD</span>{% endif %}
+          </div>
+          <span class="kop-sc-source">{{ src_lbl }}</span>
+        </div>
+      </div>
+      <div class="torrent-title">{{ r.title | clean_title(src_lbl) }}</div>
+      <div class="kop-sc-specs">
+        {% if r.codec %}<span>{{ r.codec|upper }}</span><span class="kop-sc-dot">·</span>{% endif %}
+        {% if r.audio %}<span class="{% if r.is_latino %}kop-spec-lat{% elif r.is_multi %}kop-spec-multi{% endif %}">{{ r.audio }}</span>{% endif %}
+        {% if r.size and r.size not in ('N/A', 'Directo', 'Stream Directo') %}<span class="kop-sc-dot">·</span><span class="kop-num">{{ r.size }}</span>{% endif %}
+        {% if not is_dir_http and r.seeds and 'Directo' not in (r.seeds|string) and 'Línea' not in (r.seeds|string) %}<span class="kop-sc-dot">·</span><span class="kop-num">{{ r.seeds }} seeds</span>{% endif %}
+      </div>
+      <div class="actions-row">
+        {% if r.detail_url.startswith('magnet:') %}
+        <a class="btn-open kop-act-rd" href="/rd_download?hash={{ r.hash }}&magnet={{ r.detail_url | urlencode }}" target="_blank" title="Descargar o reproducir vía Real-Debrid">⚡ RD</a>
+        <a class="btn-open kop-act-sec" href="{{ r.detail_url }}">🧲 Magnet</a>
+        {% else %}
+        <a class="btn-open kop-act-sec" href="{{ r.detail_url }}" target="_blank">🔗 Enlace</a>
+        {% endif %}
+        {% if subtitles %}
+        <button type="button" class="btn-sub-toggle kop-act-sec" onclick="toggleSubs('dmm-{{ loop.index }}')">🌩️ Yify ({{ subtitles|length }})</button>
+        {% endif %}
+        <button type="button" class="btn-subdivx kop-act-sec" onclick="openSubdivxWithCopy('{{ sub_query }}')">🔍 SubDivX</button>
+      </div>
+      {% if subtitles %}
+      <div id="subs-dmm-{{ loop.index }}" class="sub-vertical-menu">
+        <div style="font-size:0.75rem; color:#fde68a; margin-bottom:8px; font-weight:bold;">
+          Subtítulos en Español disponibles para esta película:
+        </div>
+        {% for s in subtitles %}
+        <div class="sub-item-card">
+          <div class="sub-item-header">
+            <span class="sub-item-uploader">Uploader: {{ s.uploader }}</span>
+            <div style="display:flex;gap:5px;"><button type="button" class="sub-dl-btn" style="border:none;cursor:pointer;background:#e5b828;color:#0a0907;" onclick="kopSelectSub('/sub_dl?url={{ s.link | urlencode }}', this)">🎯 Usar en Video</button><a class="sub-dl-btn" href="/sub_dl?url={{ s.link | urlencode }}" title="Descarga directa de subtítulo .SRT">Descargar .SRT</a></div>
+          </div>
+          <div class="sub-item-version">{{ s.version }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  {% else %}
+    <div id="no-dmm-msg" class="kop-empty-card">
+      No se encontraron torrents cacheados en Debrid Media Manager. Revisa <b>Torrents Directos</b>.
+    </div>
+  {% endif %}
+  </div>
+  <div id="empty-filter-section-dmm" class="kop-filter-empty" style="display:none;">
+    <span>Ningún resultado coincide con el addon o filtros actuales.</span>
+    <button type="button" onclick="resetSectionFilters('section-dmm')">Mostrar todos</button>
+  </div>
+</div>
+
+<div id="section-direct" class="tab-content" style="display: {% if dmm_results|length == 0 %}block{% else %}none{% endif %};">
+  <div class="section-title" id="direct-section-title">⚡ Torrents Directos ({{ direct_results|length }}){% if pending_search_id %}<span id="bg-poll-indicator" class="bg-poll-indicator"><span class="mini-spinner-dot"></span> Buscando fuentes...</span>{% endif %}</div>
+  <div class="kop-addon-tabs" id="addon-tabs-direct" data-scope="section-direct" role="tablist" aria-label="Filtrar Torrents Directos por addon"></div>
+  <div class="kop-facc" id="facc-section-direct" data-scope="section-direct">
+    <div class="kop-facc-head">
+      <button type="button" class="kop-facc-toggle" onclick="toggleFilterAccordion('section-direct')" aria-expanded="false">
+        <span class="kop-facc-label">🎛️ Filtros</span>
+        <span class="kop-facc-summary" id="facc-sum-section-direct">Sin filtros</span>
+      </button>
+      <button type="button" class="kop-facc-clear" id="facc-clr-section-direct" onclick="resetSectionFilters('section-direct')" style="display:none;">Limpiar</button>
+      <button type="button" class="kop-facc-chev-btn" onclick="toggleFilterAccordion('section-direct')" aria-label="Desplegar filtros">▾</button>
+    </div>
+    <div class="kop-facc-body" id="facc-body-section-direct">
+      <div class="kop-facc-group">
+        <div class="kop-facc-gtitle">Calidad</div>
+        <div class="kop-facc-chips">
+          <button type="button" class="filter-btn filter-btn-1080" onclick="toggleFilter('1080', 'section-direct')">1080p</button>
+          <button type="button" class="filter-btn filter-btn-4k" onclick="toggleFilter('4k', 'section-direct')">Incluir 4K/HDR</button>
+          <button type="button" class="filter-btn filter-btn-sdr" onclick="toggleFilter('sdr', 'section-direct')">SDR</button>
+          <button type="button" class="filter-btn filter-btn-bluray" onclick="toggleFilter('bluray', 'section-direct')">BluRay</button>
+          <button type="button" class="filter-btn filter-btn-under5gb" onclick="toggleFilter('under5gb', 'section-direct')">&lt; 5 GB</button>
+        </div>
+      </div>
+      <div class="kop-facc-group">
+        <div class="kop-facc-gtitle">Idioma</div>
+        <div class="kop-facc-chips">
+          <button type="button" class="filter-btn filter-btn-latino" onclick="toggleFilter('latino', 'section-direct')">🇲🇽 Latino</button>
+          <button type="button" class="filter-btn multi filter-btn-multi" onclick="toggleFilter('multi', 'section-direct')">⭐ Multi</button>
+        </div>
+      </div>
+      <div class="kop-facc-group">
+        <div class="kop-facc-gtitle">Códec y Salud</div>
+        <div class="kop-facc-chips">
+          <button type="button" class="filter-btn filter-btn-hevc" onclick="toggleFilter('hevc', 'section-direct')">HEVC</button>
+          <button type="button" class="filter-btn filter-btn-av1" onclick="toggleFilter('av1', 'section-direct')">AV1</button>
+          <button type="button" class="filter-btn filter-btn-10bit" onclick="toggleFilter('10bit', 'section-direct')">10bit</button>
+          <button type="button" class="filter-btn filter-btn-hide0seeds" onclick="toggleFilter('hide0seeds', 'section-direct')">Ocultar 0 Seeds</button>
+        </div>
+      </div>
+      <div class="kop-facc-group">
+        <div class="kop-facc-gtitle">Ordenar por</div>
+        <div class="kop-facc-chips">
+          <button type="button" class="filter-btn kop-sort-btn" data-sort="seeds" onclick="kopSortCards('section-direct','seeds')">Más Seeds</button>
+          <button type="button" class="filter-btn kop-sort-btn" data-sort="gb" onclick="kopSortCards('section-direct','gb')">Menor GB</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="direct-cards-list">
+  {% if direct_results %}
+    {% for r in direct_results %}
+    {% set src_lbl = r.source or 'Directo' %}
+    <div class="torrent-card kop-stremio-card {% if r.is_multi %}highlight-multi{% endif %}" data-source="{{ src_lbl }}" data-addon-rank="{{ r.addon_rank if r.addon_rank is defined else 950 }}" data-direct="{{ 'true' if r.is_direct_http else 'false' }}" data-multi="{{ 'true' if r.is_multi else 'false' }}" data-latino="{{ 'true' if r.is_latino else 'false' }}" data-quality="{{ r.quality }}" data-instant="{{ 'true' if r.instant_rd else 'false' }}" data-is4k="{{ 'true' if ('2160' in (r.quality or '') or '4k' in (r.quality or '').lower()) else 'false' }}" data-sizemb="{{ r.size_mb or 0 }}" data-seeds="{{ r.seeds_int or 0 }}" data-codec="{{ r.codec or '' }}">
+      <div class="kop-sc-head">
+        <button type="button" class="kop-sc-play {% if r.is_direct_http %}is-direct{% elif r.instant_rd %}is-rd{% endif %}" aria-label="Reproducir">▶</button>
+        <div class="kop-sc-head-main">
+          <div class="kop-sc-qual">
+            <span>{{ r.quality or 'HD' }}</span>
+            {% if r.is_direct_http %}<span class="kop-sc-dot">·</span><span class="kop-sc-tag-direct">{% if r.is_torbox %}⚡ TorBox Directo{% else %}⚡ Directo{% endif %}</span>{% elif r.instant_rd %}<span class="kop-sc-dot">·</span><span class="kop-sc-tag-rd">⚡ Instant RD</span>{% endif %}
+          </div>
+          <span class="kop-sc-source">{{ src_lbl }}</span>
+        </div>
+      </div>
+      <div class="torrent-title">{{ r.title | clean_title(src_lbl) }}</div>
+      <div class="kop-sc-specs">
+        {% if r.codec %}<span>{{ r.codec|upper }}</span><span class="kop-sc-dot">·</span>{% endif %}
+        {% if r.audio %}<span class="{% if r.is_latino %}kop-spec-lat{% elif r.is_multi %}kop-spec-multi{% endif %}">{{ r.audio }}</span>{% endif %}
+        {% if r.size and r.size not in ('N/A', 'Directo', 'Stream Directo') %}<span class="kop-sc-dot">·</span><span class="kop-num">{{ r.size }}</span>{% endif %}
+        {% if not r.is_direct_http and r.seeds and 'Directo' not in (r.seeds|string) and 'Línea' not in (r.seeds|string) %}<span class="kop-sc-dot">·</span><span class="kop-num">{{ r.seeds }} seeds</span>{% endif %}
+      </div>
+      <div class="actions-row">
+        {% if r.detail_url.startswith('magnet:') %}
+        <a class="btn-open kop-act-sec" href="{{ r.detail_url }}">🧲 Abrir</a>
+        {% elif r.is_direct_http %}
+        <a class="btn-open kop-act-sec" href="{{ r.detail_url }}" target="_blank">🔗 Enlace</a>
+        {% else %}
+        <a class="btn-open kop-act-sec" href="/play?url={{ r.detail_url | urlencode }}&source={{ r.source }}">🔗 Abrir</a>
+        {% endif %}
+        {% if subtitles %}
+        <button type="button" class="btn-sub-toggle kop-act-sec" onclick="toggleSubsDirect({{ loop.index }})">🌩️ Yify ({{ subtitles|length }})</button>
+        {% endif %}
+        <button type="button" class="btn-subdivx kop-act-sec" onclick="openSubdivxWithCopy('{{ sub_query }}')">🔍 SubDivX</button>
+      </div>
+      {% if subtitles %}
+      <div id="subs-direct-{{ loop.index }}" class="sub-vertical-menu">
+        <div style="font-size:0.75rem; color:#fde68a; margin-bottom:8px; font-weight:bold;">
+          Subtítulos en Español disponibles para esta película:
+        </div>
+        {% for s in subtitles %}
+        <div class="sub-item-card">
+          <div class="sub-item-header">
+            <span class="sub-item-uploader">Uploader: {{ s.uploader }}</span>
+            <div style="display:flex;gap:5px;"><button type="button" class="sub-dl-btn" style="border:none;cursor:pointer;background:#e5b828;color:#0a0907;" onclick="kopSelectSub('/sub_dl?url={{ s.link | urlencode }}', this)">🎯 Usar en Video</button><a class="sub-dl-btn" href="/sub_dl?url={{ s.link | urlencode }}" title="Descarga directa de subtítulo .SRT">Descargar .SRT</a></div>
+          </div>
+          <div class="sub-item-version">{{ s.version }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  {% else %}
+    <div id="no-direct-msg" class="kop-empty-card">
+      No se encontraron torrents directos para esta búsqueda. Revisa <b>Debrid Media Manager</b>.
+    </div>
+  {% endif %}
+  </div>
+  <div id="empty-filter-section-direct" class="kop-filter-empty" style="display:none;">
+    <span>Ningún resultado coincide con el addon o filtros actuales.</span>
+    <button type="button" onclick="resetSectionFilters('section-direct')">Mostrar todos</button>
+  </div>
+</div>
+
+<div id="section-nyaa" class="tab-content" style="display: {% if dmm_results|length == 0 and direct_results|length == 0 %}block{% else %}none{% endif %};">
+  <div class="section-title">🌸 Nyaa Anime ({{ nyaa_results|length }})</div>
+  <div class="kop-addon-tabs" id="addon-tabs-nyaa" data-scope="section-nyaa" role="tablist" aria-label="Filtrar Nyaa por fuente"></div>
+  <div class="kop-facc" id="facc-section-nyaa" data-scope="section-nyaa">
+    <div class="kop-facc-head">
+      <button type="button" class="kop-facc-toggle" onclick="toggleFilterAccordion('section-nyaa')" aria-expanded="false">
+        <span class="kop-facc-label">🎛️ Filtros</span>
+        <span class="kop-facc-summary" id="facc-sum-section-nyaa">Sin filtros</span>
+      </button>
+      <button type="button" class="kop-facc-clear" id="facc-clr-section-nyaa" onclick="resetSectionFilters('section-nyaa')" style="display:none;">Limpiar</button>
+      <button type="button" class="kop-facc-chev-btn" onclick="toggleFilterAccordion('section-nyaa')" aria-label="Desplegar filtros">▾</button>
+    </div>
+    <div class="kop-facc-body" id="facc-body-section-nyaa">
+      <div class="kop-facc-group">
+        <div class="kop-facc-gtitle">Calidad</div>
+        <div class="kop-facc-chips">
+          <button type="button" class="filter-btn filter-btn-1080" onclick="toggleFilter('1080', 'section-nyaa')">1080p</button>
+          <button type="button" class="filter-btn filter-btn-4k" onclick="toggleFilter('4k', 'section-nyaa')">Incluir 4K/HDR</button>
+          <button type="button" class="filter-btn filter-btn-sdr" onclick="toggleFilter('sdr', 'section-nyaa')">SDR</button>
+          <button type="button" class="filter-btn filter-btn-bluray" onclick="toggleFilter('bluray', 'section-nyaa')">BluRay</button>
+          <button type="button" class="filter-btn filter-btn-under5gb" onclick="toggleFilter('under5gb', 'section-nyaa')">&lt; 5 GB</button>
+        </div>
+      </div>
+      <div class="kop-facc-group">
+        <div class="kop-facc-gtitle">Idioma</div>
+        <div class="kop-facc-chips">
+          <button type="button" class="filter-btn multi filter-btn-multi" onclick="toggleFilter('multi', 'section-nyaa')">⭐ Multi / Dual</button>
+        </div>
+      </div>
+      <div class="kop-facc-group">
+        <div class="kop-facc-gtitle">Códec y Salud</div>
+        <div class="kop-facc-chips">
+          <button type="button" class="filter-btn filter-btn-hevc" onclick="toggleFilter('hevc', 'section-nyaa')">HEVC</button>
+          <button type="button" class="filter-btn filter-btn-av1" onclick="toggleFilter('av1', 'section-nyaa')">AV1</button>
+          <button type="button" class="filter-btn filter-btn-10bit" onclick="toggleFilter('10bit', 'section-nyaa')">10bit</button>
+          <button type="button" class="filter-btn filter-btn-hide0seeds" onclick="toggleFilter('hide0seeds', 'section-nyaa')">Ocultar 0 Seeds</button>
+        </div>
+      </div>
+      <div class="kop-facc-group">
+        <div class="kop-facc-gtitle">Ordenar por</div>
+        <div class="kop-facc-chips">
+          <button type="button" class="filter-btn kop-sort-btn" data-sort="seeds" onclick="kopSortCards('section-nyaa','seeds')">Más Seeds</button>
+          <button type="button" class="filter-btn kop-sort-btn" data-sort="gb" onclick="kopSortCards('section-nyaa','gb')">Menor GB</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="nyaa-cards-list">
+  {% if nyaa_results %}
+    {% for r in nyaa_results %}
+    {% set src_lbl = r.source or 'Nyaa' %}
+    <div class="torrent-card kop-stremio-card {% if r.is_multi %}highlight-multi{% endif %}" data-source="{{ src_lbl }}" data-addon-rank="{{ r.addon_rank if r.addon_rank is defined else 950 }}" data-direct="false" data-multi="{{ 'true' if r.is_multi else 'false' }}" data-quality="{{ r.quality }}" data-is4k="{{ 'true' if ('2160' in (r.quality or '') or '4k' in (r.quality or '').lower()) else 'false' }}" data-sizemb="{{ r.size_mb or 0 }}" data-seeds="{{ r.seeds_int or 0 }}" data-codec="{{ r.codec or '' }}">
+      <div class="kop-sc-head">
+        <button type="button" class="kop-sc-play" aria-label="Reproducir">▶</button>
+        <div class="kop-sc-head-main">
+          <div class="kop-sc-qual"><span>{{ r.quality or 'HD' }}</span></div>
+          <span class="kop-sc-source">{{ src_lbl }}</span>
+        </div>
+      </div>
+      <div class="torrent-title">{{ r.title | clean_title(src_lbl) }}</div>
+      <div class="kop-sc-specs">
+        {% if r.codec %}<span>{{ r.codec|upper }}</span><span class="kop-sc-dot">·</span>{% endif %}
+        {% if r.audio %}<span class="{% if r.is_multi %}kop-spec-multi{% endif %}">{{ r.audio }}</span>{% endif %}
+        {% if r.size and r.size != 'N/A' %}<span class="kop-sc-dot">·</span><span class="kop-num">{{ r.size }}</span>{% endif %}
+        {% if r.seeds %}<span class="kop-sc-dot">·</span><span class="kop-num">{{ r.seeds }} seeds</span>{% endif %}
+      </div>
+      <div class="actions-row">
+        {% if r.detail_url.startswith('magnet:') %}
+        <a class="btn-open kop-act-sec" href="{{ r.detail_url }}">🧲 Abrir</a>
+        {% else %}
+        <a class="btn-open kop-act-sec" href="/play?url={{ r.detail_url | urlencode }}&source={{ r.source }}">🔗 Abrir</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div id="no-nyaa-msg" class="kop-empty-card">
+      No se encontraron torrents en Nyaa para esta búsqueda.
+    </div>
+  {% endif %}
+  </div>
+  <div id="empty-filter-section-nyaa" class="kop-filter-empty" style="display:none;">
+    <span>Ningún resultado coincide con los filtros actuales.</span>
+    <button type="button" onclick="resetSectionFilters('section-nyaa')">Mostrar todos</button>
+  </div>
+</div>
+
+</div><!-- /main-search-content -->
+
+{% endif %}
+
+</div><!-- /kop-search-results-view -->
+<div id="gemini-modal" class="gemini-modal-backdrop" style="display:none;" onclick="if(event.target===this)closeGeminiModal()">
+  <div class="gemini-modal-card">
+    <div class="gemini-modal-top-accent"></div>
+    <div class="gemini-modal-header">
+      <div class="gemini-modal-title-box">
+        <div class="gemini-modal-badge">
+          <svg class="gemini-icon" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" fill="url(#gemini-star-grad-modal)" />
+            <defs>
+              <linearGradient id="gemini-star-grad-modal" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#38bdf8" />
+                <stop offset="0.5" stop-color="#818cf8" />
+                <stop offset="1" stop-color="#c084fc" />
+              </linearGradient>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <h2 class="gemini-modal-h2">J.A.R.V.I.S AI Cine & Series</h2>
+          <div class="gemini-modal-sub">Analizando: <b id="gemini-current-title" style="color:#e0e7ff;">{{ query }}</b></div>
+        </div>
+      </div>
+      <button type="button" class="gemini-modal-close" onclick="closeGeminiModal()">✕</button>
+    </div>
+
+    <div class="gemini-modal-tabs">
+      <button type="button" id="tab-btn-similar" class="gemini-tab-btn active" onclick="switchGeminiTab('similar')">
+        🌟 Películas Similares
+      </button>
+      <button type="button" id="tab-btn-info" class="gemini-tab-btn" onclick="switchGeminiTab('info')">
+        ⏱️ Ficha & Duración
+      </button>
+      <button type="button" id="tab-btn-chat" class="gemini-tab-btn" onclick="switchGeminiTab('chat')">
+        💬 Preguntar a IA
+      </button>
+    </div>
+
+    <div class="gemini-modal-body">
+      <div id="tab-content-similar" class="gemini-tab-content" style="display:flex; flex-direction:column; gap:10px;">
+        <div style="font-size:0.75rem; color:#94a3b8; display:flex; justify-content:space-between; align-items:center;">
+          <span>Recomendadas por trama, atmósfera y dirección:</span>
+          <span style="color:#818cf8; font-size:0.7rem;">J.A.R.V.I.S</span>
+        </div>
+        <div id="gemini-similar-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+
+      <div id="tab-content-info" class="gemini-tab-content" style="display:none; flex-direction:column; gap:10px;">
+        <div id="gemini-info-content"></div>
+      </div>
+
+      <div id="tab-content-chat" class="gemini-tab-content" style="display:none; flex-direction:column; gap:8px;">
+        <div class="gemini-quick-chips">
+          <span class="gemini-chip" onclick="sendGeminiChat('¿Cuánto dura y vale la pena en IMAX?')">⏱️ ¿Cuánto dura y formato?</span>
+          <span class="gemini-chip" onclick="sendGeminiChat('¿Quiénes son los actores principales?')">🎭 Actores principales</span>
+          <span class="gemini-chip" onclick="sendGeminiChat('¿Tiene escena post-créditos?')">🎬 Post-créditos</span>
+          <span class="gemini-chip" onclick="sendGeminiChat('¿Cuál es el orden cronológico?')">📅 Cronología</span>
+        </div>
+        <div id="gemini-chat-box" class="gemini-chat-box">
+          <div class="gemini-msg-ai">¡Hola! Soy J.A.R.V.I.S. Pregúntame sobre la duración, reparto, explicaciones de final o recomendaciones de películas parecidas.</div>
+        </div>
+        <div class="gemini-input-row">
+          <input type="text" id="gemini-chat-inp" placeholder="Escribe tu consulta a J.A.R.V.I.S..." onkeydown="if(event.key==='Enter')sendGeminiChat()">
+          <button type="button" onclick="sendGeminiChat()">Enviar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="kop-modal" class="kop-modal-backdrop" style="{% if query %}display:none;{% else %}display:flex;{% endif %}">
+  <div class="kop-modal-card">
+    <div class="kop-modal-top-line"></div>
+    <div class="kop-modal-header">
+      <div class="kop-modal-header-top">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="kop-word-the-kop" style="font-size:1.55rem; letter-spacing:2px;">THE KOP</span>
+          <span class="kop-word-cinema" style="font-size:1.45rem;">CINEMA</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; justify-content:flex-end;">
+          <button type="button" id="kop-vault-btn" class="kop-vault-trigger-btn" onclick="openKopVault()" title="Abrir Películas Para Ver">🎥 Para Ver</button>
+          {% if query %}
+          <button type="button" class="kop-modal-close-btn" onclick="closeKopModal()" title="Volver a los resultados de búsqueda">
+            <svg style="width:16px; height:16px; stroke:currentColor; fill:none; stroke-width:2.5;" viewBox="0 0 24 24">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            <span>Resultados</span>
+          </button>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="kop-modal-search-row">
+        <form id="search-form" action="/" method="get" class="kop-modal-search-bar" onsubmit="return handleKopMagnetOrSearch(event)">
+          <div class="search-wrapper" style="flex:1;">
+            <input type="text" id="search-inp" name="q" value="{{ query }}" class="search-inp" placeholder="Buscar película (ej: oppenheimer, arrival)..." autocomplete="off">
+            <button type="button" id="clear-btn" class="search-clear-btn" onclick="clearSearch()" title="Borrar texto">✕</button>
+            <div id="suggest-box" class="suggest-box"></div>
+          </div>
+          <button type="submit" class="s" style="padding:10px 18px;">Buscar</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="kop-filters-bar">
+      <button type="button" id="kop-btn-type" class="kop-filter-chip" onclick="openKopSheet('type')" aria-label="Tipo de Contenido">
+        <span id="kop-label-type">Películas</span>
+        <svg class="kop-filter-arrow" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+      </button>
+      <button type="button" id="kop-btn-catalog" class="kop-filter-chip" onclick="openKopSheet('catalog')" aria-label="Catálogo">
+        <span id="kop-label-catalog">Popular</span>
+        <svg class="kop-filter-arrow" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+      </button>
+      <button type="button" id="kop-btn-genre" class="kop-filter-chip" onclick="openKopSheet('genre')" aria-label="Categoría o Género">
+        <span id="kop-label-genre">Por Defecto</span>
+        <svg class="kop-filter-arrow" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+      </button>
+      <button type="button" id="kop-btn-provider" class="kop-filter-chip" onclick="openKopSheet('provider')" aria-label="Plataformas de Streaming">
+        <span id="kop-label-provider">Plataformas</span>
+        <svg class="kop-filter-arrow" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+      </button>
+      <button type="button" id="kop-btn-advanced" class="kop-filter-chip kop-filter-chip-adv" onclick="openKopSheet('advanced')" aria-label="Filtros Avanzados">
+        <span id="kop-label-advanced">🎯 Año / Nota / Actor</span>
+        <svg class="kop-filter-arrow" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+      </button>
+    </div>
+
+    <div class="kop-catalog-container">
+      <div id="kop-loading" style="text-align:center; padding:40px 10px; color:#94a3b8; font-size:0.88rem; display:none;">
+        <div class="skeleton-spinner" style="margin:0 auto 12px; width:28px; height:28px;"></div>
+        Cargando catálogo The Kop Cinema...
+      </div>
+      <div id="kop-grid" class="kop-grid"></div>
+      <div id="kop-infinite-loading" class="kop-infinite-loading" style="display:none;">
+        <div class="skeleton-spinner" style="margin:0 auto 8px; width:24px; height:24px;"></div>
+        Cargando más películas...
+      </div>
+      <div id="kop-infinite-sentinel" style="height:30px; width:100%;"></div>
+    </div>
+  </div>
+</div>
+
+<div id="kop-sheet" class="kop-sheet-backdrop" onclick="if(event.target===this)closeKopSheet()">
+  <div class="kop-sheet-panel">
+    <div class="kop-sheet-handle-bar"></div>
+    <div class="kop-sheet-header">
+      <span id="kop-sheet-title">Filtro</span>
+      <button type="button" onclick="closeKopSheet()" style="background:none; border:none; color:#94a3b8; font-size:1.1rem; cursor:pointer; padding:4px;">✕</button>
+    </div>
+    <div id="kop-sheet-list" class="kop-sheet-list"></div>
+  </div>
+</div>
+
+<div id="kop-preview" class="kop-preview-backdrop" onclick="if(event.target===this)closeKopPreview(true)">
+  <div class="kop-preview-dialog">
+    <div class="kop-preview-video-container" id="kop-preview-video-box">
+    </div>
+    <div class="kop-preview-body">
+      <div class="kop-preview-title" id="kop-preview-title">Título</div>
+      <div class="kop-preview-meta">
+        <span class="kop-preview-badge" id="kop-preview-rating" style="background:rgba(245,158,11,0.18); color:#fbbf24; border:1px solid rgba(245,158,11,0.35);">⭐ 0.0</span>
+        <span class="kop-preview-badge" id="kop-preview-year">2026</span>
+        <span class="kop-preview-badge" id="kop-preview-genres" style="color:#94a3b8;">Género</span>
+      </div>
+      <div class="kop-preview-synopsis" id="kop-preview-synopsis">
+        Cargando información y sinopsis...
+      </div>
+      <div class="kop-preview-actions">
+        <button type="button" class="kop-preview-btn-search" id="kop-preview-search-btn" onclick="executeKopSearchFromPreview()">
+          🔍 Buscar Torrents Ahora
+        </button>
+        <button type="button" class="kop-preview-btn-close" onclick="closeKopPreview()">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button type="button" id="kop-scroll-top" class="kop-scroll-top-btn" onclick="kopScrollToTop()" aria-label="Volver arriba">
+  <svg viewBox="0 0 24 24">
+    <path d="M18 15l-6-6-6 6"/>
+  </svg>
+</button>
+<div id="stream-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.9); z-index:10200; align-items:center; justify-content:center; padding:14px;">
+  <div style="background:#0c1220; border:1.5px solid #e61a38; border-radius:20px; padding:20px; max-width:400px; width:100%;">
+    <h3 style="margin:0 0 12px; color:#fff;">Reproducir torrent</h3>
+    <p id="stream-modal-movie" style="color:#cbd5e1; font-size:0.85rem; margin:0 0 12px; word-break:break-word; overflow-wrap:anywhere;"></p>
+    <p id="stream-modal-status" style="color:#94a3b8; font-size:0.78rem; margin:0 0 16px; min-height:20px;"></p>
+    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+      <div style="display:flex;gap:2px;min-width:0;"><button onclick="startStreamAndOpen('vlc')" style="flex:1;min-width:0;padding:11px 4px;border-radius:10px 0 0 10px;border:1px solid #f97316;background:#111827;color:#fff;cursor:pointer;font-weight:700;">VLC</button><button id="fav-p-vlc" onclick="toggleFavPlayer('vlc',event)" title="Favorito" style="padding:0 9px;border-radius:0 10px 10px 0;border:1px solid #f97316;border-left:none;background:#111827;color:#64748b;cursor:pointer;font-size:1.05rem;">☆</button></div>
+      <div style="display:flex;gap:2px;min-width:0;"><button onclick="startStreamAndOpen('just')" style="flex:1;min-width:0;padding:11px 4px;border-radius:10px 0 0 10px;border:1px solid #22d3ee;background:#111827;color:#fff;cursor:pointer;font-weight:700;">Just</button><button id="fav-p-just" onclick="toggleFavPlayer('just',event)" title="Favorito" style="padding:0 9px;border-radius:0 10px 10px 0;border:1px solid #22d3ee;border-left:none;background:#111827;color:#64748b;cursor:pointer;font-size:1.05rem;">☆</button></div>
+      <div style="display:flex;gap:2px;min-width:0;"><button onclick="startStreamAndOpen('mx')" style="flex:1;min-width:0;padding:11px 4px;border-radius:10px 0 0 10px;border:1px solid #a855f7;background:#111827;color:#fff;cursor:pointer;font-weight:700;">MX</button><button id="fav-p-mx" onclick="toggleFavPlayer('mx',event)" title="Favorito" style="padding:0 9px;border-radius:0 10px 10px 0;border:1px solid #a855f7;border-left:none;background:#111827;color:#64748b;cursor:pointer;font-size:1.05rem;">☆</button></div>
+    </div>
+    <button id="rd-files-btn" onclick="kopLoadRdFiles()">📂 Elegir capítulo / archivo del torrent ▾</button><div id="rd-files-box"></div><div style="font-size:0.72rem;color:#94a3b8;text-align:center;margin-top:8px;">Toca <b>★</b> para <b>1-Toque</b> · Mantén presionado <b>Ver</b> para elegir</div>
+    <button onclick="startStreamAndOpen('web')" style="margin-top:8px;width:100%;padding:11px;background:linear-gradient(135deg,#0284c7,#1d4ed8);border:1px solid #38bdf8;color:#fff;border-radius:10px;cursor:pointer;font-weight:800;font-size:0.84rem;">▶️ Reproductor Integrado (Web / Audio Dual)</button>
+    <button onclick="closeStreamModal()"  style="margin-top:8px;width:100%;padding:10px;background:none;border:1px solid #475569;color:#cbd5e1;border-radius:10px;cursor:pointer;">Cerrar</button>
+  </div>
+</div>
+<div id="kop-tv-modal" class="wp-modal">
+  <div class="wp-top">
+    <div id="kop-tv-title" class="wp-title">Reproductor Integrado</div>
+    <div style="display:flex;gap:6px;align-items:center;">
+      <button type="button" class="wp-btn" style="flex:none;padding:7px 11px;" onclick="kopTvToggleMini()">🗗 Mini</button>
+      <button type="button" class="wp-close" onclick="kopTvClose()">✕ Cerrar</button>
+    </div>
+  </div>
+  <div class="wp-video-wrap" id="kop-video-wrap">
+    <div id="kop-mini-bar">
+      <button type="button" class="kop-mini-btn" onclick="kopTvToggleMini()">⤢ Expandir</button>
+      <button type="button" class="kop-mini-btn" style="border-color:#ef4444;color:#fca5a5;" onclick="kopTvClose()">✕</button>
+    </div>
+    <video id="kop-tv-video" class="wp-video" autoplay playsinline onclick="kopToggleUiOrPlay(event)"></video>
+    <div id="kop-sub-overlay"></div>
+    <div id="kop-sub-picker"></div>
+  </div>
+  <div class="wp-controls">
+    <div style="display:flex;align-items:center;gap:10px;padding:2px 4px 6px 4px;">
+      <span id="kop-tv-cur-lbl" style="color:#38bdf8;font-weight:800;font-size:0.78rem;min-width:52px;font-variant-numeric:tabular-nums;">0:00:00</span>
+      <input id="kop-tv-slider" type="range" min="0" max="7200" value="0" step="1"
+             oninput="kopTvSliderInput(this.value)"
+             onchange="kopTvSliderCommit(this.value)"
+             style="flex:1;accent-color:#38bdf8;height:6px;cursor:pointer;" />
+      <span id="kop-tv-dur-lbl" style="color:#94a3b8;font-weight:700;font-size:0.78rem;min-width:52px;text-align:right;font-variant-numeric:tabular-nums;">--:--:--</span>
+    </div>
+    <div class="wp-row">
+      <button type="button" id="kop-tv-prev-ep-btn" class="wp-btn" style="display:none;border-color:#fbbf24;color:#fde68a;" onclick="kopTvGoEpisode('prev')">⏮ Ant.</button>
+      <button type="button" class="wp-btn" onclick="kopTvSeek(-60)">⏪ -1m</button>
+      <button type="button" class="wp-btn" onclick="kopTvSeek(-10)">-10s</button>
+      <button type="button" id="kop-tv-play-btn" class="wp-btn" onclick="kopTvTogglePlay()">⏸️ Pausa</button>
+      <button type="button" class="wp-btn" onclick="kopTvSeek(10)">+10s</button>
+      <button type="button" class="wp-btn" onclick="kopTvSeek(60)">+1m ⏩</button>
+      <button type="button" id="kop-tv-next-ep-btn" class="wp-btn" style="display:none;border-color:#fbbf24;color:#fde68a;" onclick="kopTvGoEpisode('next')">Sig. ⏭</button>
+    </div>
+    <div class="wp-row">
+      <button type="button" id="kop-tv-mode-btn" class="wp-btn" style="border-color:#38bdf8;color:#38bdf8;" onclick="kopTvToggleMode()">🔧 FFmpeg (AAC)</button>
+      <button type="button" id="kop-tv-speed-btn" class="wp-btn" onclick="kopTvCycleSpeed()">⏩ 1x</button>
+      <button type="button" id="kop-tv-sharp-btn" class="wp-btn" onclick="kopTvToggleSharp()">✨ Nitidez: OFF</button>
+      <button type="button" id="kop-tv-lock-btn" class="wp-btn" onclick="kopTvToggleLock()">🔒 Bloquear</button>
+      <button type="button" id="kop-tv-aud-btn" class="wp-btn" style="border-color:#a855f7;color:#d8b4fe;" onclick="kopTvCycleAudio()">🔊 Pista 1</button>
+      <button type="button" id="kop-tv-sub-btn" class="wp-btn" style="border-color:#34d399;color:#6ee7b7;" onclick="kopTvCycleSub()">💬 Sub 1</button>
+      <button type="button" id="kop-tv-cfg-sub-btn" class="wp-btn" onclick="kopToggleSubTools()">⚙️ Sub+</button>
+      <button type="button" id="kop-tv-aspect-btn" class="wp-btn" onclick="kopTvCycleAspect()">📐 Original</button>
+      <button type="button" class="wp-btn" onclick="kopTvFull()">⛶ Pantalla</button>
+    </div>
+    <div id="kop-sub-tools">
+      <input type="file" id="kop-local-srt-inp" accept=".srt,.vtt,.ass" style="display:none;" onchange="kopHandleLocalSrt(this)" />
+      <button type="button" class="wp-btn" onclick="document.getElementById('kop-local-srt-inp').click()">📂 Mi .SRT</button>
+      <button type="button" class="wp-btn" onclick="kopAdjustSubDelay(-0.5)">⏱️ -0.5s</button>
+      <button type="button" id="kop-sub-delay-lbl" class="wp-btn" onclick="kopAdjustSubDelay(0, true)">0.0s</button>
+      <button type="button" class="wp-btn" onclick="kopAdjustSubDelay(0.5)">⏱️ +0.5s</button>
+      <button type="button" id="kop-sub-style-btn" class="wp-btn" onclick="kopCycleSubStyle()">🎨 Amarillo M</button>
+      <button type="button" class="wp-btn" onclick="kopTvPiP()">⧉ PiP</button>
+    </div>
+  </div>
+</div>
+
+<script src="/kop_player_pro.js?v=202725"></script>
+<script src="/kop_series.js?v=21"></script>
+
+<!-- === KOP PREMIUM MENU & ANIMATIONS START === -->
+
+<!-- === KOP PREMIUM MENU & ANIMATIONS END === -->
+<!-- === KOP MULTI FILTER 10BIT & BLURAY START === -->
+
+<!-- === KOP MULTI FILTER 10BIT & BLURAY END === -->
+
+<!-- === KOP LUXURY PREVIEW MODAL START === -->
+
+<!-- === KOP LUXURY PREVIEW MODAL END === -->
+
+<!-- === KOP VAULT DRAWER START === -->
+
+<button type="button" class="kop-vault-edge-tab" onclick="openKopVault()" title="Abrir Películas Para Ver">🎥 NOTAS</button>
+
+<div id="kop-vault-backdrop" class="kop-vault-backdrop" onclick="if(event.target===this)closeKopVault()">
+ <div class="kop-vault-drawer" id="kop-vault-drawer">
+  <div class="kv-hdr">
+   <div class="kv-hdr-top">
+    <div class="kv-title" id="kv-main-title">🎥 PELÍCULAS PARA VER</div>
+    <button type="button" class="kv-close" onclick="closeKopVault()">✕</button>
+   </div>
+   <div class="kv-tools-row">
+    <button type="button" class="kv-tool-btn" onclick="toggleKopVaultAddForm()">➕ Añadir</button>
+    <button type="button" class="kv-tool-btn" onclick="exportKopUserData()">⬇️ Exportar JSON</button>
+    <button type="button" class="kv-tool-btn" onclick="document.getElementById('kv-import-file').click()">⬆️ Importar</button>
+    <input type="file" id="kv-import-file" accept=".json,application/json" style="display:none;" onchange="importKopUserData(this)" />
+   </div>
+   <div id="kv-add-form" class="kv-add-form" style="display:none;">
+    <input type="text" id="kv-add-title" placeholder="Título (ej: Dune 2, Breaking Bad)..." />
+    <div style="display:flex;gap:6px;">
+     <select id="kv-add-cat" style="flex:1;padding:8px;border-radius:8px;background:#14100a;border:1px solid rgba(253,230,138,0.3);color:#fde68a;font-size:0.78rem;">
+      <option value="peliculas">🎬 Película</option>
+      <option value="series">📺 Serie</option>
+      <option value="novelas">🌹 Novela</option>
+      <option value="anime">🎌 Anime</option>
+     </select>
+     <button type="button" class="kv-btn-search" style="flex:1;" onclick="submitKopVaultAdd()">Guardar</button>
+    </div>
+   </div>
+   <input type="text" id="kv-search-inp" placeholder="🔍 Buscar título en tu nota..." oninput="window.filterKopVaultSearch()" style="width:100%;margin-bottom:9px;padding:8px 12px;border-radius:10px;border:1px solid rgba(253,230,138,0.28);background:#18120b;color:#fffbeb;font-size:0.8rem;outline:none;" />
+   <div class="kv-tabs">
+    <button type="button" class="kv-tab active" onclick="filterKopVault('all', this)">✨ Todo</button>
+    <button type="button" class="kv-tab" onclick="filterKopVault('peliculas', this)">🎬 Películas</button>
+    <button type="button" class="kv-tab" onclick="filterKopVault('series', this)">📺 Series</button>
+    <button type="button" class="kv-tab" onclick="filterKopVault('novelas', this)">🌹 Novelas</button>
+    <button type="button" class="kv-tab" onclick="filterKopVault('anime', this)">🎌 Anime</button>
+   </div>
+  </div>
+  <div class="kv-list" id="kop-vault-list"></div>
+ </div>
+</div>
+
+<!-- === KOP STATUS DIAGNOSTICS MODAL === -->
+<div id="kop-status-modal" class="kop-status-backdrop" style="display:none;" onclick="if(event.target===this)closeKopStatusModal()">
+ <div class="kop-status-dialog">
+  <div class="kv-hdr-top" style="margin-bottom:12px;">
+   <div class="kv-title">📡 ESTADO DE FUENTES (v23)</div>
+   <button type="button" class="kv-close" onclick="closeKopStatusModal()">✕</button>
+  </div>
+  <div id="kop-status-body" class="kop-status-body">Cargando diagnóstico...</div>
+  <div style="display:flex;gap:8px;margin-top:12px;">
+   <button type="button" class="kv-btn-search" onclick="loadKopStatusData()">🔄 Actualizar</button>
+   <button type="button" class="kv-btn-trailer" onclick="closeKopStatusModal()">Cerrar</button>
+  </div>
+ </div>
+</div>
+
+<!-- === KOP UNIVERSAL STREMIO / TORBOX ADDONS MANAGER MODAL === -->
+<div id="kop-addons-modal" class="kop-status-backdrop" style="display:none;" onclick="if(event.target===this)closeKopAddonsModal()">
+ <div class="kop-status-dialog kop-addons-dialog">
+  <div class="kv-hdr-top" style="margin-bottom:10px;">
+   <div class="kv-title">🧩 ADDONS STREMIO / TORBOX</div>
+   <button type="button" class="kv-close" onclick="closeKopAddonsModal()" aria-label="Cerrar gestor de addons">✕</button>
+  </div>
+  <button type="button" id="kop-addons-add-toggle" class="kop-addons-add-toggle" onclick="toggleKopAddonsForm()" aria-expanded="false">
+   <span>➕ Añadir nuevos addons</span>
+   <span class="kop-addons-add-chev" aria-hidden="true">▾</span>
+  </button>
+  <div id="kop-addons-form-wrap" class="kop-addons-form-wrap" style="display:none;">
+   <p class="kop-addons-help">Pega 1 o varios enlaces configurados con TorBox/Debrid (uno por línea, <b>https://.../manifest.json</b> o <b>stremio://...</b>). Sus resultados aparecerán automáticamente en <b>Torrents Directos</b>.</p>
+   <div class="kop-addons-form">
+    <textarea id="kop-addons-bulk-inp" class="kop-addons-textarea" rows="4" placeholder="https://comet.../manifest.json&#10;https://mediafusion.../manifest.json&#10;stremio://latinobrid.../manifest.json"></textarea>
+    <input type="text" id="kop-addons-name-inp" class="kop-addons-name-inp" placeholder="Nombre opcional (si pegas 1 enlace; si no, se detecta del manifest)">
+    <div class="kop-addons-form-btns">
+     <button type="button" class="kop-addon-btn kop-addon-btn-sec" onclick="pasteKopAddonsClipboard()">📋 Pegar</button>
+     <button type="button" id="kop-addons-submit-btn" class="kop-addon-btn kop-addon-btn-pri" onclick="submitKopAddonsBulk()">➕ Añadir Addon(s)</button>
+    </div>
+   </div>
+  </div>
+  <div id="kop-addons-msg" class="kop-addons-msg" style="display:none;"></div>
+  <p class="kop-addons-order-hint">Usa <b>▲</b>, <b>▼</b> o <b>⏫</b> para definir la prioridad: tus addons favoritos saldrán primero en pestañas y resultados.</p>
+  <div id="kop-addons-list" class="kop-addons-list">Cargando addons...</div>
+  <div id="kop-addons-legacy" class="kop-addons-legacy"></div>
+  <div style="display:flex;gap:8px;margin-top:12px;">
+   <button type="button" class="kv-btn-search" onclick="loadKopAddonsList()">🔄 Actualizar</button>
+   <button type="button" class="kv-btn-trailer" onclick="closeKopAddonsModal()">Cerrar</button>
+  </div>
+ </div>
+</div>
+
+<!-- === KOP STREMIO AUDIO & VIDEO ENGINE START === -->
+<svg width="0" height="0" style="position:absolute;pointer-events:none;">
+ <defs>
+  <filter id="kop-stremio-upscale" color-interpolation-filters="sRGB">
+   <feConvolveMatrix order="3" kernelMatrix="0 -0.22 0 -0.22 1.88 -0.22 0 -0.22 0" preserveAlpha="true"/>
+  </filter>
+ </defs>
+</svg>
+
+<script>
+window.__KOP_PAGE__ = {
+  query: {{ query|tojson }},
+  pending_search_id: {{ pending_search_id|tojson }},
+  pendingSearchId: {{ pending_search_id|tojson }},
+  title: {{ (meta.get('title_latino') or meta.get('title_orig') or query)|tojson }},
+  poster: {{ (meta.get('poster') or '')|tojson }},
+  media_type: {{ (meta.get('media_type') or 'movie')|tojson }},
+  tmdb_id: {{ (meta.get('tmdb_id') or '')|tojson }},
+  season: {{ (season_num or 0)|tojson }},
+  episode: {{ (episode_num or 0)|tojson }},
+  next_ep_url: {{ (next_ep_url or '')|tojson }},
+  next_ep_label: {{ (next_ep_label or '')|tojson }},
+  prev_ep_url: {{ (prev_ep_url or '')|tojson }},
+  prev_ep_label: {{ (prev_ep_label or '')|tojson }},
+  nextEpUrl: {{ (next_ep_url or '')|tojson }},
+  nextEpLabel: {{ (next_ep_label or '')|tojson }},
+  prevEpUrl: {{ (prev_ep_url or '')|tojson }},
+  prevEpLabel: {{ (prev_ep_label or '')|tojson }}
+};
+</script>
+<script src="/static/kop.js?v=23"></script>
+</body></html>

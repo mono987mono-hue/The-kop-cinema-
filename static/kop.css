@@ -1,0 +1,3160 @@
+
+* { box-sizing: border-box; }
+html,body{max-width:100%;overflow-x:hidden;}.hc-btns{display:flex;gap:5px;margin-top:8px;flex-wrap:wrap;}.hc-btns button{background:#1e293b;color:#fff;border:1px solid #334155;border-radius:7px;padding:5px 9px;font-size:0.73rem;font-weight:700;cursor:pointer;}.hc-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}.hc-item{display:flex;align-items:center;gap:6px;background:#131b2e;border:1px solid #1e293b;border-radius:8px;padding:5px 7px;text-decoration:none;color:#e2e8f0;font-size:0.73rem;min-width:0;overflow:hidden;}.hc-item img{width:26px;height:26px;border-radius:50%;object-fit:cover;flex-shrink:0;}.hc-item span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.hc-saga{display:block;margin-top:5px;background:rgba(230,26,56,0.14);border:1px solid rgba(230,26,56,0.35);color:#fecdd3;border-radius:7px;padding:6px 9px;font-size:0.72rem;font-weight:700;text-decoration:none;} #rd-files-btn{display:none;margin-top:8px;width:100%;padding:7px;background:#162035;border:1px solid #3b82f6;color:#93c5fd;border-radius:8px;font-size:0.75rem;font-weight:700;cursor:pointer;}#rd-files-box{display:none;max-height:150px;overflow-y:auto;margin-top:6px;background:#090d16;border:1px solid #1e293b;border-radius:8px;padding:6px;}.rdf-it{padding:6px 8px;margin-bottom:4px;background:#131b2e;border-radius:6px;color:#e2e8f0;font-size:0.72rem;cursor:pointer;display:flex;justify-content:space-between;gap:6px;} 
+.wp-modal{display:none;position:fixed;inset:0;background:#000;z-index:10500;flex-direction:column;justify-content:space-between;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;}
+.wp-top{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;background:#0a0f1d;border-bottom:1px solid #1e293b;gap:10px;}
+.wp-title{color:#f8fafc;font-weight:800;font-size:0.92rem;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.wp-close{padding:7px 13px;border-radius:8px;border:1px solid #ef4444;background:#991b1b;color:#fff;font-weight:800;font-size:0.78rem;cursor:pointer;}
+.wp-video-wrap{flex:1;display:flex;align-items:center;justify-content:center;background:#000;position:relative;overflow:hidden;width:100%;}
+.wp-video{width:100%;max-height:100%;background:#000;outline:none;}
+.wp-controls{display:flex;flex-direction:column;gap:8px;padding:12px 14px 20px 14px;background:#0a0f1d;border-top:1px solid #1e293b;}
+.wp-row{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;}
+.wp-btn{flex:1;min-width:62px;padding:9px 8px;border-radius:9px;border:1px solid #334155;background:#151e33;color:#f1f5f9;font-weight:700;font-size:0.76rem;text-align:center;cursor:pointer;}
+.wp-btn:active{transform:scale(0.96);background:#1e293b;}
+
+body { font-family: -apple-system, sans-serif; background: #0b0f19; color: #f3f4f6; margin: 0; padding: 12px; }
+.kop-header-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; padding: 4px 4px 2px 4px; position: relative; width: 100%; }
+.kop-back-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); color: #f1f5f9; border-radius: 12px; padding: 8px 14px; font-size: 0.86rem; font-weight: 700; cursor: pointer; transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); outline: none; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); -webkit-tap-highlight-color: transparent; flex-shrink: 0; }
+.kop-back-btn:hover, .kop-back-btn:active { background: rgba(230, 26, 56, 0.22); border-color: #e61a38; color: #ffffff; transform: translateY(-1px); box-shadow: 0 0 14px rgba(230, 26, 56, 0.45); }
+.kop-back-icon { width: 18px; height: 18px; stroke: currentColor; }
+.kop-back-text { font-family: 'Outfit', -apple-system, sans-serif; letter-spacing: 0.3px; }
+.kop-header-center { flex: 1; display: flex; justify-content: center; align-items: center; }
+.kop-header-spacer { width: 82px; flex-shrink: 0; }
+@media (max-width: 480px) {
+  .kop-back-btn { padding: 7px 11px; font-size: 0.8rem; gap: 5px; }
+  .kop-header-spacer { width: 68px; }
+}
+.kop-brand-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; background: transparent; border: none; padding: 6px 14px; border-radius: 12px; cursor: pointer; text-decoration: none; transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1); outline: none; -webkit-tap-highlight-color: transparent; }
+.kop-brand-btn:hover, .kop-brand-btn:active { background: rgba(230,26,56,0.08); transform: translateY(-1px) scale(1.02); }
+.kop-logo-text { font-size: 1.85rem; line-height: 1; letter-spacing: 2px; display: flex; align-items: center; gap: 8px; }
+.kop-word-the-kop { font-family: 'Bebas Neue', Impact, sans-serif; color: #f8fafc; letter-spacing: 3px; font-size: 1.95rem; text-shadow: 0 0 12px rgba(255,255,255,0.25); }
+.kop-word-cinema { font-family: 'Permanent Marker', 'Brush Script MT', cursive, sans-serif; color: #ff2a4b; font-style: italic; letter-spacing: 2.5px; font-size: 1.7rem; text-shadow: 0 0 16px rgba(255,42,75,0.75); }
+.kop-modal-backdrop { position: fixed; inset: 0; background: #070a13; z-index: 10000; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior-y: contain; will-change: scroll-position; }
+@keyframes kopFadeIn { from { opacity: 0; } to { opacity: 1; } }
+.kop-modal-card { width: 100%; min-height: 100vh; background: #070a13; border: none; border-radius: 0; box-shadow: none; display: flex; flex-direction: column; position: relative; }
+.kop-modal-top-line { height: 3px; width: 100%; background: linear-gradient(90deg, #c8102e, #e61a38, #f59e0b, #e61a38, #c8102e); }
+.kop-modal-header { position: sticky; top: 0; z-index: 40; padding: 10px 12px; border-bottom: 1px solid rgba(255,255,255,0.08); display: flex; flex-direction: column; gap: 8px; background: #070a13; transform: translateZ(0); }
+.kop-modal-header-top { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+.kop-modal-search-row { display: flex; width: 100%; }
+.kop-modal-search-bar { display: flex; gap: 8px; width: 100%; position: relative; }
+.kop-modal-close-btn { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1; border-radius: 10px; padding: 6px 14px; display: inline-flex; align-items: center; gap: 6px; font-size: 0.82rem; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+.kop-modal-close-btn:hover { background: rgba(230,26,56,0.2); color: #fff; border-color: #e61a38; }
+.kop-scroll-top-btn { position: fixed; bottom: 24px; right: 20px; width: 48px; height: 48px; border-radius: 50%; background: rgba(17, 24, 39, 0.92); border: 1.5px solid rgba(244, 63, 94, 0.45); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65), 0 0 16px rgba(225, 29, 72, 0.35); cursor: pointer; z-index: 10005; opacity: 0; pointer-events: none; transform: translateY(18px) scale(0.9); transition: opacity 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), background 0.18s, border-color 0.18s;   -webkit-tap-highlight-color: transparent; }
+.kop-scroll-top-btn.visible { opacity: 1; pointer-events: auto; transform: translateY(0) scale(1); }
+.kop-scroll-top-btn:active { transform: scale(0.92); background: #e11d48; border-color: #f43f5e; }
+.kop-scroll-top-btn svg { width: 22px; height: 22px; stroke: #ffffff; stroke-width: 2.6; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.kop-filters-bar { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px 10px; padding: 10px 12px; background: rgba(7,10,19,0.96); border-bottom: 1px solid rgba(255,255,255,0.08); position: sticky; top: 106px; z-index: 25; width: 100%; box-sizing: border-box; background: #070a13; transform: translateZ(0); }
+@media (min-width: 680px) {
+  .kop-filters-bar { grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 12px 18px; top: 110px; }
+}
+.kop-filter-chip { width: 100%; height: 48px; padding: 0 14px; border-radius: 14px; background: #111827; border: 1.5px solid rgba(255,255,255,0.12); color: #f8fafc; font-size: 0.95rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: space-between; gap: 6px; cursor: pointer; transition: transform 0.06s ease; user-select: none; touch-action: manipulation; font-family: inherit; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+.kop-filter-chip:active { transform: scale(0.97); background: #182238; }
+.kop-filter-chip.active { background: rgba(225,29,72,0.2); border-color: #f43f5e; color: #fecdd3; box-shadow: 0 0 14px rgba(244,63,94,0.3); }
+.kop-filter-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.94rem; font-weight: 700; letter-spacing: 0.2px; }
+.kop-filter-arrow { width: 18px; height: 18px; flex-shrink: 0; opacity: 0.75; fill: currentColor; }
+.kop-filter-chip.active .kop-filter-arrow { opacity: 1; color: #fecdd3; }
+.kop-catalog-container { padding: 14px 10px 60px; flex: 1; }
+.kop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; contain: layout style; }
+@media (min-width: 640px) { .kop-grid { grid-template-columns: repeat(4, 1fr); gap: 14px; } }
+@media (min-width: 1024px) { .kop-grid { grid-template-columns: repeat(6, 1fr); gap: 16px; } }
+.kop-card { position: relative; border-radius: 12px; overflow: hidden; background: #111726; aspect-ratio: 2/3; cursor: pointer; transition: transform 0.06s ease; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; contain: layout paint; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.kop-card-btn-info { position: absolute; bottom: 8px; right: 8px; width: 28px; height: 28px; border-radius: 50%; background: rgba(15,23,42,0.85);   border: 1px solid rgba(255,255,255,0.25); color: #38bdf8; display: flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 800; z-index: 5; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.5); transition: transform 0.15s ease, background 0.15s ease; }
+.kop-card-btn-info:active { transform: scale(0.9); background: #0284c7; color: #fff; }
+.kop-card:active { transform: scale(0.96) translateZ(0); }
+.kop-card img { width: 100%; height: 100%; object-fit: cover; display: block; background: #182238; image-rendering: auto; pointer-events: none; -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none; }
+.kop-card-tag { position: absolute; top: 6px; left: 6px; padding: 3px 6px; border-radius: 6px; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.3px; background: rgba(15,23,42,0.85); color: #f1f5f9; background: rgba(11,15,25,0.92); border: 1px solid rgba(255,255,255,0.18); z-index: 2; pointer-events: none; }
+.kop-card-badge { position: absolute; top: 6px; right: 6px; padding: 2.5px 6px; border-radius: 6px; font-size: 0.64rem; font-weight: 700; background: rgba(0,0,0,0.8); color: #fbbf24; background: rgba(11,15,25,0.92); display: flex; align-items: center; gap: 3px; border: 0.5px solid rgba(251,191,36,0.35); z-index: 2; pointer-events: none; }
+.kop-card-overlay { position: absolute; inset: auto 0 0 0; background: linear-gradient(180deg, transparent 0%, rgba(0,0,0,0.85) 60%, rgba(0,0,0,0.96) 100%); padding: 18px 7px 7px; display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
+.kop-card-title { font-size: 0.78rem; font-weight: 700; color: #f8fafc; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; text-shadow: 0 1px 4px rgba(0,0,0,0.8); }
+.kop-card-meta { font-size: 0.66rem; color: #94a3b8; margin-top: 2px; }
+.kop-infinite-loading { text-align: center; padding: 20px 10px 40px; color: #94a3b8; font-size: 0.88rem; font-weight: 500; }
+.kop-sheet-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.75); z-index: 10050; display: flex; align-items: flex-end; opacity: 0; pointer-events: none; transition: opacity 0.08s ease; }
+.kop-sheet-backdrop.open { opacity: 1; pointer-events: auto; }
+.kop-sheet-panel { width: 100%; max-height: 80vh; background: #0e1424; border-top: 1.5px solid rgba(255,255,255,0.12); border-radius: 24px 24px 0 0; display: flex; flex-direction: column; transform: translateY(100%); will-change: transform; contain: content; transition: transform 0.11s cubic-bezier(0.2, 0, 0, 1); }
+.kop-sheet-backdrop.open .kop-sheet-panel { transform: translateY(0); }
+.kop-sheet-handle-bar { width: 44px; height: 5px; border-radius: 3px; background: rgba(255,255,255,0.3); margin: 12px auto 4px; }
+.kop-sheet-header { padding: 14px 20px 16px; border-bottom: 1px solid rgba(255,255,255,0.08); font-family: 'Outfit', sans-serif; font-size: 1.15rem; font-weight: 700; color: #f8fafc; display: flex; align-items: center; justify-content: space-between; }
+.kop-sheet-list { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; max-height: 65vh; padding: 6px 0 34px; scrollbar-width: thin; scrollbar-color: rgba(230,26,56,0.5) transparent; }
+.kop-sheet-list::-webkit-scrollbar { width: 5px; }
+.kop-sheet-list::-webkit-scrollbar-thumb { background: rgba(230,26,56,0.4); border-radius: 4px; }
+.kop-sheet-item { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; font-size: 1.05rem; font-weight: 600; color: #cbd5e1; cursor: pointer; border-bottom: 1px solid rgba(255,255,255,0.04); user-select: none; min-height: 52px; touch-action: manipulation; }
+.kop-sheet-item:active { background: rgba(255,255,255,0.08); }
+.kop-sheet-item.selected { color: #f43f5e; font-weight: 800; background: rgba(244,63,94,0.12); }
+.kop-sheet-check { color: #f43f5e; font-weight: bold; font-size: 1.25rem; }
+.kop-preview-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.88);   z-index: 10100; display: flex; align-items: center; justify-content: center; padding: 14px; opacity: 0; pointer-events: none; transition: opacity 0.22s ease; }
+.kop-preview-backdrop.open { opacity: 1; pointer-events: auto; }
+.kop-preview-dialog { width: 100%; max-width: 500px; max-height: 88vh; background: #0c1220; border: 1.5px solid rgba(230,26,56,0.35); border-radius: 20px; box-shadow: 0 0 50px rgba(230,26,56,0.25); display: flex; flex-direction: column; overflow: hidden; transform: scale(0.93) translateY(12px); transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+.kop-preview-backdrop.open .kop-preview-dialog { transform: scale(1) translateY(0); }
+.kop-preview-video-container { width: 100%; aspect-ratio: 16/9; background: #000; position: relative; }
+.kop-preview-video-container iframe { width: 100%; height: 100%; border: none; }
+.kop-preview-body { padding: 16px; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 10px; }
+.kop-preview-title { font-family: 'Outfit', sans-serif; font-size: 1.25rem; font-weight: 800; color: #f8fafc; line-height: 1.3; }
+.kop-preview-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.kop-preview-badge { padding: 3px 8px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; background: rgba(255,255,255,0.08); color: #cbd5e1; }
+.kop-preview-synopsis { font-size: 0.85rem; color: #94a3b8; line-height: 1.55; margin-top: 4px; }
+.kop-preview-actions { display: flex; gap: 8px; margin-top: 12px; }
+.kop-preview-btn-search { flex: 1; padding: 12px; border-radius: 12px; background: #e61a38; border: none; color: #fff; font-weight: 700; font-size: 0.88rem; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 4px 18px rgba(230,26,56,0.4); }
+.kop-preview-btn-search:hover { background: #ff2a4b; }
+.kop-preview-btn-close { padding: 12px 18px; border-radius: 12px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1; font-weight: 600; font-size: 0.88rem; cursor: pointer; }
+.search-bar { display: flex; gap: 8px; margin-bottom: 16px; position: relative; }
+.search-wrapper { position: relative; flex: 1; display: flex; align-items: center; }
+.search-wrapper input.search-inp { width: 100%; padding: 12px 38px 12px 14px; border-radius: 10px; border: 1px solid #1f293d; background: #131b2e; color: #fff; font-size: 0.95rem; outline: none; transition: border-color 0.2s; }
+.search-wrapper input.search-inp:focus { border-color: #10b981; }
+.search-clear-btn { position: absolute; right: 10px; background: none; border: none; color: #9ca3af; font-size: 1.1rem; cursor: pointer; display: none; line-height: 1; padding: 4px; border-radius: 50%; }
+.search-clear-btn:hover { color: #fff; background: rgba(255,255,255,0.1); }
+button.s { padding: 12px 20px; border-radius: 10px; border: none; background: #10b981; color: #000; font-weight: bold; font-size: 0.95rem; cursor: pointer; flex-shrink: 0; }
+.gemini-btn { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 14px; border-radius: 10px; background: linear-gradient(135deg, rgba(30,27,75,0.95), rgba(49,46,129,0.9)); border: 1.5px solid rgba(139,92,246,0.55); color: #e0e7ff; cursor: pointer; flex-shrink: 0; transition: all 0.2s ease; box-shadow: 0 0 14px rgba(99,102,241,0.25); }
+.gemini-btn:hover { background: linear-gradient(135deg, rgba(49,46,129,0.95), rgba(88,28,135,0.95)); border-color: #c084fc; box-shadow: 0 0 20px rgba(192,132,252,0.45); transform: translateY(-1px); }
+.gemini-icon { width: 20px; height: 20px; flex-shrink: 0; }
+.gemini-btn-text { font-weight: 700; font-size: 0.82rem; background: linear-gradient(90deg, #38bdf8, #818cf8, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+@media (max-width: 480px) { .gemini-btn { padding: 0 12px; } .gemini-btn-text { display: none; } }
+.gemini-modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.8); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 12px; }
+.gemini-modal-card { width: 100%; max-width: 600px; max-height: 90vh; background: #0d121f; border: 1px solid rgba(139,92,246,0.45); border-radius: 16px; box-shadow: 0 0 45px rgba(99,102,241,0.3); display: flex; flex-direction: column; overflow: hidden; position: relative; }
+.gemini-modal-top-accent { height: 4px; width: 100%; background: linear-gradient(90deg, #38bdf8, #818cf8, #c084fc); }
+.gemini-modal-header { padding: 14px 16px; border-bottom: 1px solid #1e293b; display: flex; align-items: center; justify-content: space-between; background: linear-gradient(180deg, rgba(30,27,75,0.35), transparent); }
+.gemini-modal-title-box { display: flex; align-items: center; gap: 10px; }
+.gemini-modal-badge { width: 36px; height: 36px; border-radius: 10px; background: linear-gradient(135deg, #1e1b4b, #312e81); border: 1px solid rgba(129,140,248,0.4); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 12px rgba(129,140,248,0.3); flex-shrink: 0; }
+.gemini-modal-h2 { font-size: 1.05rem; font-weight: bold; background: linear-gradient(90deg, #bae6fd, #e0e7ff, #f5d0fe); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin: 0; }
+.gemini-modal-sub { font-size: 0.75rem; color: #94a3b8; margin-top: 2px; }
+.gemini-modal-close { background: none; border: none; color: #94a3b8; font-size: 1.2rem; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
+.gemini-modal-close:hover { color: #fff; background: rgba(255,255,255,0.1); }
+.gemini-modal-tabs { display: flex; border-bottom: 1px solid #1e293b; background: #090d18; padding: 4px 10px 0 10px; gap: 4px; }
+.gemini-tab-btn { background: none; border: none; border-bottom: 2px solid transparent; color: #94a3b8; padding: 8px 12px; font-size: 0.8rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+.gemini-tab-btn.active { color: #38bdf8; border-bottom-color: #818cf8; background: rgba(30,27,75,0.3); border-top-left-radius: 8px; border-top-right-radius: 8px; }
+.gemini-modal-body { padding: 14px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+.gemini-recom-card { background: #111827; border: 1px solid #1f293d; border-radius: 12px; padding: 12px; transition: border-color 0.2s; }
+.gemini-recom-card:hover { border-color: rgba(139,92,246,0.6); }
+.gemini-recom-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.gemini-recom-title { font-weight: bold; font-size: 0.88rem; color: #fff; }
+.gemini-recom-match { font-size: 0.68rem; font-weight: bold; background: rgba(16,185,129,0.2); color: #34d399; padding: 2px 6px; border-radius: 4px; border: 1px solid rgba(16,185,129,0.3); }
+.gemini-recom-search-btn { background: rgba(79,70,229,0.3); border: 1px solid rgba(129,140,248,0.5); color: #c7d2fe; border-radius: 6px; padding: 4px 10px; font-size: 0.72rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 4px; }
+.gemini-recom-search-btn:hover { background: #4f46e5; color: #fff; }
+.gemini-recom-reason { font-size: 0.76rem; color: #cbd5e1; line-height: 1.4; background: rgba(0,0,0,0.3); padding: 8px 10px; border-radius: 8px; border: 1px solid #172033; }
+.gemini-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gemini-info-item { background: #111827; border: 1px solid #1f293d; border-radius: 10px; padding: 10px; }
+.gemini-info-label { font-size: 0.7rem; color: #94a3b8; text-transform: uppercase; font-weight: bold; letter-spacing: 0.5px; }
+.gemini-info-val { font-size: 0.86rem; color: #fff; font-weight: bold; margin-top: 3px; }
+.gemini-chat-box { height: 210px; overflow-y: auto; background: #060913; border: 1px solid #1f293d; border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 8px; font-size: 0.78rem; }
+.gemini-msg-user { align-self: flex-end; background: #4f46e5; color: #fff; padding: 8px 12px; border-radius: 10px; border-top-right-radius: 2px; max-width: 85%; }
+.gemini-msg-ai { align-self: flex-start; background: #131b2e; color: #e2e8f0; padding: 8px 12px; border-radius: 10px; border-top-left-radius: 2px; border: 1px solid #22314d; max-width: 90%; line-height: 1.45; white-space: pre-line; }
+.gemini-quick-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.gemini-chip { background: #161f33; border: 1px solid #233352; color: #cbd5e1; padding: 4px 8px; border-radius: 6px; font-size: 0.7rem; cursor: pointer; }
+.gemini-chip:hover { background: #233352; color: #38bdf8; }
+.gemini-input-row { display: flex; gap: 6px; margin-top: 6px; }
+.gemini-input-row input { flex: 1; background: #111827; border: 1px solid #1f293d; border-radius: 8px; padding: 8px 12px; color: #fff; font-size: 0.8rem; outline: none; }
+.gemini-input-row input:focus { border-color: #818cf8; }
+.gemini-input-row button { background: linear-gradient(90deg, #38bdf8, #6366f1); border: none; border-radius: 8px; color: #fff; font-weight: bold; padding: 0 14px; font-size: 0.8rem; cursor: pointer; }
+.suggest-box { position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: #111827; border: 1px solid #263554; border-radius: 10px; box-shadow: 0 12px 30px rgba(0,0,0,0.8); z-index: 1000; overflow: hidden; display: none; }
+.suggest-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; cursor: pointer; border-bottom: 1px solid #1c273d; transition: background 0.15s; }
+.suggest-item:last-child { border-bottom: none; }
+.suggest-item:hover, .suggest-item.active { background: #1a263d; border-left: 3px solid #10b981; }
+.suggest-poster { width: 32px; height: 46px; object-fit: cover; border-radius: 4px; background: #1f293d; flex-shrink: 0; }
+.suggest-info { flex: 1; min-width: 0; }
+.suggest-title { font-weight: bold; font-size: 0.86rem; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.suggest-meta { font-size: 0.72rem; color: #9ca3af; margin-top: 2px; display: flex; gap: 6px; align-items: center; }
+.suggest-badge { background: #1f293d; padding: 1px 5px; border-radius: 3px; font-size: 0.68rem; color: #cbd5e1; }
+.suggest-type-movie { background: rgba(16,185,129,0.2); color: #34d399; }
+.suggest-type-tv { background: rgba(59,130,246,0.2); color: #60a5fa; }
+.suggest-type-actor { background: rgba(168,85,247,0.22); color: #d8b4fe; border: 1px solid rgba(168,85,247,0.4); }
+.suggest-fill-btn { background: #1e293b; color: #34d399; border: 1px solid #2a3a54; border-radius: 6px; padding: 4px 8px; font-size: 0.7rem; font-weight: bold; cursor: pointer; flex-shrink: 0; }
+.suggest-fill-btn:hover { background: #2a3a54; }
+.suggest-hint { font-size: 0.68rem; color: #6b7280; padding: 4px 10px; background: #0c121e; text-align: right; }
+
+.movie-hero { display: flex; gap: 12px; max-width: 100%; overflow: hidden; background: #131b2e; border: 1px solid #243049; border-radius: 12px; padding: 12px; margin-bottom: 16px; }
+.movie-hero img { width: 80px; height: 120px; object-fit: cover; border-radius: 8px; flex-shrink: 0; background: #1f293d; }
+.hero-info { display: flex; flex-direction: column; justify-content: center; flex: 1; min-width: 0; max-width: 100%; overflow: hidden; }
+.hero-title { font-size: 1.15rem; font-weight: bold; color: #fff; margin-bottom: 3px; }
+.hero-orig { font-size: 0.8rem; color: #9ca3af; margin-bottom: 4px; }
+.hero-year { display: inline-block; background: #2563eb; color: #fff; padding: 2px 7px; border-radius: 5px; font-size: 0.75rem; font-weight: bold; width: fit-content; margin-bottom: 5px; }
+.hero-desc { font-size: 0.75rem; color: #d1d5db; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+.section-title { font-size: 1rem; font-weight: bold; margin: 16px 0 10px 0; color: #60a5fa; }
+.grid-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+.ext-form { margin: 0; padding: 0; flex: 1; min-width: 0; }
+.ext-btn-card { width: 100%; min-height: 82px; background: #151e33; border: 1px solid #263554; border-radius: 9px; padding: 9px; text-align: left; color: inherit; display: flex; flex-direction: column; justify-content: space-between; text-decoration: none; }
+.ext-site { font-weight: bold; font-size: 0.88rem; color: #38bdf8; margin-bottom: 2px; }
+.ext-query { font-size: 0.72rem; color: #9ca3af; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.portal-badges-row { display: flex; align-items: center; gap: 4px; width: 100%; flex-wrap: nowrap; }
+
+.ext-badge { flex: 1; min-width: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #10b981; color: #000; font-size: 0.68rem; padding: 6px 2px; border-radius: 5px; font-weight: bold; border: none; cursor: pointer; text-decoration: none; display: block; }
+.ext-badge:active { background: #059669; }
+
+.ext-badge-multi { flex: 1; min-width: 0; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background: #f59e0b; color: #000; font-size: 0.68rem; padding: 6px 2px; border-radius: 5px; font-weight: bold; border: none; cursor: pointer; text-decoration: none; display: block; }
+.ext-badge-multi:active { background: #d97706; }
+
+.filter-container { display: flex; gap: 8px; margin: 10px 0 14px 0; }
+.filter-btn { background: #1e293b; border: 1px solid #334155; color: #cbd5e1; padding: 7px 14px; border-radius: 18px; font-size: 0.8rem; font-weight: bold; cursor: pointer; }
+.filter-btn.active { background: #10b981; color: #000; border-color: #10b981; }
+.filter-btn.multi { border-color: #f59e0b; color: #fbbf24; }
+.filter-btn.multi.active { background: #f59e0b; color: #000; }
+
+.torrent-card { background: #131b2e; border: 1px solid #222e47; border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+.torrent-card.highlight-multi { border: 1px solid #f59e0b; background: #162035; }
+.torrent-title { font-weight: bold; color: #93c5fd; font-size: 0.88rem; margin-bottom: 6px; word-break: break-all; }
+.badge { background: #1f293d; padding: 3px 6px; border-radius: 4px; font-size: 0.7rem; color: #d1d5db; }
+.badge-source { background: #10b981; color: #000; font-weight: bold; }
+.badge-multi { background: #f59e0b; color: #000; font-weight: bold; }
+
+.actions-row { display: flex; align-items: center; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+.btn-open { display: inline-block; background: #059669; color: #fff; padding: 8px 12px; border-radius: 7px; text-decoration: none; font-weight: bold; font-size: 0.82rem; cursor: pointer; border: none; }
+
+.btn-sub-toggle { display: inline-flex; align-items: center; gap: 4px; background: #1d4ed8; color: #fff; padding: 8px 12px; border-radius: 7px; font-weight: bold; font-size: 0.82rem; cursor: pointer; border: 1px solid #3b82f6; }
+.btn-sub-toggle:active { background: #2563eb; }
+
+.btn-subdivx { display: inline-flex; align-items: center; gap: 4px; background: #f59e0b; color: #000; padding: 8px 12px; border-radius: 7px; font-weight: bold; font-size: 0.82rem; text-decoration: none; cursor: pointer; border: none; }
+.btn-subdivx:active { background: #d97706; }
+
+.sub-vertical-menu { display: none; margin-top: 10px; background: #0b111e; border: 1px solid #2b3954; border-radius: 8px; padding: 10px; max-height: 250px; overflow-y: auto; overflow-x: hidden; }
+.sub-item-card { background: #141c2c; border: 1px solid #222e47; border-radius: 6px; padding: 9px; margin-bottom: 7px; }
+.sub-item-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 5px; }
+.sub-item-uploader { background: #f59e0b; color: #000; font-size: 0.7rem; font-weight: bold; padding: 2px 6px; border-radius: 4px; }
+.sub-item-version { font-size: 0.76rem; color: #cbd5e1; line-height: 1.3; margin-bottom: 7px; word-break: break-word; }
+.sub-dl-btn { display: inline-block; background: #10b981; color: #000; padding: 5px 10px; border-radius: 5px; font-weight: bold; font-size: 0.7rem; text-decoration: none; }
+
+.tabs-nav { display: flex; gap: 8px; margin: 20px 0 14px 0; border-bottom: 2px solid #1e293b; padding-bottom: 2px; }
+.tab-nav-btn { background: transparent; border: none; color: #94a3b8; font-size: 0.92rem; font-weight: bold; padding: 9px 15px; cursor: pointer; border-radius: 8px 8px 0 0; display: inline-flex; align-items: center; gap: 6px; transition: all 0.2s; border-bottom: 3px solid transparent; margin-bottom: -4px; }
+.tab-nav-btn:hover { color: #f1f5f9; }
+.tab-nav-btn.active-dmm { color: #c084fc; border-bottom: 3px solid #a855f7; }
+.tab-nav-btn.active-direct { color: #34d399; border-bottom: 3px solid #10b981; }
+.tab-count { font-size: 0.72rem; background: #1e293b; color: #cbd5e1; padding: 2px 7px; border-radius: 10px; }
+.tab-nav-btn.active-dmm .tab-count { background: rgba(168,85,247,0.25); color: #d8b4fe; }
+.tab-nav-btn.active-direct .tab-count { background: rgba(16,185,129,0.25); color: #6ee7b7; }
+.tab-nav-btn.active-nyaa { color: #f472b6; border-bottom: 3px solid #ec4899; }
+.tab-nav-btn.active-nyaa .tab-count { background: rgba(236,72,153,0.25); color: #fbcfe8; }
+
+#toast { display:none; position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#10b981; color:#000; font-weight:bold; padding:8px 15px; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.5); z-index:999; font-size:0.8rem; }
+
+
+/* === KOP GLASSMORPHISM THEME: AURORA IMPERIAL GOLD === */
+html, body {
+  background: #080705 !important;
+  color: #fafaf9 !important;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(180, 138, 62, 0.30), transparent 44%),
+    radial-gradient(circle at 84% 26%, rgba(120, 53, 15, 0.38), transparent 50%),
+    radial-gradient(circle at 50% 88%, rgba(202, 138, 4, 0.16), transparent 52%);
+}
+
+/* 1. Las 6 tarjetas superiores de portales iguales a las de torrents */
+.grid-cards > div, .card, .portal-card {
+  background: linear-gradient(180deg, rgba(34, 28, 19, 0.94), rgba(20, 16, 10, 0.96)) !important;
+  
+  
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.22), 0 10px 26px -8px rgba(0, 0, 0, 0.8) !important;
+  contain: layout paint;
+}
+
+/* Título azul claro y subtítulo de las 6 tarjetas superiores igual que las de torrents */
+.grid-cards > div h3, .grid-cards > div h4, .grid-cards > div .card-title, .grid-cards > div > div:first-child {
+  color: #93c5fd !important;
+  font-weight: 700 !important;
+}
+.grid-cards > div p, .grid-cards > div small {
+  color: #9ca3af !important;
+}
+
+/* Los 2 botones dentro de cada tarjeta de portal iguales al botón Copiar Magnet */
+.grid-cards a, .grid-cards button, .card a, .card button {
+  background: rgba(69, 26, 3, 0.65) !important;
+  color: #fde68a !important;
+  border: 1px solid rgba(252, 211, 77, 0.42) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.16) !important;
+  
+  
+}
+
+/* 2. Tarjetas de Torrents optimizadas para Scroll a 60/120 FPS (0 Lag) */
+.torrent-card {
+  background: linear-gradient(180deg, rgba(34, 28, 19, 0.94), rgba(20, 16, 10, 0.96)) !important;
+  
+  
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.22), 0 10px 26px -8px rgba(0, 0, 0, 0.8) !important;
+  contain: layout paint;
+}
+.actions-row > button:first-child, .btn-play {
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.78), rgba(161, 98, 7, 0.78)) !important;
+  color: #fffbeb !important;
+  border: 1px solid rgba(252, 211, 77, 0.55) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.28), 0 4px 14px rgba(180, 83, 9, 0.3) !important;
+  
+  
+}
+.actions-row .btn-open, .btn-open {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #f5f5f4 !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 11px !important;
+  
+  
+}
+.actions-row .btn-copy-magnet, .btn-copy-magnet {
+  background: rgba(69, 26, 3, 0.65) !important;
+  color: #fde68a !important;
+  border: 1px solid rgba(252, 211, 77, 0.42) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.16) !important;
+  
+  
+}
+.modal-box, #stream-modal > div {
+  background: rgba(20, 16, 10, 0.92) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1px solid rgba(253, 230, 138, 0.26) !important;
+  border-radius: 24px !important;
+}
+/* === END KOP GLASSMORPHISM THEME === */
+
+
+
+
+
+/* === KOP LOGO & JARVIS THEME === */
+/* 1. Quitar cualquier marco/recuadro dorado exterior que rodee toda la página */
+html, body, .container, main, #app {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+.container, main {
+  background: transparent !important;
+  
+  
+}
+
+/* 2. Logo THE KOP CINEMA siempre en 1 sola línea horizontal y en paleta Imperial Gold */
+.kop-logo-inline {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: baseline !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  white-space: nowrap !important;
+  flex-wrap: nowrap !important;
+  max-width: 100% !important;
+}
+.kop-t1 {
+  font-family: 'Cinzel Decorative', serif !important;
+  font-weight: 900 !important;
+  font-size: clamp(1.08rem, 4.2vw, 1.65rem) !important;
+  letter-spacing: 0.08em !important;
+  white-space: nowrap !important;
+  display: inline-block !important;
+  background: linear-gradient(180deg, #fef3c7 0%, #fbbf24 55%, #b45309 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  text-shadow: none !important;
+  filter: drop-shadow(0 2px 8px rgba(251, 191, 36, 0.28)) !important;
+}
+.kop-t2 {
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-weight: 800 !important;
+  font-style: normal !important;
+  font-size: clamp(0.72rem, 2.7vw, 0.98rem) !important;
+  letter-spacing: 0.22em !important;
+  white-space: nowrap !important;
+  display: inline-block !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  background: none !important;
+  text-shadow: none !important;
+  margin-left: 0 !important;
+}
+
+/* 3. Tarjetas unificadas con Cristal Esmerilado Real (Blur profundo) y Cero Azules */
+.kop-gold-card {
+  background: linear-gradient(180deg, rgba(32, 25, 16, 0.68), rgba(18, 14, 9, 0.78)) !important;
+  
+  
+  border: 1px solid rgba(253, 230, 138, 0.24) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.22), 0 12px 28px -8px rgba(0, 0, 0, 0.82) !important;
+}
+
+/* 4. Botones estilo DonTorrent / Copiar Magnet */
+.kop-amber-btn {
+  background: rgba(69, 26, 3, 0.74) !important;
+  
+  
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  border: 1px solid rgba(252, 211, 77, 0.45) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.18) !important;
+  font-weight: 700 !important;
+}
+
+/* 5. Botones principales dorados (Ver / Smart Play) */
+.kop-gold-btn {
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.88), rgba(161, 98, 7, 0.88)) !important;
+  color: #fffbeb !important;
+  -webkit-text-fill-color: #fffbeb !important;
+  border: 1px solid rgba(252, 211, 77, 0.58) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.28), 0 4px 14px rgba(180, 83, 9, 0.32) !important;
+  font-weight: 700 !important;
+}
+
+/* 6. Barra de pegar magnet, pestañas y filtros unificados con Blur */
+#portal-magnet-inp, input[placeholder*="magnet"], .search-box input, #search-inp {
+  background: rgba(24, 19, 12, 0.72) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1px solid rgba(253, 230, 138, 0.25) !important;
+  color: #fffbeb !important;
+  border-radius: 12px !important;
+}
+.tabs-nav {
+  background: rgba(24, 19, 12, 0.72) !important;
+  backdrop-filter: blur(24px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 16px !important;
+}
+.tab-btn {
+  color: #d6d3d1 !important;
+  border-radius: 12px !important;
+}
+.tab-btn.active {
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.45), rgba(120, 53, 15, 0.55)) !important;
+  border: 1px solid rgba(252, 211, 77, 0.48) !important;
+  color: #fde68a !important;
+}
+.filter-btn {
+  background: rgba(26, 21, 14, 0.72) !important;
+  
+  
+  border: 1px solid rgba(253, 230, 138, 0.20) !important;
+  color: #e7e5e4 !important;
+  border-radius: 12px !important;
+}
+.filter-btn.active {
+  background: rgba(69, 26, 3, 0.85) !important;
+  border-color: rgba(252, 211, 77, 0.55) !important;
+  color: #fde68a !important;
+}
+
+/* 7. Fondo detrás de la ventana abierta de J.A.R.V.I.S. con desenfoque (Blur) real y sin borde dorado */
+.kop-jarvis-backdrop {
+  background: rgba(6, 5, 3, 0.56) !important;
+  
+  
+  border: none !important;
+  outline: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* 8. Ventana principal abierta de J.A.R.V.I.S. y sus tarjetas internas */
+.kop-jarvis-dialog {
+  background: linear-gradient(180deg, rgba(32, 25, 16, 0.84), rgba(16, 12, 8, 0.90)) !important;
+  
+  
+  border: 1px solid rgba(253, 230, 138, 0.28) !important;
+  border-radius: 22px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.25), 0 25px 65px rgba(0, 0, 0, 0.92) !important;
+}
+.kop-jarvis-inner-card {
+  background: linear-gradient(180deg, rgba(38, 30, 20, 0.76), rgba(22, 17, 11, 0.84)) !important;
+  
+  
+  border: 1px solid rgba(253, 230, 138, 0.20) !important;
+  border-radius: 14px !important;
+}
+.kop-jarvis-reason-box {
+  background: rgba(14, 11, 7, 0.78) !important;
+  border: 1px solid rgba(253, 230, 138, 0.14) !important;
+  border-radius: 10px !important;
+  color: #e7e5e4 !important;
+}
+
+/* Títulos unificados en oro champagne (cero azules antiguos) */
+.portal-title, .torrent-title, .card-title, h1, h2, h3 {
+  color: #fde68a !important;
+}
+/* === END KOP LOGO & JARVIS THEME === */
+
+
+
+
+
+/* === ESTILO EXACTO BOTON J.A.R.V.I.S AI === */
+#gemini-btn,
+button#gemini-btn.gemini-btn,
+button#gemini-btn.kop-gold-card {
+  background: linear-gradient(180deg, #1b150d 0%, #110d08 100%) !important;
+  border: 1.5px solid rgba(175, 145, 78, 0.42) !important;
+  border-radius: 16px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.16), 0 6px 18px rgba(0, 0, 0, 0.75) !important;
+  
+  
+}
+#gemini-btn .gemini-btn-text {
+  background: linear-gradient(90deg, #f5b82e 0%, #d8a84e 22%, #a8a3b5 48%, #8b8df2 74%, #b37cf8 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  font-weight: 700 !important;
+}
+/* === FIN BOTON J.A.R.V.I.S AI === */
+
+
+/* === MENUS DE CATEGORIAS Y CAJON DE ACTORES EN IMPERIAL GOLD === */
+.kop-filter-chip {
+  background: linear-gradient(180deg, rgba(34, 28, 19, 0.92), rgba(20, 16, 10, 0.96)) !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  color: #f5f5f4 !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.14) !important;
+}
+.kop-filter-chip.active {
+  background: rgba(69, 26, 3, 0.78) !important;
+  border-color: rgba(252, 211, 77, 0.55) !important;
+  color: #fde68a !important;
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.22), 0 4px 14px rgba(180, 83, 9, 0.28) !important;
+}
+.kop-filter-chip.active .kop-filter-arrow {
+  color: #fbbf24 !important;
+}
+
+/* Panel desplegable inferior (Tipo de Contenido, Categorías, Plataformas) */
+.kop-sheet-backdrop {
+  background: rgba(6, 5, 3, 0.76) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+}
+.kop-sheet-panel {
+  background: linear-gradient(180deg, rgba(32, 25, 16, 0.97), rgba(14, 11, 7, 0.99)) !important;
+  border-top: 1.5px solid rgba(252, 211, 77, 0.38) !important;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.9), inset 0 1px 1px rgba(253, 230, 138, 0.22) !important;
+}
+.kop-sheet-handle-bar {
+  background: rgba(253, 230, 138, 0.35) !important;
+}
+.kop-sheet-header {
+  border-bottom: 1px solid rgba(253, 230, 138, 0.16) !important;
+  color: #fde68a !important;
+}
+.kop-sheet-list {
+  scrollbar-color: rgba(251, 191, 36, 0.45) transparent !important;
+}
+.kop-sheet-item {
+  color: #e7e5e4 !important;
+  border-bottom: 1px solid rgba(253, 230, 138, 0.07) !important;
+  transition: background 0.15s ease !important;
+}
+.kop-sheet-item:active {
+  background: rgba(253, 230, 138, 0.10) !important;
+}
+.kop-sheet-item.selected {
+  color: #fde68a !important;
+  background: linear-gradient(90deg, rgba(180, 83, 9, 0.30), rgba(69, 26, 3, 0.45)) !important;
+  border-left: 3.5px solid #fbbf24 !important;
+}
+.kop-sheet-check {
+  color: #fbbf24 !important;
+}
+
+/* Cajón desplegable de Actores y Sagas en la vista de Torrents (#hc-box) */
+#hc-box.sub-vertical-menu {
+  margin: 8px 0 18px 0 !important;
+  padding: 14px !important;
+  max-height: 300px !important;
+  background: linear-gradient(180deg, rgba(34, 28, 19, 0.94), rgba(18, 14, 9, 0.97)) !important;
+  border: 1px solid rgba(253, 230, 138, 0.24) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.2), 0 10px 26px -8px rgba(0, 0, 0, 0.85) !important;
+}
+#hc-box .hc-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, 1fr) !important;
+  gap: 10px 12px !important;
+}
+#hc-box .hc-item {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(253, 230, 138, 0.20) !important;
+  border-radius: 12px !important;
+  padding: 8px 10px !important;
+  color: #f5f5f4 !important;
+  font-size: 0.80rem !important;
+  text-decoration: none !important;
+  transition: transform 0.12s ease, background 0.15s ease !important;
+}
+#hc-box .hc-item:active {
+  background: rgba(69, 26, 3, 0.72) !important;
+  border-color: rgba(252, 211, 77, 0.48) !important;
+  transform: scale(0.97) !important;
+}
+#hc-box .hc-item img {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  border: 1.5px solid rgba(252, 211, 77, 0.45) !important;
+  flex-shrink: 0 !important;
+}
+#hc-box .hc-item span b {
+  color: #fde68a !important;
+}
+#hc-box .hc-saga {
+  display: block !important;
+  margin-top: 10px !important;
+  padding: 9px 12px !important;
+  background: rgba(69, 26, 3, 0.65) !important;
+  border: 1px solid rgba(252, 211, 77, 0.38) !important;
+  border-radius: 11px !important;
+  color: #fde68a !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+}
+.sub-vertical-menu {
+  background: rgba(20, 16, 10, 0.95) !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 14px !important;
+}
+.sub-item-card {
+  background: rgba(34, 28, 19, 0.9) !important;
+  border: 1px solid rgba(253, 230, 138, 0.16) !important;
+  border-radius: 10px !important;
+}
+/* === FIN MENUS Y ACTORES IMPERIAL GOLD === */
+
+
+/* === PANTALLA DE CARGA VIP (POSTER EN VIVO + CHECKLIST MOTORES) === */
+.kop-vip-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 12px 36px;
+  animation: kopVipFadeIn 0.22s ease-out;
+}
+@keyframes kopVipFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.kop-vip-hero-card {
+  width: 100%;
+  max-width: 420px;
+  background: linear-gradient(180deg, rgba(34, 28, 19, 0.94), rgba(18, 14, 9, 0.98)) !important;
+  border: 1px solid rgba(253, 230, 138, 0.28) !important;
+  border-radius: 22px !important;
+  padding: 20px 16px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.22), 0 16px 38px rgba(0, 0, 0, 0.85) !important;
+  position: relative;
+  overflow: hidden;
+}
+.kop-vip-poster-wrap {
+  position: relative;
+  width: 118px;
+  height: 174px;
+  border-radius: 14px;
+  margin-bottom: 14px;
+  box-shadow: 0 0 32px rgba(251, 191, 36, 0.28), 0 10px 22px rgba(0, 0, 0, 0.8);
+  border: 1.5px solid rgba(252, 211, 77, 0.5);
+  overflow: hidden;
+  background: #14100a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.kop-vip-poster-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.kop-vip-poster-fallback {
+  font-size: 2.8rem;
+  color: #fbbf24;
+}
+.kop-vip-title {
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: #fde68a !important;
+  line-height: 1.25;
+  margin-bottom: 8px;
+}
+.kop-vip-badges {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.kop-vip-badge {
+  background: rgba(69, 26, 3, 0.75);
+  border: 1px solid rgba(252, 211, 77, 0.4);
+  color: #fde68a;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+.kop-vip-bar-bg {
+  width: 100%;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 99px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.kop-vip-bar-fill {
+  height: 100%;
+  width: 18%;
+  background: linear-gradient(90deg, #b45309, #fbbf24, #fef3c7);
+  border-radius: 99px;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.8);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.kop-vip-steps {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+.kop-vip-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(253, 230, 138, 0.12);
+  font-size: 0.80rem;
+  color: #a8a29e;
+  transition: all 0.25s ease;
+}
+.kop-vip-step.active {
+  background: rgba(69, 26, 3, 0.55);
+  border-color: rgba(252, 211, 77, 0.42);
+  color: #fffbeb;
+  font-weight: 700;
+}
+.kop-vip-step.done {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(253, 230, 138, 0.24);
+  color: #fde68a;
+}
+.kop-step-icon {
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-weight: 900;
+  font-size: 0.85rem;
+}
+.kop-step-spinner {
+  width: 15px;
+  height: 15px;
+  border: 2.2px solid rgba(251, 191, 36, 0.25);
+  border-top-color: #fbbf24;
+  border-radius: 50%;
+  animation: kopVipSpin 0.65s linear infinite;
+}
+@keyframes kopVipSpin {
+  to { transform: rotate(360deg); }
+}
+/* === FIN PANTALLA DE CARGA VIP === */
+
+
+/* === FONDO UNIFORME OBSIDIANA AHUMADO CON BLUR (SIN CORTE A MITAD) === */
+html {
+  background: #0a0907 !important;
+  min-height: 100% !important;
+}
+body {
+  background: transparent !important;
+  min-height: 100vh !important;
+  position: relative !important;
+}
+body::before {
+  content: "" !important;
+  position: fixed !important;
+  inset: 0 !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
+  background:
+    radial-gradient(circle at 50% 28%, rgba(46, 36, 22, 0.42) 0%, rgba(16, 13, 10, 0.88) 55%, #090806 100%) !important;
+  
+  
+}
+#kop-search-results-view {
+  min-height: calc(100vh - 24px) !important;
+  display: flex;
+  flex-direction: column;
+}
+#search-skeleton-container {
+  flex: 1 !important;
+  min-height: calc(100vh - 95px) !important;
+  display: none;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.kop-vip-loader {
+  width: 100% !important;
+  min-height: calc(100vh - 110px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 10px 12px 28px !important;
+}
+.kop-vip-hero-card {
+  background: linear-gradient(180deg, rgba(26, 22, 16, 0.78), rgba(14, 12, 9, 0.88)) !important;
+  
+  
+  border: 1px solid rgba(253, 230, 138, 0.24) !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.18), 0 24px 60px rgba(0, 0, 0, 0.92) !important;
+}
+/* === FIN FONDO UNIFORME OBSIDIANA === */
+
+
+/* === BOTONES DE TORRENTS RESALTADOS CON TIPOGRAFIA DEL TITULO === */
+.torrent-card .actions-row {
+  gap: 6px !important;
+  margin-top: 8px !important;
+}
+.torrent-card .actions-row > button,
+.torrent-card .actions-row > a,
+.torrent-card .actions-row .btn-play-stream,
+.torrent-card .actions-row .btn-open,
+.torrent-card .actions-row .btn-copy-magnet,
+.torrent-card .actions-row .btn-sub-toggle,
+.torrent-card .actions-row .btn-subdivx,
+.torrent-card .sub-vertical-menu .sub-dl-btn,
+button[onclick*="pasteAndOpenPortalMagnet"] {
+  background: linear-gradient(180deg, rgba(82, 40, 9, 0.85) 0%, rgba(46, 20, 4, 0.94) 100%) !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  border: 1px solid rgba(252, 211, 77, 0.50) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 1px rgba(254, 243, 199, 0.28), 0 4px 12px rgba(0, 0, 0, 0.65) !important;
+  
+  
+  font-family: inherit !important;
+  font-size: 0.82rem !important;
+  font-weight: 700 !important;
+  padding: 8px 12px !important;
+  text-decoration: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  cursor: pointer !important;
+  transition: transform 0.12s ease, border-color 0.15s ease !important;
+}
+.torrent-card .actions-row > button:active,
+.torrent-card .actions-row > a:active,
+button[onclick*="pasteAndOpenPortalMagnet"]:active {
+  background: linear-gradient(180deg, rgba(120, 58, 12, 0.95) 0%, rgba(69, 26, 3, 0.98) 100%) !important;
+  border-color: #fbbf24 !important;
+  color: #fffbeb !important;
+  -webkit-text-fill-color: #fffbeb !important;
+  transform: scale(0.96) !important;
+}
+/* === FIN BOTONES DE TORRENTS RESALTADOS === */
+
+
+/* === FONDO OBSIDIANA AHUMADO EN PAGINA PRINCIPAL ATRAS DE LAS PELICULAS === */
+#kop-modal,
+.kop-modal-backdrop {
+  background:
+    radial-gradient(circle at 50% 28%, rgba(46, 36, 22, 0.42) 0%, rgba(16, 13, 10, 0.88) 55%, #090806 100%),
+    #0a0907 !important;
+}
+.kop-modal-card,
+.kop-catalog-container {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.kop-modal-header,
+.kop-filters-bar {
+  background: rgba(12, 10, 8, 0.80) !important;
+  backdrop-filter: blur(20px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(140%) !important;
+  border-bottom: 1px solid rgba(253, 230, 138, 0.12) !important;
+}
+/* === FIN FONDO PAGINA PRINCIPAL === */
+
+
+/* === ESTETICA IMPERIAL GOLD PARA EL MENU DE REPRODUCTORES === */
+#stream-modal {
+  background: rgba(6, 5, 3, 0.76) !important;
+  backdrop-filter: blur(18px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+}
+#stream-modal > div {
+  background: linear-gradient(180deg, rgba(32, 25, 16, 0.96) 0%, rgba(15, 12, 8, 0.99) 100%) !important;
+  border: 1.5px solid rgba(252, 211, 77, 0.38) !important;
+  border-radius: 24px !important;
+  padding: 22px 20px !important;
+  box-shadow: inset 0 1px 1px rgba(254, 243, 199, 0.25), 0 24px 60px rgba(0, 0, 0, 0.92) !important;
+}
+#stream-modal h3 {
+  color: #fde68a !important;
+  font-size: 1.18rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.02em !important;
+  margin: 0 0 12px 0 !important;
+}
+#stream-modal-movie {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(253, 230, 138, 0.18) !important;
+  border-radius: 13px !important;
+  padding: 10px 12px !important;
+  color: #f5f5f4 !important;
+  font-size: 0.83rem !important;
+  line-height: 1.4 !important;
+  margin: 0 0 10px 0 !important;
+}
+#stream-modal-status {
+  min-height: 0 !important;
+  margin: 0 0 10px 0 !important;
+  font-weight: 600 !important;
+  text-align: center !important;
+}
+#stream-modal-status:empty {
+  display: none !important;
+}
+
+/* Botones VLC, Just, MX + Estrellas de Favorito */
+#stream-modal button[onclick*="startStreamAndOpen('vlc')"],
+#stream-modal button[onclick*="startStreamAndOpen('just')"],
+#stream-modal button[onclick*="startStreamAndOpen('mx')"] {
+  background: linear-gradient(180deg, rgba(82, 40, 9, 0.85) 0%, rgba(46, 20, 4, 0.95) 100%) !important;
+  border: 1px solid rgba(252, 211, 77, 0.48) !important;
+  border-radius: 12px 0 0 12px !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  font-weight: 800 !important;
+  font-size: 0.86rem !important;
+  box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.24), 0 4px 10px rgba(0, 0, 0, 0.5) !important;
+  transition: transform 0.12s ease, background 0.15s ease !important;
+}
+#stream-modal #fav-p-vlc,
+#stream-modal #fav-p-just,
+#stream-modal #fav-p-mx {
+  background: rgba(28, 16, 6, 0.95) !important;
+  border: 1px solid rgba(252, 211, 77, 0.48) !important;
+  border-left: none !important;
+  border-radius: 0 12px 12px 0 !important;
+  box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.14), 0 4px 10px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* Selector de archivos RD dentro del modal */
+#rd-files-btn {
+  background: rgba(69, 26, 3, 0.65) !important;
+  border: 1px solid rgba(252, 211, 77, 0.40) !important;
+  color: #fde68a !important;
+  border-radius: 11px !important;
+  padding: 9px 12px !important;
+  margin-top: 10px !important;
+}
+#rd-files-box {
+  background: rgba(14, 11, 7, 0.95) !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 12px !important;
+}
+.rdf-it {
+  background: rgba(34, 28, 19, 0.9) !important;
+  border: 1px solid rgba(253, 230, 138, 0.14) !important;
+  color: #f5f5f4 !important;
+  border-radius: 8px !important;
+}
+
+/* Boton Reproductor Integrado (Web / Audio Dual) en Oro Imperial */
+#stream-modal button[onclick*="startStreamAndOpen('web')"] {
+  margin-top: 12px !important;
+  padding: 12px 14px !important;
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.92) 0%, rgba(202, 138, 4, 0.88) 50%, rgba(146, 64, 14, 0.94) 100%) !important;
+  border: 1.5px solid rgba(254, 243, 199, 0.60) !important;
+  border-radius: 13px !important;
+  color: #fffbeb !important;
+  -webkit-text-fill-color: #fffbeb !important;
+  font-weight: 800 !important;
+  font-size: 0.86rem !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 6px 18px rgba(180, 83, 9, 0.35) !important;
+}
+
+/* Boton Cerrar */
+#stream-modal button[onclick*="closeStreamModal"] {
+  margin-top: 10px !important;
+  padding: 10px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 12px !important;
+  color: #e7e5e4 !important;
+  -webkit-text-fill-color: #e7e5e4 !important;
+  font-weight: 700 !important;
+}
+
+/* Controles del Reproductor Web Integrado (#kop-tv-modal) en Imperial Gold */
+.wp-top, .wp-controls {
+  background: rgba(14, 11, 7, 0.96) !important;
+  border-color: rgba(253, 230, 138, 0.20) !important;
+}
+.wp-title {
+  color: #fde68a !important;
+}
+.wp-btn {
+  background: linear-gradient(180deg, rgba(56, 30, 9, 0.85), rgba(30, 16, 5, 0.95)) !important;
+  border: 1px solid rgba(252, 211, 77, 0.40) !important;
+  color: #fde68a !important;
+  border-radius: 10px !important;
+}
+#kop-tv-slider {
+  accent-color: #fbbf24 !important;
+}
+#kop-tv-cur-lbl {
+  color: #fbbf24 !important;
+}
+/* === FIN ESTETICA MENU DE REPRODUCTORES === */
+
+
+/* === CAMINO 1: FORMATO DE PANTALLA, MINI-REPRODUCTOR Y SUBTITULOS PRO === */
+#kop-sub-overlay {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: 9%;
+  text-align: center;
+  pointer-events: none;
+  z-index: 25;
+  font-family: 'Plus Jakarta Sans', 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: 1.15rem;
+  line-height: 1.35;
+  color: #fde047;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.95), 0 0 8px rgba(0,0,0,0.9), -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+}
+#kop-sub-overlay span {
+  background: rgba(8, 7, 5, 0.65);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+#kop-sub-tools {
+  display: none;
+  gap: 5px;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 6px 8px;
+  background: rgba(24, 19, 12, 0.94);
+  border: 1px solid rgba(253, 230, 138, 0.25);
+  border-radius: 10px;
+}
+#kop-sub-tools.open {
+  display: flex;
+}
+#kop-tv-modal.kop-mini-mode {
+  inset: auto 12px 16px auto !important;
+  width: 245px !important;
+  height: 142px !important;
+  border-radius: 16px !important;
+  border: 1.5px solid rgba(252, 211, 77, 0.65) !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.92), 0 0 18px rgba(180, 83, 9, 0.35) !important;
+  overflow: hidden !important;
+  background: #000 !important;
+  backdrop-filter: none !important;
+}
+#kop-tv-modal.kop-mini-mode .wp-top,
+#kop-tv-modal.kop-mini-mode .wp-controls {
+  display: none !important;
+}
+#kop-tv-modal.kop-mini-mode #kop-sub-overlay {
+  font-size: 0.68rem !important;
+  bottom: 6% !important;
+}
+#kop-mini-bar {
+  display: none;
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  left: 6px;
+  z-index: 35;
+  justify-content: space-between;
+  pointer-events: none;
+}
+#kop-tv-modal.kop-mini-mode #kop-mini-bar {
+  display: flex;
+}
+.kop-mini-btn {
+  pointer-events: auto;
+  background: rgba(14, 11, 7, 0.85);
+  border: 1px solid rgba(252, 211, 77, 0.55);
+  color: #fde68a;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+#kop-tv-modal .wp-top, #kop-tv-modal .wp-controls {
+  transition: opacity 0.28s ease !important;
+}
+#kop-tv-modal.kop-fs-idle .wp-top,
+#kop-tv-modal.kop-fs-idle .wp-controls {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+/* === FIN CAMINO 1 CSS === */
+
+
+/* === PANTALLA COMPLETA REAL CON CONTROLES FLOTANTES Y SUBTITULOS VISIBLES === */
+#kop-tv-modal:not(.kop-mini-mode) {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  background: #000 !important;
+  overflow: hidden !important;
+  display: none;
+}
+#kop-tv-modal:not(.kop-mini-mode) .wp-video-wrap {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  background: #000 !important;
+  z-index: 1 !important;
+}
+#kop-tv-modal:not(.kop-mini-mode) .wp-video {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  max-width: 100% !important;
+  object-fit: contain;
+  background: #000 !important;
+}
+#kop-tv-modal:not(.kop-mini-mode) .wp-top {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 30 !important;
+  background: linear-gradient(180deg, rgba(10, 8, 5, 0.92) 0%, rgba(10, 8, 5, 0.55) 75%, transparent 100%) !important;
+  border-bottom: none !important;
+  padding: 12px 16px 20px 16px !important;
+  transition: opacity 0.25s ease, transform 0.25s ease !important;
+}
+#kop-tv-modal:not(.kop-mini-mode) .wp-controls {
+  position: absolute !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 30 !important;
+  background: linear-gradient(0deg, rgba(10, 8, 5, 0.95) 0%, rgba(10, 8, 5, 0.78) 75%, transparent 100%) !important;
+  border-top: none !important;
+  padding: 18px 14px 14px 14px !important;
+  transition: opacity 0.25s ease, transform 0.25s ease !important;
+}
+#kop-tv-modal:not(.kop-mini-mode) #kop-sub-overlay {
+  position: absolute !important;
+  left: 5% !important;
+  right: 5% !important;
+  bottom: 22% !important;
+  z-index: 20 !important;
+  pointer-events: none !important;
+  transition: bottom 0.25s ease !important;
+}
+/* Cuando los controles se ocultan automaticamente, los subtitulos bajan a su posicion de cine */
+#kop-tv-modal.kop-fs-idle:not(.kop-mini-mode) .wp-top {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translateY(-100%) !important;
+}
+#kop-tv-modal.kop-fs-idle:not(.kop-mini-mode) .wp-controls {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translateY(100%) !important;
+}
+#kop-tv-modal.kop-fs-idle:not(.kop-mini-mode) #kop-sub-overlay {
+  bottom: 7% !important;
+}
+/* === FIN PANTALLA COMPLETA REAL === */
+
+
+#kop-tv-modal:fullscreen,
+#kop-tv-modal:-webkit-full-screen {
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: 100vw !important;
+  max-height: 100vh !important;
+  inset: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: #000 !important;
+}
+
+
+/* === CARGA INSTANTANEA IMPERIAL GOLD (CERO PARPADEO AL ACTUALIZAR) === */
+.kop-logo-text {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: baseline !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  white-space: nowrap !important;
+  flex-wrap: nowrap !important;
+}
+.kop-word-the-kop {
+  font-family: 'Cinzel Decorative', serif !important;
+  font-weight: 900 !important;
+  font-size: clamp(1.08rem, 4.2vw, 1.65rem) !important;
+  letter-spacing: 0.08em !important;
+  white-space: nowrap !important;
+  display: inline-block !important;
+  background: linear-gradient(180deg, #fef3c7 0%, #fbbf24 55%, #b45309 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  text-shadow: none !important;
+  filter: drop-shadow(0 2px 8px rgba(251, 191, 36, 0.28)) !important;
+}
+.kop-word-cinema {
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-weight: 800 !important;
+  font-style: normal !important;
+  font-size: clamp(0.72rem, 2.7vw, 0.98rem) !important;
+  letter-spacing: 0.22em !important;
+  white-space: nowrap !important;
+  display: inline-block !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  background: none !important;
+  text-shadow: none !important;
+}
+
+/* Boton Atras, Guardar y Actores desde el primer fotograma */
+.kop-back-btn,
+.kop-modal-close-btn,
+.hc-btns button:not([onclick*="kopSmartPlay"]) {
+  background: rgba(69, 26, 3, 0.74) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  border: 1px solid rgba(252, 211, 77, 0.45) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.18) !important;
+  font-weight: 700 !important;
+}
+
+/* Ficha de la pelicula y etiqueta del año (2026) sin destello azul */
+.movie-hero {
+  background: linear-gradient(180deg, rgba(32, 25, 16, 0.68), rgba(18, 14, 9, 0.78)) !important;
+  
+  
+  border: 1px solid rgba(253, 230, 138, 0.24) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.22), 0 12px 28px -8px rgba(0, 0, 0, 0.82) !important;
+}
+.hero-year {
+  background: rgba(69, 26, 3, 0.78) !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  border: 1px solid rgba(252, 211, 77, 0.42) !important;
+  border-radius: 6px !important;
+}
+
+/* Botones Smart Play y boton Ver de la barra Magnet sin destello verde */
+.hc-btns button[onclick*="kopSmartPlay"],
+form.search-bar button.s {
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.88), rgba(161, 98, 7, 0.88)) !important;
+  color: #fffbeb !important;
+  -webkit-text-fill-color: #fffbeb !important;
+  border: 1px solid rgba(252, 211, 77, 0.58) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.28), 0 4px 14px rgba(180, 83, 9, 0.32) !important;
+  font-weight: 700 !important;
+}
+/* === FIN CARGA INSTANTANEA IMPERIAL GOLD === */
+
+
+#kop-sub-picker {
+  display: none;
+  position: absolute;
+  bottom: 92px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 90%;
+  max-width: 340px;
+  max-height: 55vh;
+  overflow-y: auto;
+  background: rgba(16, 13, 9, 0.96);
+  border: 1.5px solid rgba(252, 211, 77, 0.55);
+  border-radius: 16px;
+  padding: 10px;
+  z-index: 45;
+  box-shadow: 0 16px 40px rgba(0,0,0,0.95);
+}
+#kop-sub-picker.open { display: block; }
+.kop-sp-item {
+  padding: 10px 12px;
+  margin-bottom: 5px;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(253,230,138,0.14);
+  color: #f5f5f4;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.kop-sp-item.active {
+  background: rgba(180, 83, 9, 0.45);
+  border-color: #fbbf24;
+  color: #fde68a;
+}
+
+
+
+/* --- section --- */
+
+
+#kop-nf-intro {
+  position: fixed !important; inset: 0 !important; z-index: 999999 !important;
+  background: #000 !important; display: flex; align-items: center;
+  justify-content: center; overflow: hidden; perspective: 1000px;
+  user-select: none; will-change: opacity; opacity: 1;
+  transition: opacity 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#kop-nf-intro.knf-fadeout { opacity: 0 !important; pointer-events: none !important; }
+.knf-ambient {
+  position: absolute; width: 90vw; height: 90vw; max-width: 520px; max-height: 520px;
+  border-radius: 50%; pointer-events: none; opacity: 0;
+  will-change: transform, opacity; backface-visibility: hidden;
+  background: radial-gradient(circle, rgba(245,158,11,0.22) 0%, rgba(225,29,72,0.09) 42%, transparent 70%);
+}
+.knf-flare {
+  position: absolute; width: 130vw; height: 2.5px; z-index: 6; pointer-events: none;
+  opacity: 0; will-change: transform, opacity; backface-visibility: hidden;
+  background: linear-gradient(90deg, transparent 0%, #e11d48 18%, #f59e0b 35%, #fffbeb 50%, #f59e0b 65%, #e11d48 82%, transparent 100%);
+}
+.knf-stage {
+  position: relative; z-index: 5; display: flex !important;
+  flex-direction: column !important; align-items: center !important;
+  justify-content: center !important; transform-style: preserve-3d;
+  will-change: transform, opacity; backface-visibility: hidden; opacity: 0;
+}
+.knf-word-row {
+  display: flex !important; flex-direction: row !important; align-items: center !important;
+  justify-content: center !important; gap: clamp(2px, 0.8vw, 8px); transform-style: preserve-3d;
+}
+.knf-space { width: clamp(14px, 4vw, 30px); }
+.knf-ch {
+  display: inline-block !important; font-family: 'Cinzel Decorative', serif !important;
+  font-weight: 900 !important; font-size: clamp(3rem, 13vw, 6.2rem) !important;
+  line-height: 1.05 !important; color: transparent !important;
+  background: linear-gradient(180deg, #fffbeb 0%, #fde68a 30%, #f59e0b 68%, #92400e 100%) !important;
+  -webkit-background-clip: text !important; background-clip: text !important;
+  text-shadow: 0 4px 22px rgba(245, 158, 11, 0.4);
+  opacity: 0; will-change: transform, opacity; backface-visibility: hidden;
+}
+.knf-sub-cin {
+  font-family: 'Plus Jakarta Sans', sans-serif !important; font-weight: 800 !important;
+  font-size: clamp(0.8rem, 3vw, 1.22rem) !important; color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important; margin: 12px -0.72em 0 0 !important;
+  letter-spacing: 0.72em !important; opacity: 0;
+  will-change: transform, opacity; backface-visibility: hidden;
+  text-shadow: 0 0 14px rgba(251, 191, 36, 0.75) !important;
+}
+.knf-beams-box {
+  position: absolute; inset: 0; z-index: 8; pointer-events: none;
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.knf-beam {
+  position: absolute; width: 6px; height: 120vh; border-radius: 99px;
+  opacity: 0; will-change: transform, opacity; backface-visibility: hidden;
+}
+
+/* Coreografía 100% GPU (Solo transform3d y opacity = 120 FPS reales) */
+#kop-nf-intro.knf-run .knf-ambient { animation: knfAmb 3.2s ease-out forwards; }
+#kop-nf-intro.knf-run .knf-flare-off { animation: knfFlr 1.2s cubic-bezier(0.16, 1, 0.3, 1) 0.23s forwards; }
+#kop-nf-intro.knf-run .knf-stage { animation: knfDolly 2.65s cubic-bezier(0.62, 0, 0.12, 1) forwards; }
+#kop-nf-intro.knf-run .knf-ch {
+  animation: knfCh 0.62s cubic-bezier(0.16, 1, 0.3, 1) calc(0.23s + var(--d) * 0.038s) forwards;
+}
+#kop-nf-intro.knf-run .knf-sub-cin {
+  animation: knfSubG 1.95s cubic-bezier(0.16, 1, 0.3, 1) 0.48s forwards;
+}
+#kop-nf-intro.knf-run .knf-beam {
+  animation: knfBeamFly 1.55s cubic-bezier(0.5, 0, 0.15, 1) calc(1.62s + var(--bd)) forwards;
+}
+
+@keyframes knfAmb {
+  0%, 8% { opacity: 0; transform: scale3d(0.4, 0.4, 1); }
+  22%, 65% { opacity: 1; transform: scale3d(1.15, 1.15, 1); }
+  100% { opacity: 0; transform: scale3d(1.7, 1.7, 1); }
+}
+@keyframes knfFlr {
+  0% { opacity: 0; transform: scale3d(0, 1, 1); }
+  18% { opacity: 1; transform: scale3d(1, 1.4, 1); }
+  45% { opacity: 0.7; transform: scale3d(1.1, 1, 1); }
+  100% { opacity: 0; transform: scale3d(0.2, 0.5, 1); }
+}
+@keyframes knfCh {
+  0% { opacity: 0; transform: translate3d(0, 16px, -110px) rotateY(-55deg) scale3d(0.55, 0.55, 1); }
+  65% { opacity: 1; transform: translate3d(0, -1px, 10px) rotateY(6deg) scale3d(1.03, 1.03, 1); }
+  100% { opacity: 1; transform: translate3d(0, 0, 0) rotateY(0deg) scale3d(1, 1, 1); }
+}
+@keyframes knfSubG {
+  0% { opacity: 0; transform: translate3d(0, 10px, 0) scale3d(0.65, 1, 1); }
+  24% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1, 1, 1); }
+  78% { opacity: 1; transform: translate3d(0, 0, 0) scale3d(1.06, 1.06, 1); }
+  100% { opacity: 0; transform: translate3d(0, -6px, 0) scale3d(1.35, 1.35, 1); }
+}
+@keyframes knfDolly {
+  0%, 10% { opacity: 1; transform: scale3d(0.92, 0.92, 1); }
+  66% { opacity: 1; transform: scale3d(1.08, 1.08, 1); }
+  88% { opacity: 0; transform: scale3d(4.4, 2.9, 1); }
+  100% { opacity: 0; transform: scale3d(5.6, 3.5, 1); }
+}
+@keyframes knfBeamFly {
+  0% { opacity: 0; transform: translate3d(var(--x0), 0, 0) scale3d(0.3, 0.35, 1); }
+  28% { opacity: var(--op); transform: translate3d(var(--x1), 0, 0) scale3d(var(--sw), 0.95, 1); }
+  68% { opacity: var(--op); transform: translate3d(var(--x2), 0, 0) scale3d(calc(var(--sw) * 1.4), 1.15, 1); }
+  100% { opacity: 0; transform: translate3d(var(--x3), 0, 0) scale3d(calc(var(--sw) * 2.0), 1.25, 1); }
+}
+
+
+/* --- section --- */
+
+
+body::before, #kop-modal, .kop-modal-backdrop {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* 1. Cabecera principal fija con soporte para el cajón flotante de filtros */
+.kop-modal-header {
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 100 !important;
+  overflow: visible !important;
+  background: #0b0906 !important;
+  border-bottom: 1px solid rgba(253, 230, 138, 0.14) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.8) !important;
+  padding: 10px 12px 10px 12px !important;
+}
+.kop-modal-search-row {
+  position: relative !important;
+  z-index: 120 !important;
+}
+.kop-modal-search-bar button.s {
+  background: linear-gradient(135deg, #b45309 0%, #d97706 50%, #92400e 100%) !important;
+  color: #fffbeb !important;
+  -webkit-text-fill-color: #fffbeb !important;
+  border: 1px solid rgba(252, 211, 77, 0.6) !important;
+  border-radius: 12px !important;
+  font-weight: 800 !important;
+}
+
+/* 2. Cajón de los 4 filtros acoplado al borde inferior (CERO saltos de scroll, CERO cortes) */
+.kop-filters-bar {
+  position: absolute !important;
+  top: 100% !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 90 !important;
+  padding: 10px 12px 16px 12px !important;
+  margin: 0 !important;
+  background: linear-gradient(180deg, #0b0906 0%, rgba(14, 11, 8, 0.97) 78%, rgba(10, 9, 7, 0) 100%) !important;
+  border: none !important;
+  overflow: visible !important;
+  pointer-events: auto;
+  will-change: transform, opacity;
+  transform: translate3d(0, 0, 0);
+  opacity: 1;
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+.kop-catalog-container {
+  padding-top: 124px !important;
+}
+
+/* Animación individual en cascada para cada botón de filtro al esconderse/mostrarse */
+.kop-filter-chip {
+  height: 45px !important;
+  border-radius: 13px !important;
+  background: linear-gradient(180deg, #221b12 0%, #14100a 100%) !important;
+  border: 1px solid rgba(253, 230, 138, 0.25) !important;
+  box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.16), 0 6px 14px rgba(0, 0, 0, 0.6) !important;
+  will-change: transform, opacity;
+  transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+  opacity: 1;
+  transition:
+    transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.24s ease,
+    border-color 0.2s ease !important;
+}
+/* Cascada al aparecer: primero fila 1, luego fila 2 */
+.kop-filter-chip:nth-child(1), .kop-filter-chip:nth-child(2) { transition-delay: 0.02s !important; }
+.kop-filter-chip:nth-child(3), .kop-filter-chip:nth-child(4) { transition-delay: 0.06s !important; }
+
+/* Estado oculto al bajar: se elevan y encogen suavemente en 3D sin cortarse jamás */
+.kop-filters-bar.kop-filters-hidden {
+  transform: translate3d(0, -18px, 0) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.kop-filters-bar.kop-filters-hidden .kop-filter-chip:nth-child(3),
+.kop-filters-bar.kop-filters-hidden .kop-filter-chip:nth-child(4) {
+  transform: translate3d(0, -16px, 0) scale3d(0.90, 0.90, 1) !important;
+  opacity: 0 !important;
+  transition-delay: 0s !important;
+}
+.kop-filters-bar.kop-filters-hidden .kop-filter-chip:nth-child(1),
+.kop-filters-bar.kop-filters-hidden .kop-filter-chip:nth-child(2) {
+  transform: translate3d(0, -22px, 0) scale3d(0.90, 0.90, 1) !important;
+  opacity: 0 !important;
+  transition-delay: 0.03s !important;
+}
+
+.kop-filter-chip:active { transform: scale3d(0.95, 0.95, 1) !important; }
+.kop-filter-chip.sheet-open { border-color: #fbbf24 !important; }
+.kop-filter-arrow { transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) !important; }
+.kop-filter-chip.sheet-open .kop-filter-arrow { transform: rotate(180deg) !important; color: #fbbf24 !important; }
+
+/* 3. Menú de sugerencias del buscador (Películas y Actores) OPACO + BLUR PROFUNDO */
+#suggest-box,
+#suggest-box.suggest-box,
+#suggest-box.kop-gold-card {
+  background: linear-gradient(180deg, rgba(18, 14, 9, 0.96) 0%, rgba(10, 8, 5, 0.98) 100%) !important;
+  
+  
+  border: 1.5px solid rgba(252, 211, 77, 0.42) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.96), 0 0 0 1px rgba(0, 0, 0, 0.9) !important;
+  z-index: 99999 !important;
+}
+#suggest-box .suggest-item {
+  background: rgba(255, 255, 255, 0.025) !important;
+  border-bottom: 1px solid rgba(253, 230, 138, 0.09) !important;
+  padding: 10px 12px !important;
+}
+#suggest-box .suggest-item:hover,
+#suggest-box .suggest-item.active {
+  background: rgba(180, 83, 9, 0.32) !important;
+  border-left: 3px solid #fbbf24 !important;
+}
+#suggest-box .suggest-fill-btn {
+  background: rgba(69, 26, 3, 0.85) !important;
+  color: #fde68a !important;
+  border: 1px solid rgba(252, 211, 77, 0.45) !important;
+  border-radius: 8px !important;
+}
+
+/* 4. Optimización 120 FPS de las tarjetas */
+.kop-card {
+  contain: layout paint style !important;
+  content-visibility: auto;
+  contain-intrinsic-size: 115px 172px;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+  box-shadow: none !important;
+}
+
+
+/* --- section --- */
+
+
+/* === FIX TARJETAS PORTALES (DONTORRENT, GRANTORRENT, ETC) === */
+.grid-cards {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+}
+.ext-btn-card {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+.ext-btn-card > div {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+}
+.ext-site, .ext-query {
+  display: block !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+.portal-badges-row {
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+}
+
+
+/* --- section --- */
+
+
+.filter-container {
+ display: flex !important;
+ flex-wrap: wrap !important;
+ gap: 7px !important;
+ margin: 10px 0 14px 0 !important;
+}
+.filter-btn {
+ transition: transform 0.14s ease, box-shadow 0.18s ease, background 0.18s ease, border-color 0.18s ease !important;
+}
+.filter-btn:active {
+ transform: scale(0.94) !important;
+}
+.filter-btn.active {
+ background: linear-gradient(135deg, #b45309 0%, #78350f 100%) !important;
+ border: 1.5px solid #fbbf24 !important;
+ color: #fffbeb !important;
+ -webkit-text-fill-color: #fffbeb !important;
+ box-shadow: 0 0 14px rgba(251, 191, 36, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.3) !important;
+}
+.kop-empty-combo-msg {
+ background: rgba(24, 19, 12, 0.85);
+ border: 1px dashed rgba(252, 211, 77, 0.4);
+ border-radius: 14px;
+ padding: 18px 14px;
+ text-align: center;
+ color: #fde68a;
+ font-size: 0.83rem;
+ margin: 10px 0;
+ display: none;
+}
+
+
+/* --- section --- */
+
+
+/* Efecto táctil al mantener presionada una película (3D Touch) */
+.kop-card {
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease !important;
+}
+.kop-card.kop-holding {
+  transform: scale3d(0.92, 0.92, 1) !important;
+  border-color: #fbbf24 !important;
+}
+
+/* Fondo oscuro fluido sin blur pesado que trabe la apertura */
+#kop-preview.kop-preview-backdrop {
+  background: rgba(5, 4, 3, 0.86) !important;
+  
+  
+  opacity: 0;
+  transition: opacity 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+#kop-preview.kop-preview-backdrop.open {
+  opacity: 1 !important;
+}
+
+/* Tarjeta principal de vista previa en Obsidiana y Oro Imperial */
+#kop-preview .kop-preview-dialog {
+  background: linear-gradient(175deg, #1d160f 0%, #110d09 55%, #090705 100%) !important;
+  border: 1.5px solid rgba(252, 211, 77, 0.42) !important;
+  border-radius: 24px !important;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.95), 0 0 35px rgba(180, 83, 9, 0.22), inset 0 1px 1px rgba(254, 243, 199, 0.25) !important;
+  will-change: transform, opacity;
+  transform: scale3d(0.86, 0.86, 1) translate3d(0, 24px, 0) !important;
+  opacity: 0;
+  transition:
+    transform 0.34s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.24s ease !important;
+  font-family: 'Plus Jakarta Sans', 'Outfit', sans-serif !important;
+}
+#kop-preview.open .kop-preview-dialog {
+  transform: scale3d(1, 1, 1) translate3d(0, 0, 0) !important;
+  opacity: 1 !important;
+}
+
+/* Contenedor de video con marco inferior dorado sutil */
+#kop-preview .kop-preview-video-container {
+  background: #050403 !important;
+  border-bottom: 1px solid rgba(253, 230, 138, 0.2) !important;
+}
+#kop-preview .kop-preview-video-container a[href*="youtube"] {
+  background: rgba(20, 15, 9, 0.9) !important;
+  color: #fde68a !important;
+  border: 1px solid rgba(252, 211, 77, 0.45) !important;
+  border-radius: 8px !important;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+}
+
+/* Título, insignias y sinopsis */
+#kop-preview .kop-preview-title {
+  font-family: 'Cinzel Decorative', 'Plus Jakarta Sans', serif !important;
+  font-size: 1.28rem !important;
+  font-weight: 900 !important;
+  color: #fde68a !important;
+  letter-spacing: 0.02em !important;
+  text-shadow: 0 2px 12px rgba(180, 83, 9, 0.35) !important;
+}
+#kop-preview .kop-preview-badge {
+  background: rgba(69, 26, 3, 0.65) !important;
+  border: 1px solid rgba(252, 211, 77, 0.32) !important;
+  color: #fef3c7 !important;
+  border-radius: 8px !important;
+  padding: 4px 10px !important;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-size: 0.74rem !important;
+  font-weight: 700 !important;
+}
+#kop-preview .kop-preview-synopsis {
+  font-family: 'Plus Jakarta Sans', -apple-system, sans-serif !important;
+  font-size: 0.86rem !important;
+  color: #e7e5e4 !important;
+  line-height: 1.58 !important;
+}
+
+/* Pastillas de Actores, Sagas y botón Guardar dentro de la sinopsis */
+#kop-preview .kop-preview-synopsis a[href^="/actor/"] {
+  background: linear-gradient(180deg, rgba(42, 33, 21, 0.92), rgba(22, 17, 11, 0.96)) !important;
+  border: 1px solid rgba(252, 211, 77, 0.35) !important;
+  color: #fef3c7 !important;
+  border-radius: 20px !important;
+  padding: 4px 11px 4px 4px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.5) !important;
+}
+#kop-preview .kop-preview-synopsis a[href^="/actor/"] img {
+  border: 1.5px solid #fbbf24 !important;
+}
+#kop-preview .kop-preview-synopsis a[href^="/?q="] {
+  background: rgba(69, 26, 3, 0.75) !important;
+  border: 1px solid rgba(252, 211, 77, 0.45) !important;
+  color: #fde68a !important;
+  border-radius: 8px !important;
+  font-weight: 700 !important;
+}
+#kop-preview .kop-preview-synopsis button {
+  margin-top: 12px !important;
+  padding: 10px 14px !important;
+  border-radius: 12px !important;
+  background: rgba(45, 32, 18, 0.85) !important;
+  border: 1px solid rgba(252, 211, 77, 0.4) !important;
+  color: #fde68a !important;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-weight: 800 !important;
+  font-size: 0.82rem !important;
+  transition: transform 0.14s ease !important;
+}
+#kop-preview .kop-preview-synopsis button:active {
+  transform: scale3d(0.97, 0.97, 1) !important;
+}
+
+/* Botones principales inferiores: Buscar Torrents Ahora + Cerrar */
+#kop-preview .kop-preview-btn-search {
+  background: linear-gradient(135deg, #d97706 0%, #b45309 55%, #78350f 100%) !important;
+  border: 1.5px solid #fcd34d !important;
+  color: #fffbeb !important;
+  -webkit-text-fill-color: #fffbeb !important;
+  border-radius: 14px !important;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-weight: 800 !important;
+  font-size: 0.9rem !important;
+  box-shadow: 0 6px 20px rgba(180, 83, 9, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.35) !important;
+  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1) !important;
+}
+#kop-preview .kop-preview-btn-search:active {
+  transform: scale3d(0.96, 0.96, 1) !important;
+}
+#kop-preview .kop-preview-btn-close {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(253, 230, 138, 0.28) !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  border-radius: 14px !important;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-weight: 700 !important;
+  transition: transform 0.15s ease !important;
+}
+#kop-preview .kop-preview-btn-close:active {
+  transform: scale3d(0.95, 0.95, 1) !important;
+}
+
+
+/* --- section --- */
+
+
+.kop-vault-trigger-btn {
+ background: linear-gradient(135deg, #d97706 0%, #92400e 100%) !important;
+ border: 1.5px solid #fcd34d !important;
+ color: #fffbeb !important;
+ -webkit-text-fill-color: #fffbeb !important;
+ padding: 7px 13px !important;
+ border-radius: 12px !important;
+ font-family: 'Plus Jakarta Sans', sans-serif !important;
+ font-size: 0.8rem !important;
+ font-weight: 800 !important;
+ display: inline-flex !important;
+ align-items: center !important;
+ gap: 6px !important;
+ cursor: pointer !important;
+ z-index: 150 !important;
+}
+.kop-vault-edge-tab {
+ position: fixed !important;
+ right: 0 !important;
+ top: 48% !important;
+ transform: translate3d(0, -50%, 0) !important;
+ z-index: 10040 !important;
+ background: linear-gradient(180deg, #b45309, #78350f) !important;
+ border: 1.5px solid #fbbf24 !important;
+ border-right: none !important;
+ border-radius: 14px 0 0 14px !important;
+ padding: 10px 7px !important;
+ color: #fffbeb !important;
+ font-size: 0.78rem !important;
+ font-weight: 900 !important;
+ cursor: pointer !important;
+ writing-mode: vertical-rl;
+ text-orientation: mixed;
+ letter-spacing: 1px;
+ backface-visibility: hidden;
+}
+.kop-vault-backdrop {
+ position: fixed !important;
+ inset: 0 !important;
+ background: rgba(4, 3, 2, 0.82) !important;
+ 
+ 
+ z-index: 10080 !important;
+ opacity: 0;
+ pointer-events: none;
+ will-change: opacity;
+ transition: opacity 0.22s ease-out !important;
+}
+.kop-vault-backdrop.open {
+ opacity: 1 !important;
+ pointer-events: auto !important;
+}
+.kop-vault-drawer {
+ position: fixed !important;
+ top: 0 !important;
+ right: 0 !important;
+ bottom: 0 !important;
+ width: 92vw !important;
+ max-width: 430px !important;
+ background: #110d08 !important;
+ border-left: 1.5px solid rgba(252, 211, 77, 0.42) !important;
+ box-shadow: none !important;
+ z-index: 10085 !important;
+ display: flex !important;
+ flex-direction: column !important;
+ contain: layout paint style !important;
+ will-change: transform;
+ backface-visibility: hidden;
+ transform: translate3d(101%, 0, 0);
+ transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+.kop-vault-backdrop.open .kop-vault-drawer {
+ transform: translate3d(0, 0, 0) !important;
+}
+.kv-hdr { padding: 14px 14px 10px 14px; border-bottom: 1px solid rgba(253, 230, 138, 0.16); background: #0d0a06; }
+.kv-hdr-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.kv-title { font-family: 'Cinzel Decorative', serif !important; font-size: 1.02rem !important; font-weight: 900 !important; color: #fde68a !important; }
+.kv-close { background: rgba(255,255,255,0.08) !important; border: 1px solid rgba(253,230,138,0.3) !important; color: #fde68a !important; border-radius: 10px !important; padding: 5px 12px !important; font-weight: 800 !important; cursor: pointer; }
+.kv-tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.kv-tabs::-webkit-scrollbar { display: none; }
+.kv-tab { flex-shrink: 0; padding: 7px 12px; border-radius: 11px; background: #1c150d !important; border: 1px solid rgba(253, 230, 138, 0.2) !important; color: #d6d3d1 !important; font-family: 'Plus Jakarta Sans', sans-serif !important; font-size: 0.76rem !important; font-weight: 700 !important; cursor: pointer; }
+.kv-tab.active { background: linear-gradient(135deg, #b45309, #78350f) !important; border-color: #fbbf24 !important; color: #fffbeb !important; -webkit-text-fill-color: #fffbeb !important; }
+.kv-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding: 12px; display: flex; flex-direction: column; gap: 10px; contain: layout style !important; }
+.kv-card { display: flex; gap: 11px; background: #18130c !important; border: 1px solid rgba(253, 230, 138, 0.2) !important; border-radius: 15px !important; padding: 10px; contain: layout paint style !important; content-visibility: auto; contain-intrinsic-size: 320px 138px; backface-visibility: hidden; transform: translateZ(0); }
+.kv-poster { width: 76px; height: 114px; border-radius: 10px; object-fit: cover; background: #1c160e; flex-shrink: 0; border: 1px solid rgba(252, 211, 77, 0.28); }
+.kv-info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: space-between; }
+.kv-item-title { font-family: 'Plus Jakarta Sans', sans-serif !important; font-size: 0.88rem !important; font-weight: 800 !important; color: #fde68a !important; line-height: 1.22; }
+.kv-badges { display: flex; flex-wrap: wrap; gap: 5px; margin: 4px 0; }
+.kv-badge { font-size: 0.65rem; font-weight: 700; padding: 2px 7px; border-radius: 6px; background: #2b1605; border: 1px solid rgba(252, 211, 77, 0.32); color: #fef3c7; }
+.kv-syn { font-family: 'Plus Jakarta Sans', sans-serif !important; font-size: 0.73rem !important; color: #d6d3d1 !important; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 7px; }
+.kv-actions { display: flex; gap: 6px; }
+
+.kv-top-line { display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; }
+.kv-btn-del {
+ flex-shrink: 0; width: 24px; height: 24px; border-radius: 7px !important;
+ background: rgba(127, 29, 29, 0.35) !important;
+ border: 1px solid rgba(248, 113, 113, 0.4) !important;
+ color: #fca5a5 !important; -webkit-text-fill-color: #fca5a5 !important;
+ font-size: 0.72rem !important; font-weight: 900 !important;
+ display: inline-flex !important; align-items: center !important; justify-content: center !important;
+ cursor: pointer !important; padding: 0 !important;
+ transition: transform 0.14s ease, background 0.14s ease !important;
+}
+.kv-btn-del:active { transform: scale(0.9) !important; background: #991b1b !important; }
+
+.kv-btn-trailer, .kv-btn-search { flex: 1; padding: 7px 8px !important; border-radius: 9px !important; font-family: 'Plus Jakarta Sans', sans-serif !important; font-size: 0.73rem !important; font-weight: 800 !important; cursor: pointer; text-align: center; }
+.kv-btn-trailer { background: #361804 !important; border: 1px solid rgba(252, 211, 77, 0.42) !important; color: #fde68a !important; }
+.kv-btn-search { background: linear-gradient(135deg, #d97706, #92400e) !important; border: 1px solid #fcd34d !important; color: #fffbeb !important; -webkit-text-fill-color: #fffbeb !important; }
+
+
+/* --- section --- */
+
+
+#search-skeleton-container {
+ position: fixed !important;
+ inset: 0 !important;
+ width: 100vw !important;
+ height: 100vh !important;
+ z-index: 999990 !important;
+ background: radial-gradient(circle at 50% 28%, rgba(46, 36, 22, 0.98) 0%, rgba(14, 11, 8, 0.99) 60%, #080705 100%) !important;
+ display: none;
+ align-items: center !important;
+ justify-content: center !important;
+ padding: 16px !important;
+ box-sizing: border-box !important;
+ opacity: 0;
+ transition: opacity 0.25s ease-out !important;
+}
+#search-skeleton-container.vip-active {
+ display: flex !important;
+ opacity: 1 !important;
+}
+.vip-cancel-btn {
+ margin-top: 14px;
+ background: rgba(255, 255, 255, 0.08);
+ border: 1px solid rgba(253, 230, 138, 0.28);
+ color: #fde68a;
+ border-radius: 12px;
+ padding: 7px 18px;
+ font-size: 0.78rem;
+ font-weight: 700;
+ cursor: pointer;
+ transition: background 0.15s ease;
+}
+.vip-cancel-btn:active {
+ background: rgba(239, 68, 68, 0.3);
+ border-color: #ef4444;
+ color: #fff;
+}
+
+
+/* --- section --- */
+
+
+#kop-tv-video { filter: brightness(var(--kop-vid-bright, 1)); }
+#kop-tv-video.kop-sharp-on { filter: brightness(var(--kop-vid-bright, 1)) url(#kop-stremio-upscale) contrast(1.06) saturate(1.12); }
+
+
+/* === KOP STREAM v20 MODULAR TOUCH & PERFORMANCE EXTENSIONS === */
+.filter-btn {
+  min-height: 44px;
+  padding: 10px 14px !important;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.filter-btn.filter-btn-4k {
+  border-color: #38bdf8;
+  color: #7dd3fc;
+}
+.filter-btn.filter-btn-4k.active {
+  background: rgba(56, 189, 248, 0.22);
+  color: #e0f2fe;
+}
+.filter-btn.filter-btn-under5gb {
+  border-color: #22c55e;
+  color: #86efac;
+}
+.filter-btn.filter-btn-under5gb.active {
+  background: rgba(34, 197, 94, 0.22);
+  color: #dcfce7;
+}
+.kop-next-ep-fab {
+  position: fixed;
+  right: 16px;
+  bottom: 20px;
+  z-index: 9500;
+  min-height: 48px;
+  padding: 12px 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 197, 24, 0.65);
+  background: linear-gradient(135deg, #1b160c 0%, #3a2a0d 100%);
+  color: #fde68a;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 0.92rem;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.16s ease, opacity 0.2s ease;
+}
+.kop-next-ep-fab:active {
+  transform: scale(0.96);
+}
+.wp-video-wrap {
+  position: relative;
+  touch-action: none;
+}
+.kop-gesture-hud {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 40;
+  pointer-events: none;
+  background: rgba(10, 9, 7, 0.84);
+  border: 1px solid rgba(245, 197, 24, 0.45);
+  color: #fef3c7;
+  padding: 12px 20px;
+  border-radius: 16px;
+  font-weight: 800;
+  font-size: 1.05rem;
+  display: none;
+  align-items: center;
+  gap: 10px;
+  min-width: 140px;
+  justify-content: center;
+  backdrop-filter: blur(8px);
+}
+.kop-gesture-hud.show {
+  display: inline-flex;
+}
+.kop-lock-unlock-btn {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 60;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(245, 197, 24, 0.7);
+  background: rgba(12, 10, 7, 0.88);
+  color: #fde68a;
+  font-weight: 800;
+  font-size: 0.9rem;
+  display: none;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.wp-overlay.kop-locked .wp-controls,
+.wp-overlay.kop-locked .wp-top-bar {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.wp-overlay.kop-locked .kop-lock-unlock-btn {
+  display: inline-flex;
+}
+.wp-btn {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+body.kop-blocked-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: #0a0907;
+  color: #f8fafc;
+}
+body.kop-blocked-page .card {
+  max-width: 460px;
+  width: 100%;
+  background: #14120e;
+  border: 1px solid rgba(245, 197, 24, 0.35);
+  border-radius: 20px;
+  padding: 28px 24px;
+  text-align: center;
+}
+body.kop-blocked-page .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 12px 24px;
+  margin-top: 16px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #d4a017, #f5c518);
+  color: #0a0907;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+/* === KOP STREAM v21 TOUCH EXTENSIONS (STATUS, VAULT TOOLS, ADVANCED FILTERS, CODEC CHIPS) === */
+.kop-status-chip-btn {
+  min-height: 40px;
+  padding: 7px 12px;
+  border-radius: 11px;
+  background: rgba(24, 18, 10, 0.9);
+  border: 1px solid rgba(252, 211, 77, 0.4);
+  color: #fde68a;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.kop-status-chip-btn:active { transform: scale(0.95); }
+.kop-filter-chip-adv {
+  grid-column: span 2;
+  height: 44px !important;
+}
+.kop-catalog-container {
+  padding-top: 174px !important;
+}
+.filter-btn.filter-btn-hevc { border-color: #06b6d4; color: #67e8f9; }
+.filter-btn.filter-btn-av1 { border-color: #8b5cf6; color: #c4b5fd; }
+.filter-btn.filter-btn-hide0seeds { border-color: #ef4444; color: #fca5a5; }
+.kv-tools-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 9px;
+}
+.kv-tool-btn {
+  flex: 1;
+  min-height: 42px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  background: rgba(34, 24, 12, 0.92);
+  border: 1px solid rgba(252, 211, 77, 0.35);
+  color: #fde68a;
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.kv-tool-btn:active { transform: scale(0.96); }
+.kv-add-form {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 10px;
+  margin-bottom: 9px;
+  border-radius: 12px;
+  background: rgba(251, 191, 36, 0.08);
+  border: 1px solid rgba(252, 211, 77, 0.32);
+}
+.kv-add-form input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid rgba(253, 230, 138, 0.3);
+  background: #120e09;
+  color: #fffbeb;
+  font-size: 0.82rem;
+  outline: none;
+}
+.kop-status-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(4, 3, 2, 0.86);
+  z-index: 10120;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+.kop-status-dialog {
+  width: 100%;
+  max-width: 440px;
+  max-height: 86vh;
+  overflow-y: auto;
+  background: linear-gradient(180deg, #1b150d 0%, #0d0a06 100%);
+  border: 1.5px solid rgba(252, 211, 77, 0.45);
+  border-radius: 20px;
+  padding: 18px;
+  color: #f5f5f4;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.9);
+}
+.kop-status-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+.kop-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(253, 230, 138, 0.14);
+}
+.kop-adv-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 10px;
+}
+.kop-adv-field label {
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: #fde68a;
+}
+.kop-adv-field input,
+.kop-adv-field select {
+  min-height: 44px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #14100a;
+  border: 1px solid rgba(252, 211, 77, 0.35);
+  color: #fffbeb;
+  font-size: 0.86rem;
+  outline: none;
+}
+
+/* === v22 Universal Stremio / TorBox Addons Manager (Touch Optimized) === */
+.kop-addons-chip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 7px 11px;
+  border-radius: 12px;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.42);
+  color: #6ee7b7;
+  font-size: 0.76rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  touch-action: manipulation;
+}
+.kop-addons-chip-btn:active { transform: scale(0.96); }
+.kop-addons-hdr-btn {
+  min-height: 38px;
+  padding: 6px 10px;
+}
+.kop-addons-badge-cnt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background: #10b981;
+  color: #052e16;
+  font-size: 0.7rem;
+  font-weight: 900;
+}
+.kop-addons-dialog {
+  max-width: 500px;
+  max-height: 88vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.kop-addons-add-toggle {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 13px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: rgba(251, 191, 36, 0.1);
+  border: 1px solid rgba(252, 211, 77, 0.36);
+  color: #fde68a;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  touch-action: manipulation;
+}
+.kop-addons-add-toggle[aria-expanded="true"] .kop-addons-add-chev {
+  transform: rotate(180deg);
+}
+.kop-addons-add-chev {
+  font-size: 0.78rem;
+  transition: transform 0.16s ease;
+}
+.kop-addons-form-wrap {
+  margin-bottom: 10px;
+}
+.kop-addons-help {
+  margin: 0 0 10px 0;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: #d6d3d1;
+}
+.kop-addons-order-hint {
+  margin: 0 0 9px 0;
+  font-size: 0.73rem;
+  line-height: 1.4;
+  color: #a89f8e;
+}
+.kop-addons-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px;
+  margin-bottom: 4px;
+  border-radius: 14px;
+  background: rgba(251, 191, 36, 0.06);
+  border: 1px solid rgba(252, 211, 77, 0.28);
+}
+.kop-addons-textarea,
+.kop-addons-name-inp {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #110d08;
+  border: 1px solid rgba(253, 230, 138, 0.28);
+  color: #fffbeb;
+  font-size: 0.82rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  outline: none;
+  resize: vertical;
+}
+.kop-addons-name-inp {
+  min-height: 44px;
+  font-family: inherit;
+}
+.kop-addons-form-btns {
+  display: flex;
+  gap: 8px;
+}
+.kop-addon-btn {
+  min-height: 44px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+  border: none;
+  touch-action: manipulation;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+.kop-addon-btn:active { transform: scale(0.97); }
+.kop-addon-btn-pri {
+  flex: 1;
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: #140f07;
+}
+.kop-addon-btn-sec {
+  background: rgba(56, 189, 248, 0.14);
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  color: #7dd3fc;
+}
+.kop-addons-msg {
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  border-radius: 9px;
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(52, 211, 153, 0.35);
+  color: #a7f3d0;
+}
+.kop-addons-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: visible;
+}
+.kop-addon-card {
+  padding: 11px 12px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(253, 230, 138, 0.18);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kop-addon-card.is-top {
+  border-color: rgba(229, 184, 40, 0.44);
+  background: rgba(229, 184, 40, 0.06);
+}
+.kop-addon-card.is-off {
+  opacity: 0.6;
+  border-color: rgba(148, 163, 184, 0.2);
+}
+.kop-addon-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kop-addon-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 7px;
+  background: rgba(229, 184, 40, 0.14);
+  border: 1px solid rgba(229, 184, 40, 0.35);
+  color: #f7d972;
+  font-size: 0.72rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.kop-addon-card.is-top .kop-addon-rank {
+  background: #e5b828;
+  border-color: #f7d972;
+  color: #141009;
+}
+.kop-addon-name-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.kop-addon-name {
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #fef3c7;
+  word-break: break-word;
+}
+.kop-addon-url {
+  font-size: 0.7rem;
+  color: #a8a29e;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  word-break: break-all;
+  margin-top: 2px;
+}
+.kop-addon-ping {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #6ee7b7;
+  flex-shrink: 0;
+}
+.kop-addon-move-grp {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.kop-addon-mv {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(229, 184, 40, 0.34);
+  background: rgba(24, 20, 14, 0.94);
+  color: #f7d972;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+}
+.kop-addon-mv:active:not(:disabled) {
+  transform: scale(0.95);
+  background: rgba(229, 184, 40, 0.18);
+}
+.kop-addon-mv:disabled {
+  opacity: 0.28;
+  cursor: default;
+}
+.kop-addon-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.kop-addon-act {
+  min-height: 44px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+  border: 1px solid rgba(253, 230, 138, 0.24);
+  background: rgba(24, 20, 14, 0.9);
+  color: #f5f5f4;
+  touch-action: manipulation;
+}
+.kop-addon-act.on {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: rgba(52, 211, 153, 0.5);
+  color: #6ee7b7;
+}
+.kop-addon-act.off {
+  background: rgba(100, 116, 139, 0.2);
+  border-color: rgba(148, 163, 184, 0.35);
+  color: #cbd5e1;
+}
+.kop-addon-act.del {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(248, 113, 113, 0.4);
+  color: #fca5a5;
+  margin-left: auto;
+}
+.kop-addon-rename-row {
+  display: flex;
+  gap: 6px;
+  margin-top: 2px;
+}
+.kop-addon-rename-row input {
+  flex: 1;
+  min-height: 44px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(252, 211, 77, 0.4);
+  background: #120e09;
+  color: #fffbeb;
+  font-size: 0.8rem;
+  outline: none;
+}
+.kop-addons-legacy {
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(253, 230, 138, 0.14);
+  font-size: 0.72rem;
+  color: #a8a29e;
+  line-height: 1.45;
+}
+
+/* === v23 Single Movie Header Dropdown Menu (Addons + Fuentes) === */
+.kop-hdr-menu-wrap {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+.kop-hdr-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 44px;
+  min-width: 62px;
+  padding: 0 11px;
+  border-radius: 12px;
+  background: rgba(20, 17, 12, 0.94);
+  border: 1px solid rgba(229, 184, 40, 0.42);
+  color: #fef3c7;
+  font-size: 0.82rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.kop-hdr-menu-btn:active {
+  transform: scale(0.96);
+}
+.kop-hdr-menu-btn[aria-expanded="true"] {
+  border-color: #e5b828;
+  background: rgba(229, 184, 40, 0.14);
+}
+.kop-hdr-chev {
+  font-size: 0.72rem;
+  color: #e5b828;
+  transition: transform 0.18s ease;
+}
+.kop-hdr-menu-btn[aria-expanded="true"] .kop-hdr-chev {
+  transform: rotate(180deg);
+}
+.kop-hdr-menu-pop {
+  display: none;
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: min(326px, calc(100vw - 20px));
+  max-height: 76vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 8px;
+  border-radius: 14px;
+  background: #14110c;
+  border: 1px solid rgba(229, 184, 40, 0.38);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.84);
+  z-index: 120;
+  flex-direction: column;
+  gap: 4px;
+  box-sizing: border-box;
+}
+.kop-hdr-menu-pop.open {
+  display: flex;
+}
+.kop-hdr-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px 6px 6px;
+}
+.kop-hdr-pop-title {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: #e5b828;
+}
+.kop-hdr-pop-sub {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #a89f8e;
+  font-variant-numeric: tabular-nums;
+}
+.kop-hdr-quick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.kop-hdr-quick-empty {
+  padding: 10px 8px;
+  font-size: 0.76rem;
+  color: #a89f8e;
+  text-align: center;
+}
+.kop-hdr-quick-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px 3px 6px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(229, 184, 40, 0.14);
+}
+.kop-hdr-quick-row.is-top {
+  border-color: rgba(229, 184, 40, 0.36);
+  background: rgba(229, 184, 40, 0.07);
+}
+.kop-hdr-quick-row.is-base {
+  background: rgba(255, 255, 255, 0.02);
+  border-color: rgba(168, 159, 142, 0.16);
+}
+.kop-hdr-q-pick {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  padding: 4px 4px;
+  background: transparent;
+  border: none;
+  color: #f5f0e6;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.kop-hdr-q-rank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 6px;
+  background: rgba(229, 184, 40, 0.15);
+  color: #f7d972;
+  font-size: 0.69rem;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+}
+.kop-hdr-quick-row.is-top .kop-hdr-q-rank {
+  background: #e5b828;
+  color: #141009;
+}
+.kop-hdr-q-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #fef3c7;
+}
+.kop-hdr-q-base-tag {
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #a89f8e;
+  padding: 0 6px;
+  flex-shrink: 0;
+}
+.kop-hdr-q-mv {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 9px;
+  border: 1px solid rgba(229, 184, 40, 0.28);
+  background: rgba(20, 17, 12, 0.92);
+  color: #f7d972;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  touch-action: manipulation;
+}
+.kop-hdr-q-mv:active:not(:disabled) {
+  transform: scale(0.94);
+  background: rgba(229, 184, 40, 0.18);
+}
+.kop-hdr-q-mv:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+.kop-hdr-pop-divider {
+  height: 1px;
+  margin: 4px 2px;
+  background: rgba(229, 184, 40, 0.18);
+}
+.kop-hdr-menu-item {
+  width: 100%;
+  min-height: 46px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #f5f0e6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+.kop-hdr-menu-item:hover,
+.kop-hdr-menu-item:active {
+  background: rgba(229, 184, 40, 0.12);
+  border-color: rgba(229, 184, 40, 0.28);
+}
+.kop-hdr-mi-main {
+  font-size: 0.83rem;
+  font-weight: 700;
+  color: #fef3c7;
+  white-space: nowrap;
+}
+.kop-hdr-mi-sub {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #a89f8e;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* === v23 Stremio-Style Horizontal Addon Selector Tabs === */
+.kop-addon-tabs {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  margin: 6px 0 10px 0;
+  padding: 0 2px;
+  border-bottom: 1px solid rgba(229, 184, 40, 0.16);
+}
+.kop-addon-tabs::-webkit-scrollbar {
+  display: none;
+}
+.kop-addon-tabs.has-tabs {
+  display: flex;
+}
+.kop-addon-tab {
+  position: relative;
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 8px 12px 10px 12px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: #a89f8e;
+  font-size: 0.84rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+.kop-addon-tab.active {
+  color: #f7d972;
+  border-bottom-color: #e5b828;
+}
+.kop-addon-tab .kop-at-cnt {
+  font-size: 0.73rem;
+  font-weight: 700;
+  color: #8c8373;
+  font-variant-numeric: tabular-nums;
+}
+.kop-addon-tab.active .kop-at-cnt {
+  color: #e5b828;
+}
+
+/* === v23 Single-Line Collapsible Categorized Filter Accordion === */
+.kop-facc {
+  margin: 8px 0 12px 0;
+  border-radius: 13px;
+  background: #14110c;
+  border: 1px solid rgba(229, 184, 40, 0.22);
+  overflow: hidden;
+}
+.kop-facc-head {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px 0 12px;
+  gap: 6px;
+}
+.kop-facc-toggle {
+  flex: 1;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: #f5f0e6;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.kop-facc-label {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #fef3c7;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.kop-facc-summary {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #a89f8e;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.kop-facc.has-active .kop-facc-summary {
+  color: #f0c954;
+}
+.kop-facc-clear {
+  min-height: 44px;
+  padding: 0 10px;
+  border: none;
+  background: transparent;
+  color: #e5b828;
+  font-size: 0.76rem;
+  font-weight: 800;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.kop-facc-chev-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border: none;
+  background: transparent;
+  color: #e5b828;
+  font-size: 0.92rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.18s ease;
+}
+.kop-facc.open .kop-facc-chev-btn {
+  transform: rotate(180deg);
+}
+.kop-facc-body {
+  display: none;
+  padding: 4px 12px 12px 12px;
+  border-top: 1px solid rgba(229, 184, 40, 0.14);
+  flex-direction: column;
+  gap: 10px;
+}
+.kop-facc.open .kop-facc-body {
+  display: flex;
+}
+.kop-facc-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.kop-facc-gtitle {
+  font-size: 0.69rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #b89843;
+}
+.kop-facc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.kop-facc-chips .filter-btn {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #1b1710;
+  border: 1px solid rgba(229, 184, 40, 0.22);
+  color: #e7e1d5;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.kop-facc-chips .filter-btn.active {
+  background: rgba(229, 184, 40, 0.18) !important;
+  border-color: #e5b828 !important;
+  color: #fde68a !important;
+}
+
+/* === v23 Clean Stremio-Style Stream Cards (Imperial Gold, Zero Duplicate Pills) === */
+.torrent-card.kop-stremio-card {
+  background: #14110c !important;
+  border: 1px solid rgba(229, 184, 40, 0.18) !important;
+  border-radius: 14px !important;
+  padding: 13px 14px !important;
+  margin-bottom: 10px !important;
+  box-shadow: none !important;
+}
+.torrent-card.kop-stremio-card.highlight-multi {
+  border-color: rgba(229, 184, 40, 0.36) !important;
+}
+.kop-sc-head {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.kop-sc-play {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(229, 184, 40, 0.45);
+  background: rgba(229, 184, 40, 0.16);
+  color: #fde68a;
+  font-size: 0.96rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 2px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+.kop-sc-play:active {
+  transform: scale(0.93);
+}
+.kop-sc-play.is-direct {
+  background: #10b981;
+  border-color: #34d399;
+  color: #052e16;
+}
+.kop-sc-play.is-rd {
+  background: #e5b828;
+  border-color: #fde68a;
+  color: #0c0b09;
+}
+.kop-sc-head-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kop-sc-qual {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: #f8f4ec;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.kop-sc-tag-direct {
+  color: #34d399;
+  font-weight: 800;
+  font-size: 0.84rem;
+}
+.kop-sc-tag-rd {
+  color: #f5c842;
+  font-weight: 800;
+  font-size: 0.84rem;
+}
+.kop-sc-source {
+  flex-shrink: 0;
+  max-width: 44%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #d4b054;
+}
+.kop-stremio-card .torrent-title {
+  font-size: 0.88rem !important;
+  font-weight: 600 !important;
+  line-height: 1.38 !important;
+  color: #ede7db !important;
+  margin-bottom: 6px !important;
+  word-break: break-word;
+}
+.kop-sc-specs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #a89f8e;
+  margin-bottom: 10px;
+}
+.kop-sc-dot {
+  color: #6b6355;
+}
+.kop-spec-lat {
+  color: #e5b828;
+  font-weight: 700;
+}
+.kop-spec-multi {
+  color: #93c5fd;
+  font-weight: 700;
+}
+.kop-num {
+  font-variant-numeric: tabular-nums;
+}
+.kop-stremio-card .actions-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 5px !important;
+  margin-top: 2px !important;
+}
+.kop-stremio-card .actions-row > button,
+.kop-stremio-card .actions-row > a {
+  flex: 1 1 0 !important;
+  min-width: 68px !important;
+  min-height: 44px !important;
+  padding: 0 8px !important;
+  border-radius: 10px !important;
+  font-size: 0.73rem !important;
+  font-weight: 700 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  white-space: nowrap !important;
+  text-decoration: none !important;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.kop-stremio-card .actions-row .btn-play-stream,
+.kop-stremio-card .actions-row .kop-act-sec,
+.kop-stremio-card .actions-row .btn-copy-magnet {
+  background: #1c1811 !important;
+  border: 1px solid rgba(229, 184, 40, 0.22) !important;
+  color: #e7dfc9 !important;
+  -webkit-text-fill-color: #e7dfc9 !important;
+  box-shadow: none !important;
+}
+.kop-stremio-card .actions-row .kop-act-rd {
+  background: rgba(229, 184, 40, 0.16) !important;
+  border: 1px solid rgba(229, 184, 40, 0.45) !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  box-shadow: none !important;
+}
+.kop-empty-card,
+.kop-filter-empty {
+  background: #14110c;
+  border: 1px solid rgba(229, 184, 40, 0.18);
+  border-radius: 13px;
+  padding: 18px 14px;
+  text-align: center;
+  color: #a89f8e;
+  font-size: 0.84rem;
+}
+.kop-filter-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+.kop-filter-empty button {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(229, 184, 40, 0.45);
+  background: rgba(229, 184, 40, 0.14);
+  color: #fde68a;
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+
+

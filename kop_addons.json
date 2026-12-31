@@ -1,3 +1,54 @@
 {
-  "addon_latam": "https://addonlatam.duckdns.org/2pVCG0WYMwYP0mPbhtB_zHia"
+  "addon_latam": "https://addonlatam.duckdns.org/2pVCG0WYMwYP0mPbhtB_zHia",
+  "custom_addons": [
+    {
+      "id": "5f02b23b17",
+      "name": "LatinoBox ⚡",
+      "base_url": "https://latinobox.daleplay.biz/c/eyJ1c2VyS2V5IjoidXNyX3AycF82NjQ0NWRjMWE4NGFlMDcyMWRiIiwidG9yYm94QXBpS2V5IjoiZTE1YTNkMDAtYTYwNy00ZDExLWJhNGYtNGNjZDc3NGQ4MTg2IiwiYWxsZGVicmlkQXBpS2V5IjoiIiwicmVzb2x1dGlvbnMiOlsiMjE2MHAiLCIxMDgwcCJdLCJtYXhTaXplR0IiOjEyMCwiYWxsb3dDYW0iOmZhbHNlLCJvbmx5Q2FjaGVkIjpmYWxzZSwibGFuZ01vZGUiOiJvbmx5X2xhdGlubyJ9",
+      "enabled": true,
+      "added_at": 1798732172.1
+    },
+    {
+      "id": "21812c594b",
+      "name": "Torrentio TB",
+      "base_url": "https://torrentio.strem.fun/language=spanish,latino|qualityfilter=scr,cam,720p,480p,nonthreed,unknown|limit=10|debridoptions=nocatalog|torbox=e15a3d00-a607-4d11-ba4f-4ccd774d8186",
+      "enabled": true,
+      "added_at": 1798732179.6
+    },
+    {
+      "id": "70b7c9176f",
+      "name": "Addon Latam",
+      "base_url": "https://addonlatam.duckdns.org/2pVCG0WYMwYP0mPbhtB_zHia",
+      "enabled": true,
+      "added_at": 1798732184.0
+    },
+    {
+      "id": "b89cad9bf5",
+      "name": "Latinobrid | TB",
+      "base_url": "https://latinobrid.stremx.net/eyJzZXJ2aWNlIjoidG9yYm94IiwiYXBpS2V5IjoiZTE1YTNkMDAtYTYwNy00ZDExLWJhNGYtNGNjZDc3NGQ4MTg2IiwidW5jYWNoZWQiOmZhbHNlLCJleHRyYUNhdGFsb2dzIjp0cnVlfQ",
+      "enabled": true,
+      "added_at": 1798732189.5
+    },
+    {
+      "id": "6d72821b6f",
+      "name": "MediaFusion | ElfHosted TRB",
+      "base_url": "https://mediafusion.elfhosted.com/U-40499ff6-1c7d-4e4d-b228-505cdd889236",
+      "enabled": true,
+      "added_at": 1798732280.8
+    },
+    {
+      "id": "37ed32454a",
+      "name": "SELection",
+      "base_url": "https://aiostreams.elfhosted.com/stremio/a9b312a9-5723-4774-83d0-a346d051312f/eyJpIjoiOTg0UzhjMGptbmYwNXZyclk5RkN0UT09IiwiZSI6IlVreTN3dnQxOTN3WnRUcU90YlpLYjVpS3dWWlh0aFNkUndob1Z2N2U0ZUE9IiwidCI6ImEifQ",
+      "enabled": true,
+      "added_at": 1798732330.8
+    },
+    {
+      "id": "1e4132ace5",
+      "name": "UMBRA",
+      "base_url": "https://umbra-lat.org/addon/hASWo_3gb_m5jz7TqQnPp0ogmJLHWicZS0np0Q97tJs",
+      "enabled": true,
+      "added_at": 1798732472.8
+    }
+  ]
 }

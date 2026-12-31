@@ -1,0 +1,1138 @@
+/* === KOP GLASSMORPHISM THEME: AURORA IMPERIAL GOLD === */
+html, body {
+  background: #080705 !important;
+  color: #fafaf9 !important;
+}
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(180, 138, 62, 0.30), transparent 44%),
+    radial-gradient(circle at 84% 26%, rgba(120, 53, 15, 0.38), transparent 50%),
+    radial-gradient(circle at 50% 88%, rgba(202, 138, 4, 0.16), transparent 52%);
+}
+
+/* 1. Las 6 tarjetas superiores de portales iguales a las de torrents */
+.grid-cards > div, .card, .portal-card {
+  background: linear-gradient(180deg, rgba(34, 28, 19, 0.94), rgba(20, 16, 10, 0.96)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.22), 0 10px 26px -8px rgba(0, 0, 0, 0.8) !important;
+  contain: layout paint;
+}
+
+/* Título azul claro y subtítulo de las 6 tarjetas superiores igual que las de torrents */
+.grid-cards > div h3, .grid-cards > div h4, .grid-cards > div .card-title, .grid-cards > div > div:first-child {
+  color: #93c5fd !important;
+  font-weight: 700 !important;
+}
+.grid-cards > div p, .grid-cards > div small {
+  color: #9ca3af !important;
+}
+
+/* Los 2 botones dentro de cada tarjeta de portal iguales al botón Copiar Magnet */
+.grid-cards a, .grid-cards button, .card a, .card button {
+  background: rgba(69, 26, 3, 0.65) !important;
+  color: #fde68a !important;
+  border: 1px solid rgba(252, 211, 77, 0.42) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.16) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* 2. Tarjetas de Torrents optimizadas para Scroll a 60/120 FPS (0 Lag) */
+.torrent-card {
+  background: linear-gradient(180deg, rgba(34, 28, 19, 0.94), rgba(20, 16, 10, 0.96)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.22), 0 10px 26px -8px rgba(0, 0, 0, 0.8) !important;
+  contain: layout paint;
+}
+.actions-row > button:first-child, .btn-play {
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.78), rgba(161, 98, 7, 0.78)) !important;
+  color: #fffbeb !important;
+  border: 1px solid rgba(252, 211, 77, 0.55) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.28), 0 4px 14px rgba(180, 83, 9, 0.3) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.actions-row .btn-open, .btn-open {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #f5f5f4 !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 11px !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.actions-row .btn-copy-magnet, .btn-copy-magnet {
+  background: rgba(69, 26, 3, 0.65) !important;
+  color: #fde68a !important;
+  border: 1px solid rgba(252, 211, 77, 0.42) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.16) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.modal-box, #stream-modal > div {
+  background: rgba(20, 16, 10, 0.92) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1px solid rgba(253, 230, 138, 0.26) !important;
+  border-radius: 24px !important;
+}
+/* === END KOP GLASSMORPHISM THEME === */
+
+
+
+
+
+/* === KOP LOGO & JARVIS THEME === */
+/* 1. Quitar cualquier marco/recuadro dorado exterior que rodee toda la página */
+html, body, .container, main, #app {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+.container, main {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* 2. Logo THE KOP CINEMA siempre en 1 sola línea horizontal y en paleta Imperial Gold */
+.kop-logo-inline {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: baseline !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  white-space: nowrap !important;
+  flex-wrap: nowrap !important;
+  max-width: 100% !important;
+}
+.kop-t1 {
+  font-family: 'Cinzel Decorative', serif !important;
+  font-weight: 900 !important;
+  font-size: clamp(1.08rem, 4.2vw, 1.65rem) !important;
+  letter-spacing: 0.08em !important;
+  white-space: nowrap !important;
+  display: inline-block !important;
+  background: linear-gradient(180deg, #fef3c7 0%, #fbbf24 55%, #b45309 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  text-shadow: none !important;
+  filter: drop-shadow(0 2px 8px rgba(251, 191, 36, 0.28)) !important;
+}
+.kop-t2 {
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-weight: 800 !important;
+  font-style: normal !important;
+  font-size: clamp(0.72rem, 2.7vw, 0.98rem) !important;
+  letter-spacing: 0.22em !important;
+  white-space: nowrap !important;
+  display: inline-block !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  background: none !important;
+  text-shadow: none !important;
+  margin-left: 0 !important;
+}
+
+/* 3. Tarjetas unificadas con Cristal Esmerilado Real (Blur profundo) y Cero Azules */
+.kop-gold-card {
+  background: linear-gradient(180deg, rgba(32, 25, 16, 0.68), rgba(18, 14, 9, 0.78)) !important;
+  backdrop-filter: blur(26px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(165%) !important;
+  border: 1px solid rgba(253, 230, 138, 0.24) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.22), 0 12px 28px -8px rgba(0, 0, 0, 0.82) !important;
+}
+
+/* 4. Botones estilo DonTorrent / Copiar Magnet */
+.kop-amber-btn {
+  background: rgba(69, 26, 3, 0.74) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  border: 1px solid rgba(252, 211, 77, 0.45) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.18) !important;
+  font-weight: 700 !important;
+}
+
+/* 5. Botones principales dorados (Ver / Smart Play) */
+.kop-gold-btn {
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.88), rgba(161, 98, 7, 0.88)) !important;
+  color: #fffbeb !important;
+  -webkit-text-fill-color: #fffbeb !important;
+  border: 1px solid rgba(252, 211, 77, 0.58) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.28), 0 4px 14px rgba(180, 83, 9, 0.32) !important;
+  font-weight: 700 !important;
+}
+
+/* 6. Barra de pegar magnet, pestañas y filtros unificados con Blur */
+#portal-magnet-inp, input[placeholder*="magnet"], .search-box input, #search-inp {
+  background: rgba(24, 19, 12, 0.72) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+  border: 1px solid rgba(253, 230, 138, 0.25) !important;
+  color: #fffbeb !important;
+  border-radius: 12px !important;
+}
+.tabs-nav {
+  background: rgba(24, 19, 12, 0.72) !important;
+  backdrop-filter: blur(24px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(160%) !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 16px !important;
+}
+.tab-btn {
+  color: #d6d3d1 !important;
+  border-radius: 12px !important;
+}
+.tab-btn.active {
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.45), rgba(120, 53, 15, 0.55)) !important;
+  border: 1px solid rgba(252, 211, 77, 0.48) !important;
+  color: #fde68a !important;
+}
+.filter-btn {
+  background: rgba(26, 21, 14, 0.72) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border: 1px solid rgba(253, 230, 138, 0.20) !important;
+  color: #e7e5e4 !important;
+  border-radius: 12px !important;
+}
+.filter-btn.active {
+  background: rgba(69, 26, 3, 0.85) !important;
+  border-color: rgba(252, 211, 77, 0.55) !important;
+  color: #fde68a !important;
+}
+
+/* 7. Fondo detrás de la ventana abierta de J.A.R.V.I.S. con desenfoque (Blur) real y sin borde dorado */
+.kop-jarvis-backdrop {
+  background: rgba(6, 5, 3, 0.56) !important;
+  backdrop-filter: blur(22px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(150%) !important;
+  border: none !important;
+  outline: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+/* 8. Ventana principal abierta de J.A.R.V.I.S. y sus tarjetas internas */
+.kop-jarvis-dialog {
+  background: linear-gradient(180deg, rgba(32, 25, 16, 0.84), rgba(16, 12, 8, 0.90)) !important;
+  backdrop-filter: blur(28px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(165%) !important;
+  border: 1px solid rgba(253, 230, 138, 0.28) !important;
+  border-radius: 22px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.25), 0 25px 65px rgba(0, 0, 0, 0.92) !important;
+}
+.kop-jarvis-inner-card {
+  background: linear-gradient(180deg, rgba(38, 30, 20, 0.76), rgba(22, 17, 11, 0.84)) !important;
+  backdrop-filter: blur(18px) !important;
+  -webkit-backdrop-filter: blur(18px) !important;
+  border: 1px solid rgba(253, 230, 138, 0.20) !important;
+  border-radius: 14px !important;
+}
+.kop-jarvis-reason-box {
+  background: rgba(14, 11, 7, 0.78) !important;
+  border: 1px solid rgba(253, 230, 138, 0.14) !important;
+  border-radius: 10px !important;
+  color: #e7e5e4 !important;
+}
+
+/* Títulos unificados en oro champagne (cero azules antiguos) */
+.portal-title, .torrent-title, .card-title, h1, h2, h3 {
+  color: #fde68a !important;
+}
+/* === END KOP LOGO & JARVIS THEME === */
+
+
+
+
+
+/* === ESTILO EXACTO BOTON J.A.R.V.I.S AI === */
+#gemini-btn,
+button#gemini-btn.gemini-btn,
+button#gemini-btn.kop-gold-card {
+  background: linear-gradient(180deg, #1b150d 0%, #110d08 100%) !important;
+  border: 1.5px solid rgba(175, 145, 78, 0.42) !important;
+  border-radius: 16px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.16), 0 6px 18px rgba(0, 0, 0, 0.75) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+#gemini-btn .gemini-btn-text {
+  background: linear-gradient(90deg, #f5b82e 0%, #d8a84e 22%, #a8a3b5 48%, #8b8df2 74%, #b37cf8 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  font-weight: 700 !important;
+}
+/* === FIN BOTON J.A.R.V.I.S AI === */
+
+
+/* === MENUS DE CATEGORIAS Y CAJON DE ACTORES EN IMPERIAL GOLD === */
+.kop-filter-chip {
+  background: linear-gradient(180deg, rgba(34, 28, 19, 0.92), rgba(20, 16, 10, 0.96)) !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  color: #f5f5f4 !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.14) !important;
+}
+.kop-filter-chip.active {
+  background: rgba(69, 26, 3, 0.78) !important;
+  border-color: rgba(252, 211, 77, 0.55) !important;
+  color: #fde68a !important;
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.22), 0 4px 14px rgba(180, 83, 9, 0.28) !important;
+}
+.kop-filter-chip.active .kop-filter-arrow {
+  color: #fbbf24 !important;
+}
+
+/* Panel desplegable inferior (Tipo de Contenido, Categorías, Plataformas) */
+.kop-sheet-backdrop {
+  background: rgba(6, 5, 3, 0.76) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+}
+.kop-sheet-panel {
+  background: linear-gradient(180deg, rgba(32, 25, 16, 0.97), rgba(14, 11, 7, 0.99)) !important;
+  border-top: 1.5px solid rgba(252, 211, 77, 0.38) !important;
+  box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.9), inset 0 1px 1px rgba(253, 230, 138, 0.22) !important;
+}
+.kop-sheet-handle-bar {
+  background: rgba(253, 230, 138, 0.35) !important;
+}
+.kop-sheet-header {
+  border-bottom: 1px solid rgba(253, 230, 138, 0.16) !important;
+  color: #fde68a !important;
+}
+.kop-sheet-list {
+  scrollbar-color: rgba(251, 191, 36, 0.45) transparent !important;
+}
+.kop-sheet-item {
+  color: #e7e5e4 !important;
+  border-bottom: 1px solid rgba(253, 230, 138, 0.07) !important;
+  transition: background 0.15s ease !important;
+}
+.kop-sheet-item:active {
+  background: rgba(253, 230, 138, 0.10) !important;
+}
+.kop-sheet-item.selected {
+  color: #fde68a !important;
+  background: linear-gradient(90deg, rgba(180, 83, 9, 0.30), rgba(69, 26, 3, 0.45)) !important;
+  border-left: 3.5px solid #fbbf24 !important;
+}
+.kop-sheet-check {
+  color: #fbbf24 !important;
+}
+
+/* Cajón desplegable de Actores y Sagas en la vista de Torrents (#hc-box) */
+#hc-box.sub-vertical-menu {
+  margin: 8px 0 18px 0 !important;
+  padding: 14px !important;
+  max-height: 300px !important;
+  background: linear-gradient(180deg, rgba(34, 28, 19, 0.94), rgba(18, 14, 9, 0.97)) !important;
+  border: 1px solid rgba(253, 230, 138, 0.24) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.2), 0 10px 26px -8px rgba(0, 0, 0, 0.85) !important;
+}
+#hc-box .hc-grid {
+  display: grid !important;
+  grid-template-columns: repeat(2, 1fr) !important;
+  gap: 10px 12px !important;
+}
+#hc-box .hc-item {
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(253, 230, 138, 0.20) !important;
+  border-radius: 12px !important;
+  padding: 8px 10px !important;
+  color: #f5f5f4 !important;
+  font-size: 0.80rem !important;
+  text-decoration: none !important;
+  transition: transform 0.12s ease, background 0.15s ease !important;
+}
+#hc-box .hc-item:active {
+  background: rgba(69, 26, 3, 0.72) !important;
+  border-color: rgba(252, 211, 77, 0.48) !important;
+  transform: scale(0.97) !important;
+}
+#hc-box .hc-item img {
+  width: 34px !important;
+  height: 34px !important;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  border: 1.5px solid rgba(252, 211, 77, 0.45) !important;
+  flex-shrink: 0 !important;
+}
+#hc-box .hc-item span b {
+  color: #fde68a !important;
+}
+#hc-box .hc-saga {
+  display: block !important;
+  margin-top: 10px !important;
+  padding: 9px 12px !important;
+  background: rgba(69, 26, 3, 0.65) !important;
+  border: 1px solid rgba(252, 211, 77, 0.38) !important;
+  border-radius: 11px !important;
+  color: #fde68a !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+}
+.sub-vertical-menu {
+  background: rgba(20, 16, 10, 0.95) !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 14px !important;
+}
+.sub-item-card {
+  background: rgba(34, 28, 19, 0.9) !important;
+  border: 1px solid rgba(253, 230, 138, 0.16) !important;
+  border-radius: 10px !important;
+}
+/* === FIN MENUS Y ACTORES IMPERIAL GOLD === */
+
+
+/* === PANTALLA DE CARGA VIP (POSTER EN VIVO + CHECKLIST MOTORES) === */
+.kop-vip-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 12px 36px;
+  animation: kopVipFadeIn 0.22s ease-out;
+}
+@keyframes kopVipFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.kop-vip-hero-card {
+  width: 100%;
+  max-width: 420px;
+  background: linear-gradient(180deg, rgba(34, 28, 19, 0.94), rgba(18, 14, 9, 0.98)) !important;
+  border: 1px solid rgba(253, 230, 138, 0.28) !important;
+  border-radius: 22px !important;
+  padding: 20px 16px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.22), 0 16px 38px rgba(0, 0, 0, 0.85) !important;
+  position: relative;
+  overflow: hidden;
+}
+.kop-vip-poster-wrap {
+  position: relative;
+  width: 118px;
+  height: 174px;
+  border-radius: 14px;
+  margin-bottom: 14px;
+  box-shadow: 0 0 32px rgba(251, 191, 36, 0.28), 0 10px 22px rgba(0, 0, 0, 0.8);
+  border: 1.5px solid rgba(252, 211, 77, 0.5);
+  overflow: hidden;
+  background: #14100a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.kop-vip-poster-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.kop-vip-poster-fallback {
+  font-size: 2.8rem;
+  color: #fbbf24;
+}
+.kop-vip-title {
+  font-size: 1.18rem;
+  font-weight: 800;
+  color: #fde68a !important;
+  line-height: 1.25;
+  margin-bottom: 8px;
+}
+.kop-vip-badges {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.kop-vip-badge {
+  background: rgba(69, 26, 3, 0.75);
+  border: 1px solid rgba(252, 211, 77, 0.4);
+  color: #fde68a;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+.kop-vip-bar-bg {
+  width: 100%;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 99px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+.kop-vip-bar-fill {
+  height: 100%;
+  width: 18%;
+  background: linear-gradient(90deg, #b45309, #fbbf24, #fef3c7);
+  border-radius: 99px;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.8);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.kop-vip-steps {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+.kop-vip-step {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(253, 230, 138, 0.12);
+  font-size: 0.80rem;
+  color: #a8a29e;
+  transition: all 0.25s ease;
+}
+.kop-vip-step.active {
+  background: rgba(69, 26, 3, 0.55);
+  border-color: rgba(252, 211, 77, 0.42);
+  color: #fffbeb;
+  font-weight: 700;
+}
+.kop-vip-step.done {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(253, 230, 138, 0.24);
+  color: #fde68a;
+}
+.kop-step-icon {
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  font-weight: 900;
+  font-size: 0.85rem;
+}
+.kop-step-spinner {
+  width: 15px;
+  height: 15px;
+  border: 2.2px solid rgba(251, 191, 36, 0.25);
+  border-top-color: #fbbf24;
+  border-radius: 50%;
+  animation: kopVipSpin 0.65s linear infinite;
+}
+@keyframes kopVipSpin {
+  to { transform: rotate(360deg); }
+}
+/* === FIN PANTALLA DE CARGA VIP === */
+
+
+/* === FONDO UNIFORME OBSIDIANA AHUMADO CON BLUR (SIN CORTE A MITAD) === */
+html {
+  background: #0a0907 !important;
+  min-height: 100% !important;
+}
+body {
+  background: transparent !important;
+  min-height: 100vh !important;
+  position: relative !important;
+}
+body::before {
+  content: "" !important;
+  position: fixed !important;
+  inset: 0 !important;
+  pointer-events: none !important;
+  z-index: -1 !important;
+  background:
+    radial-gradient(circle at 50% 28%, rgba(46, 36, 22, 0.42) 0%, rgba(16, 13, 10, 0.88) 55%, #090806 100%) !important;
+  backdrop-filter: blur(28px) !important;
+  -webkit-backdrop-filter: blur(28px) !important;
+}
+#kop-search-results-view {
+  min-height: calc(100vh - 24px) !important;
+  display: flex;
+  flex-direction: column;
+}
+#search-skeleton-container {
+  flex: 1 !important;
+  min-height: calc(100vh - 95px) !important;
+  display: none;
+  align-items: center !important;
+  justify-content: center !important;
+}
+.kop-vip-loader {
+  width: 100% !important;
+  min-height: calc(100vh - 110px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 10px 12px 28px !important;
+}
+.kop-vip-hero-card {
+  background: linear-gradient(180deg, rgba(26, 22, 16, 0.78), rgba(14, 12, 9, 0.88)) !important;
+  backdrop-filter: blur(24px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(150%) !important;
+  border: 1px solid rgba(253, 230, 138, 0.24) !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.18), 0 24px 60px rgba(0, 0, 0, 0.92) !important;
+}
+/* === FIN FONDO UNIFORME OBSIDIANA === */
+
+
+/* === BOTONES DE TORRENTS RESALTADOS CON TIPOGRAFIA DEL TITULO === */
+.torrent-card .actions-row {
+  gap: 6px !important;
+  margin-top: 8px !important;
+}
+.torrent-card .actions-row > button,
+.torrent-card .actions-row > a,
+.torrent-card .actions-row .btn-play-stream,
+.torrent-card .actions-row .btn-open,
+.torrent-card .actions-row .btn-copy-magnet,
+.torrent-card .actions-row .btn-sub-toggle,
+.torrent-card .actions-row .btn-subdivx,
+.torrent-card .sub-vertical-menu .sub-dl-btn,
+button[onclick*="pasteAndOpenPortalMagnet"] {
+  background: linear-gradient(180deg, rgba(82, 40, 9, 0.85) 0%, rgba(46, 20, 4, 0.94) 100%) !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  border: 1px solid rgba(252, 211, 77, 0.50) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 1px rgba(254, 243, 199, 0.28), 0 4px 12px rgba(0, 0, 0, 0.65) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  font-family: inherit !important;
+  font-size: 0.82rem !important;
+  font-weight: 700 !important;
+  padding: 8px 12px !important;
+  text-decoration: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px !important;
+  cursor: pointer !important;
+  transition: transform 0.12s ease, border-color 0.15s ease !important;
+}
+.torrent-card .actions-row > button:active,
+.torrent-card .actions-row > a:active,
+button[onclick*="pasteAndOpenPortalMagnet"]:active {
+  background: linear-gradient(180deg, rgba(120, 58, 12, 0.95) 0%, rgba(69, 26, 3, 0.98) 100%) !important;
+  border-color: #fbbf24 !important;
+  color: #fffbeb !important;
+  -webkit-text-fill-color: #fffbeb !important;
+  transform: scale(0.96) !important;
+}
+/* === FIN BOTONES DE TORRENTS RESALTADOS === */
+
+
+/* === FONDO OBSIDIANA AHUMADO EN PAGINA PRINCIPAL ATRAS DE LAS PELICULAS === */
+#kop-modal,
+.kop-modal-backdrop {
+  background:
+    radial-gradient(circle at 50% 28%, rgba(46, 36, 22, 0.42) 0%, rgba(16, 13, 10, 0.88) 55%, #090806 100%),
+    #0a0907 !important;
+}
+.kop-modal-card,
+.kop-catalog-container {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.kop-modal-header,
+.kop-filters-bar {
+  background: rgba(12, 10, 8, 0.80) !important;
+  backdrop-filter: blur(20px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(140%) !important;
+  border-bottom: 1px solid rgba(253, 230, 138, 0.12) !important;
+}
+/* === FIN FONDO PAGINA PRINCIPAL === */
+
+
+/* === ESTETICA IMPERIAL GOLD PARA EL MENU DE REPRODUCTORES === */
+#stream-modal {
+  background: rgba(6, 5, 3, 0.76) !important;
+  backdrop-filter: blur(18px) saturate(140%) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(140%) !important;
+}
+#stream-modal > div {
+  background: linear-gradient(180deg, rgba(32, 25, 16, 0.96) 0%, rgba(15, 12, 8, 0.99) 100%) !important;
+  border: 1.5px solid rgba(252, 211, 77, 0.38) !important;
+  border-radius: 24px !important;
+  padding: 22px 20px !important;
+  box-shadow: inset 0 1px 1px rgba(254, 243, 199, 0.25), 0 24px 60px rgba(0, 0, 0, 0.92) !important;
+}
+#stream-modal h3 {
+  color: #fde68a !important;
+  font-size: 1.18rem !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.02em !important;
+  margin: 0 0 12px 0 !important;
+}
+#stream-modal-movie {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(253, 230, 138, 0.18) !important;
+  border-radius: 13px !important;
+  padding: 10px 12px !important;
+  color: #f5f5f4 !important;
+  font-size: 0.83rem !important;
+  line-height: 1.4 !important;
+  margin: 0 0 10px 0 !important;
+}
+#stream-modal-status {
+  min-height: 0 !important;
+  margin: 0 0 10px 0 !important;
+  font-weight: 600 !important;
+  text-align: center !important;
+}
+#stream-modal-status:empty {
+  display: none !important;
+}
+
+/* Botones VLC, Just, MX + Estrellas de Favorito */
+#stream-modal button[onclick*="startStreamAndOpen('vlc')"],
+#stream-modal button[onclick*="startStreamAndOpen('just')"],
+#stream-modal button[onclick*="startStreamAndOpen('mx')"] {
+  background: linear-gradient(180deg, rgba(82, 40, 9, 0.85) 0%, rgba(46, 20, 4, 0.95) 100%) !important;
+  border: 1px solid rgba(252, 211, 77, 0.48) !important;
+  border-radius: 12px 0 0 12px !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  font-weight: 800 !important;
+  font-size: 0.86rem !important;
+  box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.24), 0 4px 10px rgba(0, 0, 0, 0.5) !important;
+  transition: transform 0.12s ease, background 0.15s ease !important;
+}
+#stream-modal #fav-p-vlc,
+#stream-modal #fav-p-just,
+#stream-modal #fav-p-mx {
+  background: rgba(28, 16, 6, 0.95) !important;
+  border: 1px solid rgba(252, 211, 77, 0.48) !important;
+  border-left: none !important;
+  border-radius: 0 12px 12px 0 !important;
+  box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.14), 0 4px 10px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* Selector de archivos RD dentro del modal */
+#rd-files-btn {
+  background: rgba(69, 26, 3, 0.65) !important;
+  border: 1px solid rgba(252, 211, 77, 0.40) !important;
+  color: #fde68a !important;
+  border-radius: 11px !important;
+  padding: 9px 12px !important;
+  margin-top: 10px !important;
+}
+#rd-files-box {
+  background: rgba(14, 11, 7, 0.95) !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 12px !important;
+}
+.rdf-it {
+  background: rgba(34, 28, 19, 0.9) !important;
+  border: 1px solid rgba(253, 230, 138, 0.14) !important;
+  color: #f5f5f4 !important;
+  border-radius: 8px !important;
+}
+
+/* Boton Reproductor Integrado (Web / Audio Dual) en Oro Imperial */
+#stream-modal button[onclick*="startStreamAndOpen('web')"] {
+  margin-top: 12px !important;
+  padding: 12px 14px !important;
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.92) 0%, rgba(202, 138, 4, 0.88) 50%, rgba(146, 64, 14, 0.94) 100%) !important;
+  border: 1.5px solid rgba(254, 243, 199, 0.60) !important;
+  border-radius: 13px !important;
+  color: #fffbeb !important;
+  -webkit-text-fill-color: #fffbeb !important;
+  font-weight: 800 !important;
+  font-size: 0.86rem !important;
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 6px 18px rgba(180, 83, 9, 0.35) !important;
+}
+
+/* Boton Cerrar */
+#stream-modal button[onclick*="closeStreamModal"] {
+  margin-top: 10px !important;
+  padding: 10px !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(253, 230, 138, 0.22) !important;
+  border-radius: 12px !important;
+  color: #e7e5e4 !important;
+  -webkit-text-fill-color: #e7e5e4 !important;
+  font-weight: 700 !important;
+}
+
+/* Controles del Reproductor Web Integrado (#kop-tv-modal) en Imperial Gold */
+.wp-top, .wp-controls {
+  background: rgba(14, 11, 7, 0.96) !important;
+  border-color: rgba(253, 230, 138, 0.20) !important;
+}
+.wp-title {
+  color: #fde68a !important;
+}
+.wp-btn {
+  background: linear-gradient(180deg, rgba(56, 30, 9, 0.85), rgba(30, 16, 5, 0.95)) !important;
+  border: 1px solid rgba(252, 211, 77, 0.40) !important;
+  color: #fde68a !important;
+  border-radius: 10px !important;
+}
+#kop-tv-slider {
+  accent-color: #fbbf24 !important;
+}
+#kop-tv-cur-lbl {
+  color: #fbbf24 !important;
+}
+/* === FIN ESTETICA MENU DE REPRODUCTORES === */
+
+
+/* === CAMINO 1: FORMATO DE PANTALLA, MINI-REPRODUCTOR Y SUBTITULOS PRO === */
+#kop-sub-overlay {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: 9%;
+  text-align: center;
+  pointer-events: none;
+  z-index: 25;
+  font-family: 'Plus Jakarta Sans', 'Outfit', sans-serif;
+  font-weight: 800;
+  font-size: 1.15rem;
+  line-height: 1.35;
+  color: #fde047;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.95), 0 0 8px rgba(0,0,0,0.9), -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000;
+}
+#kop-sub-overlay span {
+  background: rgba(8, 7, 5, 0.65);
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+#kop-sub-tools {
+  display: none;
+  gap: 5px;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 6px 8px;
+  background: rgba(24, 19, 12, 0.94);
+  border: 1px solid rgba(253, 230, 138, 0.25);
+  border-radius: 10px;
+}
+#kop-sub-tools.open {
+  display: flex;
+}
+#kop-tv-modal.kop-mini-mode {
+  inset: auto 12px 16px auto !important;
+  width: 245px !important;
+  height: 142px !important;
+  border-radius: 16px !important;
+  border: 1.5px solid rgba(252, 211, 77, 0.65) !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.92), 0 0 18px rgba(180, 83, 9, 0.35) !important;
+  overflow: hidden !important;
+  background: #000 !important;
+  backdrop-filter: none !important;
+}
+#kop-tv-modal.kop-mini-mode .wp-top,
+#kop-tv-modal.kop-mini-mode .wp-controls {
+  display: none !important;
+}
+#kop-tv-modal.kop-mini-mode #kop-sub-overlay {
+  font-size: 0.68rem !important;
+  bottom: 6% !important;
+}
+#kop-mini-bar {
+  display: none;
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  left: 6px;
+  z-index: 35;
+  justify-content: space-between;
+  pointer-events: none;
+}
+#kop-tv-modal.kop-mini-mode #kop-mini-bar {
+  display: flex;
+}
+.kop-mini-btn {
+  pointer-events: auto;
+  background: rgba(14, 11, 7, 0.85);
+  border: 1px solid rgba(252, 211, 77, 0.55);
+  color: #fde68a;
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+#kop-tv-modal .wp-top, #kop-tv-modal .wp-controls {
+  transition: opacity 0.28s ease !important;
+}
+#kop-tv-modal.kop-fs-idle .wp-top,
+#kop-tv-modal.kop-fs-idle .wp-controls {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+/* === FIN CAMINO 1 CSS === */
+
+
+/* === PANTALLA COMPLETA REAL CON CONTROLES FLOTANTES Y SUBTITULOS VISIBLES === */
+#kop-tv-modal:not(.kop-mini-mode) {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  background: #000 !important;
+  overflow: hidden !important;
+  display: none;
+}
+#kop-tv-modal:not(.kop-mini-mode) .wp-video-wrap {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  background: #000 !important;
+  z-index: 1 !important;
+}
+#kop-tv-modal:not(.kop-mini-mode) .wp-video {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  max-width: 100% !important;
+  object-fit: contain;
+  background: #000 !important;
+}
+#kop-tv-modal:not(.kop-mini-mode) .wp-top {
+  position: absolute !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 30 !important;
+  background: linear-gradient(180deg, rgba(10, 8, 5, 0.92) 0%, rgba(10, 8, 5, 0.55) 75%, transparent 100%) !important;
+  border-bottom: none !important;
+  padding: 12px 16px 20px 16px !important;
+  transition: opacity 0.25s ease, transform 0.25s ease !important;
+}
+#kop-tv-modal:not(.kop-mini-mode) .wp-controls {
+  position: absolute !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  z-index: 30 !important;
+  background: linear-gradient(0deg, rgba(10, 8, 5, 0.95) 0%, rgba(10, 8, 5, 0.78) 75%, transparent 100%) !important;
+  border-top: none !important;
+  padding: 18px 14px 14px 14px !important;
+  transition: opacity 0.25s ease, transform 0.25s ease !important;
+}
+#kop-tv-modal:not(.kop-mini-mode) #kop-sub-overlay {
+  position: absolute !important;
+  left: 5% !important;
+  right: 5% !important;
+  bottom: 22% !important;
+  z-index: 20 !important;
+  pointer-events: none !important;
+  transition: bottom 0.25s ease !important;
+}
+/* Cuando los controles se ocultan automaticamente, los subtitulos bajan a su posicion de cine */
+#kop-tv-modal.kop-fs-idle:not(.kop-mini-mode) .wp-top {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translateY(-100%) !important;
+}
+#kop-tv-modal.kop-fs-idle:not(.kop-mini-mode) .wp-controls {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translateY(100%) !important;
+}
+#kop-tv-modal.kop-fs-idle:not(.kop-mini-mode) #kop-sub-overlay {
+  bottom: 7% !important;
+}
+/* === FIN PANTALLA COMPLETA REAL === */
+
+
+#kop-tv-modal:fullscreen,
+#kop-tv-modal:-webkit-full-screen {
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: 100vw !important;
+  max-height: 100vh !important;
+  inset: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: #000 !important;
+}
+
+
+/* === CARGA INSTANTANEA IMPERIAL GOLD (CERO PARPADEO AL ACTUALIZAR) === */
+.kop-logo-text {
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: baseline !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  white-space: nowrap !important;
+  flex-wrap: nowrap !important;
+}
+.kop-word-the-kop {
+  font-family: 'Cinzel Decorative', serif !important;
+  font-weight: 900 !important;
+  font-size: clamp(1.08rem, 4.2vw, 1.65rem) !important;
+  letter-spacing: 0.08em !important;
+  white-space: nowrap !important;
+  display: inline-block !important;
+  background: linear-gradient(180deg, #fef3c7 0%, #fbbf24 55%, #b45309 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  text-shadow: none !important;
+  filter: drop-shadow(0 2px 8px rgba(251, 191, 36, 0.28)) !important;
+}
+.kop-word-cinema {
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-weight: 800 !important;
+  font-style: normal !important;
+  font-size: clamp(0.72rem, 2.7vw, 0.98rem) !important;
+  letter-spacing: 0.22em !important;
+  white-space: nowrap !important;
+  display: inline-block !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  background: none !important;
+  text-shadow: none !important;
+}
+
+/* Boton Atras, Guardar y Actores desde el primer fotograma */
+.kop-back-btn,
+.kop-modal-close-btn,
+.hc-btns button:not([onclick*="kopSmartPlay"]) {
+  background: rgba(69, 26, 3, 0.74) !important;
+  backdrop-filter: blur(14px) !important;
+  -webkit-backdrop-filter: blur(14px) !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  border: 1px solid rgba(252, 211, 77, 0.45) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(253, 230, 138, 0.18) !important;
+  font-weight: 700 !important;
+}
+
+/* Ficha de la pelicula y etiqueta del año (2026) sin destello azul */
+.movie-hero {
+  background: linear-gradient(180deg, rgba(32, 25, 16, 0.68), rgba(18, 14, 9, 0.78)) !important;
+  backdrop-filter: blur(26px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(165%) !important;
+  border: 1px solid rgba(253, 230, 138, 0.24) !important;
+  border-radius: 18px !important;
+  box-shadow: inset 0 1px 1px rgba(253, 230, 138, 0.22), 0 12px 28px -8px rgba(0, 0, 0, 0.82) !important;
+}
+.hero-year {
+  background: rgba(69, 26, 3, 0.78) !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  border: 1px solid rgba(252, 211, 77, 0.42) !important;
+  border-radius: 6px !important;
+}
+
+/* Botones Smart Play y boton Ver de la barra Magnet sin destello verde */
+.hc-btns button[onclick*="kopSmartPlay"],
+form.search-bar button.s {
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.88), rgba(161, 98, 7, 0.88)) !important;
+  color: #fffbeb !important;
+  -webkit-text-fill-color: #fffbeb !important;
+  border: 1px solid rgba(252, 211, 77, 0.58) !important;
+  border-radius: 11px !important;
+  box-shadow: inset 0 1px 0 rgba(254, 243, 199, 0.28), 0 4px 14px rgba(180, 83, 9, 0.32) !important;
+  font-weight: 700 !important;
+}
+/* === FIN CARGA INSTANTANEA IMPERIAL GOLD === */
+
+
+#kop-sub-picker {
+  display: none;
+  position: absolute;
+  bottom: 92px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 90%;
+  max-width: 340px;
+  max-height: 55vh;
+  overflow-y: auto;
+  background: rgba(16, 13, 9, 0.96);
+  border: 1.5px solid rgba(252, 211, 77, 0.55);
+  border-radius: 16px;
+  padding: 10px;
+  z-index: 45;
+  box-shadow: 0 16px 40px rgba(0,0,0,0.95);
+}
+#kop-sub-picker.open { display: block; }
+.kop-sp-item {
+  padding: 10px 12px;
+  margin-bottom: 5px;
+  border-radius: 10px;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(253,230,138,0.14);
+  color: #f5f5f4;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.kop-sp-item.active {
+  background: rgba(180, 83, 9, 0.45);
+  border-color: #fbbf24;
+  color: #fde68a;
+}
+
+.kop-logo-inline{display:inline-flex!important;flex-direction:row!important;align-items:baseline!important;justify-content:center!important;gap:7px!important;white-space:nowrap!important;}
+#gemini-modal{background:rgba(6,5,3,.75)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important;}
+.gemini-modal-card{background:linear-gradient(180deg,rgba(32,25,16,.95),rgba(16,12,8,.98))!important;border:1.5px solid rgba(253,230,138,.28)!important;border-radius:22px!important;box-shadow:inset 0 1px 1px rgba(253,230,138,.25),0 25px 65px rgba(0,0,0,.92)!important;}
+.gemini-modal-top-accent{background:linear-gradient(90deg,transparent,#fbbf24,transparent)!important;height:3px!important;}
+.gemini-modal-header,.gemini-modal-tabs{border-color:rgba(253,230,138,.16)!important;background:rgba(14,11,7,.9)!important;}
+.gemini-modal-badge,.gemini-recom-search-btn,.gemini-chip,.gemini-input-row button{background:rgba(69,26,3,.76)!important;border:1px solid rgba(252,211,77,.45)!important;color:#fde68a!important;-webkit-text-fill-color:#fde68a!important;border-radius:10px!important;}
+.gemini-modal-h2{background:linear-gradient(90deg,#fef3c7,#fbbf24,#fde68a)!important;-webkit-background-clip:text!important;-webkit-text-fill-color:transparent!important;}
+.gemini-tab-btn.active{color:#fde68a!important;border-bottom-color:#fbbf24!important;background:rgba(69,26,3,.5)!important;}
+.gemini-recom-card,.gemini-info-item,.gemini-msg-ai{background:rgba(34,28,19,.9)!important;border:1px solid rgba(253,230,138,.2)!important;border-radius:14px!important;color:#f5f5f4!important;}
+.gemini-recom-reason,.gemini-chat-box{background:rgba(14,11,7,.85)!important;border:1px solid rgba(253,230,138,.16)!important;color:#e7e5e4!important;}
+.gemini-msg-user{background:linear-gradient(135deg,#b45309,#92400e)!important;color:#fffbeb!important;}
+.gemini-input-row input{background:rgba(18,14,9,.9)!important;border:1px solid rgba(253,230,138,.28)!important;color:#fffbeb!important;}
+#kop-tv-video{filter:none!important;}
+#kop-tv-video.kop-sharp-on{filter:url(#kop-stremio-upscale) contrast(1.045) saturate(1.04)!important;transform:translateZ(0)!important;}
+#kop-aud-picker{display:none;position:absolute;bottom:92px;left:50%;transform:translateX(-50%);width:90%;max-width:340px;max-height:55vh;overflow-y:auto;background:rgba(16,13,9,.97);border:1.5px solid rgba(252,211,77,.55);border-radius:16px;padding:10px;z-index:45;box-shadow:0 16px 40px rgba(0,0,0,.95);}
+#kop-aud-picker.open{display:block;}
+#kop-dbltap-badge{position:absolute;top:50%;transform:translateY(-50%);padding:10px 16px;border-radius:20px;background:rgba(16,12,8,.88);border:1px solid rgba(252,211,77,.55);color:#fde68a;font-weight:800;font-size:.95rem;pointer-events:none;opacity:0;transition:opacity .2s ease;z-index:38;}
+#kop-dbltap-badge.show{opacity:1;}
+#kop-health-modal{display:none;position:fixed;inset:0;background:rgba(6,5,3,.82);z-index:10300;align-items:center;justify-content:center;padding:16px;}
+#kop-health-modal.open{display:flex;}
+.kop-health-box{width:100%;max-width:380px;background:linear-gradient(180deg,#1d160e,#100c08);border:1.5px solid rgba(252,211,77,.45);border-radius:20px;padding:18px;color:#f5f5f4;box-shadow:0 24px 55px rgba(0,0,0,.92);}
+.kop-health-row{display:flex;justify-content:space-between;align-items:center;padding:9px 11px;margin-top:7px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(253,230,138,.14);font-size:.84rem;}
+.kop-clear-filters-btn{grid-column:1 / -1;height:28px;border-radius:9px;background:rgba(127,29,29,.45);border:1px solid rgba(248,113,113,.45);color:#fecaca;font-size:.75rem;font-weight:700;cursor:pointer;display:none;align-items:center;justify-content:center;}
+.kop-clear-filters-btn.show{display:flex;}

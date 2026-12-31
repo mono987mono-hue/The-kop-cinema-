@@ -1,0 +1,490 @@
+
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>{{ person.name }} - Filmografía y Series</title>
+<link rel="stylesheet" href="/static/kop.css?v=20">
+<style>
+* {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+}
+body {
+    margin: 0;
+    padding: 0;
+    background: #090c13;
+    color: #f1f5f9;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    min-height: 100vh;
+}
+.actor-container {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 16px 12px 60px;
+}
+.top-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.back-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #141c2c;
+    color: #cbd5e1;
+    text-decoration: none;
+    font-size: 0.86rem;
+    font-weight: 600;
+    padding: 8px 16px;
+    border-radius: 20px;
+    border: 1px solid #25334a;
+    transition: all 0.15s ease;
+    cursor: pointer;
+}
+.back-btn:hover {
+    background: #1e293b;
+    color: #fff;
+    border-color: #3b82f6;
+}
+.back-btn:active {
+    transform: scale(0.96);
+}
+.brand-hint {
+    font-size: 0.78rem;
+    color: #64748b;
+    font-weight: 500;
+}
+.actor-profile-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 20px;
+    padding: 14px 16px;
+    background: #101624;
+    border-radius: 16px;
+    border: 1px solid #1e293b;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+}
+.actor-avatar {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    object-fit: cover;
+    object-position: top;
+    border: 2.5px solid #3b82f6;
+    background: #1e293b;
+    flex-shrink: 0;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.5);
+}
+.actor-avatar-placeholder {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    border: 2.5px solid #3b82f6;
+    background: #1e293b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    flex-shrink: 0;
+}
+.actor-info {
+    flex: 1;
+    min-width: 0;
+}
+.actor-name {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: #ffffff;
+    margin: 0 0 4px;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
+}
+.actor-meta {
+    font-size: 0.84rem;
+    color: #94a3b8;
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.actor-badge {
+    background: rgba(168,85,247,0.18);
+    color: #d8b4fe;
+    border: 1px solid rgba(168,85,247,0.35);
+    padding: 2px 8px;
+    border-radius: 12px;
+    font-size: 0.74rem;
+    font-weight: 600;
+}
+.controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+}
+.filter-tabs {
+    display: flex;
+    gap: 6px;
+    background: #101624;
+    padding: 4px;
+    border-radius: 12px;
+    border: 1px solid #1e293b;
+}
+.tab-btn {
+    background: transparent;
+    border: none;
+    color: #94a3b8;
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.tab-btn.active {
+    background: #2563eb;
+    color: #ffffff;
+}
+.sort-select {
+    background: #101624;
+    color: #cbd5e1;
+    border: 1px solid #1e293b;
+    border-radius: 10px;
+    padding: 7px 12px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    outline: none;
+}
+.sort-select:focus {
+    border-color: #3b82f6;
+}
+.movie-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px 10px;
+}
+@media (min-width: 600px) {
+    .movie-grid {
+        grid-template-columns: repeat(4, 1fr);
+        gap: 22px 14px;
+    }
+}
+@media (min-width: 900px) {
+    .movie-grid {
+        grid-template-columns: repeat(5, 1fr);
+        gap: 24px 16px;
+    }
+}
+.movie-card {
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1);
+    user-select: none;
+}
+.movie-card:hover {
+    transform: translateY(-4px);
+}
+.movie-card:active {
+    transform: scale(0.96);
+}
+.poster-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    border-radius: 14px;
+    overflow: hidden;
+    background: #171d2b;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+}
+.poster-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    border-radius: 14px;
+    transition: transform 0.25s ease;
+}
+.movie-card:hover .poster-img {
+    transform: scale(1.03);
+}
+.type-badge {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    background: rgba(15, 23, 42, 0.85);
+    color: #60a5fa;
+    padding: 2px 6px;
+    border-radius: 6px;
+    font-size: 0.64rem;
+    font-weight: 700;
+    
+    border: 1px solid rgba(255,255,255,0.12);
+}
+.movie-info {
+    margin-top: 8px;
+    display: flex;
+    flex-direction: column;
+}
+.movie-title {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #ffffff;
+    line-height: 1.25;
+    margin: 0;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+}
+.movie-year {
+    font-size: 0.82rem;
+    color: #9ca3af;
+    font-weight: 500;
+    margin-top: 3px;
+}
+.movie-rating {
+    font-size: 0.82rem;
+    color: #f1f5f9;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 2px;
+}
+.star-icon {
+    color: #eab308;
+    font-size: 0.9rem;
+}
+.empty-state {
+    text-align: center;
+    padding: 48px 16px;
+    background: #101624;
+    border-radius: 16px;
+    border: 1px solid #1e293b;
+    margin-top: 20px;
+}
+.empty-state h3 {
+    margin: 0 0 8px;
+    font-size: 1.2rem;
+    color: #f8fafc;
+}
+.empty-state p {
+    margin: 0 0 16px;
+    font-size: 0.88rem;
+    color: #94a3b8;
+}
+.loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(9,12,19,0.88);
+    backdrop-filter: blur(6px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    z-index: 9999;
+}
+.spinner {
+    width: 42px;
+    height: 42px;
+    border: 3px solid rgba(59,130,246,0.2);
+    border-top-color: #3b82f6;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+    to { transform: rotate(360deg); }
+}
+.loading-text {
+    margin-top: 14px;
+    font-size: 0.92rem;
+    color: #e2e8f0;
+    font-weight: 600;
+}
+.loading-subtext {
+    margin-top: 4px;
+    font-size: 0.78rem;
+    color: #94a3b8;
+}
+</style>
+<link id="kop-google-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
+<link rel="stylesheet" href="/kop_series.css?v=1791929064">
+</head>
+<body>
+
+<div class="actor-container">
+    <div class="top-nav">
+        <a href="javascript:void(0)" onclick="goBack()" class="back-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            <span>Volver al buscador</span>
+        </a>
+        <span class="brand-hint">Filmografía TMDB</span>
+    </div>
+
+    <div class="actor-profile-card">
+        {% if person.avatar %}
+        <img src="{{ person.avatar }}" alt="{{ person.name }}" class="actor-avatar">
+        {% else %}
+        <div class="actor-avatar-placeholder">👤</div>
+        {% endif %}
+        <div class="actor-info">
+            <h1 class="actor-name">{{ person.name }}</h1>
+            <div class="actor-meta">
+                <span class="actor-badge">🎭 {{ person.department }}</span>
+                <span>🎬 {{ items|length }} producciones</span>
+            </div>
+        </div>
+    </div>
+
+    {% if items %}
+    <div class="controls-row">
+        <div class="filter-tabs">
+            <button type="button" class="tab-btn active" data-filter="all" onclick="setFilter('all')">Todos ({{ items|length }})</button>
+            {% if movies_count %}
+            <button type="button" class="tab-btn" data-filter="movie" onclick="setFilter('movie')">Películas ({{ movies_count }})</button>
+            {% endif %}
+            {% if series_count %}
+            <button type="button" class="tab-btn" data-filter="tv" onclick="setFilter('tv')">Series ({{ series_count }})</button>
+            {% endif %}
+        </div>
+        <select class="sort-select" onchange="changeSort(this.value)">
+            <option value="pop">⭐ Más populares</option>
+            <option value="year">📅 Más recientes</option>
+            <option value="rating">★ Mejor valoradas</option>
+        </select>
+    </div>
+
+    <div class="movie-grid" id="movie-grid">
+        {% for item in items %}
+        <div class="movie-card" 
+             data-type="{{ item.media_type }}" 
+             data-year="{{ item.year }}" 
+             data-rating="{{ item.rating }}" 
+             data-pop="{{ item.popularity }}" 
+             data-title="{{ item.title_orig or item.title_es }}"
+             onclick="openMovie(this)">
+            <div class="poster-wrap">
+                <img src="{{ item.poster }}" alt="{{ item.display_title }}" class="poster-img" loading="lazy">
+                {% if item.media_type == 'tv' %}
+                <span class="type-badge">Serie</span>
+                {% endif %}
+            </div>
+            <div class="movie-info">
+                <div class="movie-title" title="{{ item.display_title }}">{{ item.display_title }}</div>
+                {% if item.year %}
+                <div class="movie-year">{{ item.year }}</div>
+                {% endif %}
+                <div class="movie-rating">
+                    <span class="star-icon">★</span> {{ item.rating }}
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <h3>No se encontraron producciones</h3>
+        <p>No se pudieron obtener películas o series para este actor.</p>
+        <a href="/" class="back-btn">Ir al buscador principal</a>
+    </div>
+    {% endif %}
+</div>
+
+<div class="loading-overlay" id="loading-overlay">
+    <div class="spinner"></div>
+    <div class="loading-text" id="loading-title">Cargando opciones...</div>
+    <div class="loading-subtext">Buscando torrents, Real-Debrid y servidores...</div>
+</div>
+
+<script>
+let currentFilter = 'all';
+let currentSort = 'pop';
+
+function goBack() {
+    if (window.history.length > 1) {
+        window.history.back();
+    } else {
+        location.href = '/';
+    }
+}
+
+function openMovie(cardEl) {
+    const title = cardEl.getAttribute('data-title');
+    if (!title) return;
+    const overlay = document.getElementById('loading-overlay');
+    const titleEl = document.getElementById('loading-title');
+    if (overlay) overlay.style.display = 'flex';
+    if (titleEl) titleEl.textContent = 'Buscando opciones para "' + title + '"...';
+    location.href = '/?q=' + encodeURIComponent(title);
+}
+
+function setFilter(type) {
+    currentFilter = type;
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-filter') === type);
+    });
+    applyFilterAndSort();
+}
+
+function changeSort(val) {
+    currentSort = val;
+    applyFilterAndSort();
+}
+
+function applyFilterAndSort() {
+    const grid = document.getElementById('movie-grid');
+    if (!grid) return;
+    const cards = Array.from(grid.querySelectorAll('.movie-card'));
+    
+    cards.forEach(card => {
+        const mType = card.getAttribute('data-type');
+        const matches = (currentFilter === 'all') || (currentFilter === 'movie' && mType === 'movie') || (currentFilter === 'tv' && mType === 'tv');
+        card.style.display = matches ? 'flex' : 'none';
+    });
+
+    cards.sort((a, b) => {
+        if (currentSort === 'pop') {
+            const popA = parseFloat(a.getAttribute('data-pop') || 0);
+            const popB = parseFloat(b.getAttribute('data-pop') || 0);
+            return popB - popA;
+        } else if (currentSort === 'year') {
+            const yrA = parseInt(a.getAttribute('data-year') || 0);
+            const yrB = parseInt(b.getAttribute('data-year') || 0);
+            return yrB - yrA;
+        } else if (currentSort === 'rating') {
+            const rA = parseFloat(a.getAttribute('data-rating') || 0);
+            const rB = parseFloat(b.getAttribute('data-rating') || 0);
+            return rB - rA;
+        }
+        return 0;
+    });
+
+    cards.forEach(c => grid.appendChild(c));
+}
+</script>
+
+
+    
+    
+
+
+
+
+<script src="/kop_series.js?v=202605"></script></body>
+</html>

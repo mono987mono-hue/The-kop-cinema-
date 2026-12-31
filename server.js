@@ -1,95 +1,66 @@
-const WebTorrent = require('webtorrent');
 const http = require('http');
+const torrentStream = require('torrent-stream');
 
 const magnet = process.argv[2];
 const port = parseInt(process.argv[3], 10) || 8888;
+const epHint = (process.argv[4] || '').toLowerCase();
 
-if (!magnet) {
-  process.exit(1);
-}
+if (!magnet) { process.exit(1); }
 
-// Evitar que Node.js muera cuando el reproductor reconecta o salta en la barra de tiempo
-process.on('uncaughtException', err => {
-  if (err.code === 'PREMATURE_CLOSE' || err.message.includes('Writable stream closed')) {
-    return; // Ignorar cierre normal de sockets por VLC / Just Player
-  }
-  console.error('[Error Node]:', err.message);
+const engine = torrentStream(magnet, {
+  connections: 60,
+  uploads: 0,
+  path: '/data/data/com.termux/files/usr/tmp/kop_p2p',
+  trackers: [
+    'udp://tracker.opentrackr.org:1337/announce',
+    'udp://open.stealth.si:80/announce',
+    'udp://tracker.torrent.eu.org:451/announce',
+    'udp://tracker.openbittorrent.com:6969/announce',
+    'udp://explodie.org:6969/announce'
+  ]
 });
 
-const TRACKERS = [
-  'udp://tracker.opentrackr.org:1337/announce',
-  'udp://open.stealth.si:80/announce',
-  'udp://tracker.torrent.eu.org:451/announce',
-  'udp://tracker.openbittorrent.com:6969/announce',
-  'udp://exodus.desync.com:6969/announce',
-  'wss://tracker.openwebtorrent.com'
-];
+engine.on('ready', () => {
+  const files = engine.files.filter(f => /\.(mkv|mp4|avi|webm)$/i.test(f.name));
+  if (files.length === 0) { process.exit(1); }
 
-const client = new WebTorrent({ maxConns: 60 });
-
-client.add(magnet, { announce: TRACKERS }, torrent => {
-  const file = torrent.files.find(f => 
-    /\.(mp4|mkv|avi|mov|webm)$/i.test(f.name)
-  ) || torrent.files[0];
-
-  if (!file) {
-    process.exit(1);
+  let target = files[0];
+  if (epHint) {
+    const matched = files.find(f => f.name.toLowerCase().includes(epHint));
+    if (matched) target = matched;
+  }
+  if (!epHint && files.length > 1) {
+    target = files.reduce((prev, curr) => (curr.length > prev.length ? curr : prev), files[0]);
   }
 
-  const ext = (file.name.split('.').pop() || '').toLowerCase();
-  let mimeType = 'video/mp4';
-  if (ext === 'mkv') mimeType = 'video/x-matroska';
-  else if (ext === 'webm') mimeType = 'video/webm';
-  else if (ext === 'avi') mimeType = 'video/x-msvideo';
-
-  file.select();
+  target.select();
 
   const server = http.createServer((req, res) => {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-    res.setHeader('Access-Control-Allow-Headers', '*');
-    res.setHeader('Accept-Ranges', 'bytes');
-
-    if (req.method === 'HEAD') {
-      res.writeHead(200, {
-        'Content-Length': file.length,
-        'Content-Type': mimeType
-      });
-      return res.end();
-    }
-
     const range = req.headers.range;
     if (!range) {
       res.writeHead(200, {
-        'Content-Length': file.length,
-        'Content-Type': mimeType
+        'Content-Length': target.length,
+        'Content-Type': 'video/x-matroska',
+        'Accept-Ranges': 'bytes'
       });
-      const stream = file.createReadStream();
-      stream.on('error', () => {});
-      req.on('close', () => stream.destroy());
-      return stream.pipe(res);
+      target.createReadStream().pipe(res);
+      return;
     }
-
-    const parts = range.replace(/bytes=/, "").split("-");
+    const parts = range.replace(/bytes=/, '').split('-');
     const start = parseInt(parts[0], 10);
-    const end = parts[1] ? parseInt(parts[1], 10) : file.length - 1;
-    const chunksize = (end - start) + 1;
-
+    const end = parts[1] ? parseInt(parts[1], 10) : target.length - 1;
     res.writeHead(206, {
-      'Content-Range': `bytes ${start}-${end}/${file.length}`,
-      'Content-Length': chunksize,
-      'Content-Type': mimeType
+      'Content-Range': `bytes ${start}-${end}/${target.length}`,
+      'Accept-Ranges': 'bytes',
+      'Content-Length': (end - start) + 1,
+      'Content-Type': 'video/x-matroska'
     });
-
-    const stream = file.createReadStream({ start, end });
-    // Proteger el stream contra cierres bruscos del reproductor
-    stream.on('error', () => {});
-    req.on('close', () => stream.destroy());
-    stream.pipe(res);
+    target.createReadStream({ start, end }).pipe(res);
   });
 
   server.listen(port, '0.0.0.0', () => {
-    console.log(`READY ${port} /${encodeURIComponent(file.name)}`);
+    console.log(`READY ${port} /video.mkv`);
   });
-
-  server.on('error', () => process.exit(1));
 });
+
+engine.on('idle', () => {});

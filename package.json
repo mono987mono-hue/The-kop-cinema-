@@ -1,5 +1,6 @@
 {
   "dependencies": {
+    "torrent-stream": "^1.2.1",
     "webtorrent": "^1.9.7"
   }
 }
