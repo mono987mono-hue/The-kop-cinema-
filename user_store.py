@@ -315,18 +315,20 @@ def export_user_data():
 
 def import_user_data(payload):
     if not isinstance(payload, dict):
-        return {"ok": False, "imported": 0}
-    imported = 0
+        return {"ok": False, "imported": 0, "imported_history": 0, "imported_watchlist": 0, "imported_episodes": 0}
+    imported_history = 0
+    imported_watchlist = 0
+    imported_episodes = 0
     for it in payload.get("history") or []:
         if upsert_history(it):
-            imported += 1
+            imported_history += 1
     for it in payload.get("watchlist") or []:
         if upsert_watchlist(it):
-            imported += 1
+            imported_watchlist += 1
     for ep in payload.get("watched_episodes") or []:
         if isinstance(ep, str):
             set_watched_episode(ep, True)
-            imported += 1
+            imported_episodes += 1
         elif isinstance(ep, dict) and ep.get("ep_key"):
             set_watched_episode(
                 ep.get("ep_key"),
@@ -335,5 +337,12 @@ def import_user_data(payload):
                 ep.get("season", 0),
                 ep.get("episode", 0),
             )
-            imported += 1
-    return {"ok": True, "imported": imported}
+            imported_episodes += 1
+    imported = imported_history + imported_watchlist + imported_episodes
+    return {
+        "ok": True,
+        "imported": imported,
+        "imported_history": imported_history,
+        "imported_watchlist": imported_watchlist,
+        "imported_episodes": imported_episodes,
+    }

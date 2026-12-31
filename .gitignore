@@ -3,3 +3,10 @@ rd_cache.json
 __pycache__/
 *.pyc
 *.bak
+*.db
+*.db-wal
+*.db-shm
+*.log
+*.jsonl
+backups/
+.env

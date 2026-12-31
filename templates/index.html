@@ -5,7 +5,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="The Kop Cinema">
 <meta name="description" content="The Kop Cinema - Cine, Películas y Catálogo Streaming Stremio">
-<link rel="icon" type="image/svg+xml" href="/icon-192.png?v=lfc_gold_hd">
+<link rel="icon" type="image/png" href="/icon-192.png?v=lfc_gold_hd">
 <link rel="apple-touch-icon" href="/icon-192.png?v=lfc_gold_hd">
 <link rel="manifest" href="/manifest.json?v=lfc_gold_hd">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -14,11 +14,8 @@
 
 <link id="kop-google-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
 
-    
-    
-
-<link rel="stylesheet" href="/kop_series.css?v=23">
-<link rel="stylesheet" href="/static/kop.css?v=23">
+<link rel="stylesheet" href="/static/kop_series.css?v=24">
+<link rel="stylesheet" href="/static/kop.css?v=24">
 </head><body>
 <div id="toast"></div>
 <!-- === KOP NETFLIX INTRO START === -->
@@ -353,7 +350,7 @@
     {% for r in dmm_results %}
     {% set src_lbl = r.source or 'Debrid Media Manager' %}
     {% set is_dir_http = r.is_direct_http or (not r.detail_url.startswith('magnet:') and not r.detail_url.startswith('/')) %}
-    <div class="torrent-card kop-stremio-card {% if r.is_multi %}highlight-multi{% endif %}" data-source="{{ src_lbl }}" data-addon-rank="{{ r.addon_rank if r.addon_rank is defined else 950 }}" data-direct="{{ 'true' if is_dir_http else 'false' }}" data-multi="{{ 'true' if r.is_multi else 'false' }}" data-latino="{{ 'true' if r.is_latino else 'false' }}" data-quality="{{ r.quality }}" data-instant="{{ 'true' if r.instant_rd else 'false' }}" data-is4k="{{ 'true' if ('2160' in (r.quality or '') or '4k' in (r.quality or '').lower()) else 'false' }}" data-sizemb="{{ r.size_mb or 0 }}" data-seeds="{{ r.seeds_int or 0 }}" data-codec="{{ r.codec or '' }}">
+    <div class="torrent-card kop-stremio-card {% if r.is_multi %}highlight-multi{% endif %}" data-source="{{ src_lbl }}" data-addon-rank="{{ r.addon_rank if r.addon_rank is defined else 950 }}" data-direct="{{ 'true' if is_dir_http else 'false' }}" data-multi="{{ 'true' if r.is_multi else 'false' }}" data-latino="{{ 'true' if r.is_latino else 'false' }}" data-quality="{{ r.quality }}" data-instant="{{ 'true' if r.instant_rd else 'false' }}" data-is4k="{{ 'true' if r.is_4k_hdr else 'false' }}" data-sizemb="{{ r.size_mb or 0 }}" data-seeds="{{ r.seeds_int or 0 }}" data-codec="{{ r.codec or '' }}">
       <div class="kop-sc-head">
         <button type="button" class="kop-sc-play {% if is_dir_http %}is-direct{% elif r.instant_rd %}is-rd{% endif %}" aria-label="Reproducir">▶</button>
         <div class="kop-sc-head-main">
@@ -466,7 +463,7 @@
   {% if direct_results %}
     {% for r in direct_results %}
     {% set src_lbl = r.source or 'Directo' %}
-    <div class="torrent-card kop-stremio-card {% if r.is_multi %}highlight-multi{% endif %}" data-source="{{ src_lbl }}" data-addon-rank="{{ r.addon_rank if r.addon_rank is defined else 950 }}" data-direct="{{ 'true' if r.is_direct_http else 'false' }}" data-multi="{{ 'true' if r.is_multi else 'false' }}" data-latino="{{ 'true' if r.is_latino else 'false' }}" data-quality="{{ r.quality }}" data-instant="{{ 'true' if r.instant_rd else 'false' }}" data-is4k="{{ 'true' if ('2160' in (r.quality or '') or '4k' in (r.quality or '').lower()) else 'false' }}" data-sizemb="{{ r.size_mb or 0 }}" data-seeds="{{ r.seeds_int or 0 }}" data-codec="{{ r.codec or '' }}">
+    <div class="torrent-card kop-stremio-card {% if r.is_multi %}highlight-multi{% endif %}" data-source="{{ src_lbl }}" data-addon-rank="{{ r.addon_rank if r.addon_rank is defined else 950 }}" data-direct="{{ 'true' if r.is_direct_http else 'false' }}" data-multi="{{ 'true' if r.is_multi else 'false' }}" data-latino="{{ 'true' if r.is_latino else 'false' }}" data-quality="{{ r.quality }}" data-instant="{{ 'true' if r.instant_rd else 'false' }}" data-is4k="{{ 'true' if r.is_4k_hdr else 'false' }}" data-sizemb="{{ r.size_mb or 0 }}" data-seeds="{{ r.seeds_int or 0 }}" data-codec="{{ r.codec or '' }}">
       <div class="kop-sc-head">
         <button type="button" class="kop-sc-play {% if r.is_direct_http %}is-direct{% elif r.instant_rd %}is-rd{% endif %}" aria-label="Reproducir">▶</button>
         <div class="kop-sc-head-main">
@@ -578,7 +575,7 @@
   {% if nyaa_results %}
     {% for r in nyaa_results %}
     {% set src_lbl = r.source or 'Nyaa' %}
-    <div class="torrent-card kop-stremio-card {% if r.is_multi %}highlight-multi{% endif %}" data-source="{{ src_lbl }}" data-addon-rank="{{ r.addon_rank if r.addon_rank is defined else 950 }}" data-direct="false" data-multi="{{ 'true' if r.is_multi else 'false' }}" data-quality="{{ r.quality }}" data-is4k="{{ 'true' if ('2160' in (r.quality or '') or '4k' in (r.quality or '').lower()) else 'false' }}" data-sizemb="{{ r.size_mb or 0 }}" data-seeds="{{ r.seeds_int or 0 }}" data-codec="{{ r.codec or '' }}">
+    <div class="torrent-card kop-stremio-card {% if r.is_multi %}highlight-multi{% endif %}" data-source="{{ src_lbl }}" data-addon-rank="{{ r.addon_rank if r.addon_rank is defined else 950 }}" data-direct="false" data-multi="{{ 'true' if r.is_multi else 'false' }}" data-quality="{{ r.quality }}" data-is4k="{{ 'true' if r.is_4k_hdr else 'false' }}" data-sizemb="{{ r.size_mb or 0 }}" data-seeds="{{ r.seeds_int or 0 }}" data-codec="{{ r.codec or '' }}">
       <div class="kop-sc-head">
         <button type="button" class="kop-sc-play" aria-label="Reproducir">▶</button>
         <div class="kop-sc-head-main">
@@ -876,22 +873,6 @@
   </div>
 </div>
 
-<script src="/kop_player_pro.js?v=202725"></script>
-<script src="/kop_series.js?v=21"></script>
-
-<!-- === KOP PREMIUM MENU & ANIMATIONS START === -->
-
-<!-- === KOP PREMIUM MENU & ANIMATIONS END === -->
-<!-- === KOP MULTI FILTER 10BIT & BLURAY START === -->
-
-<!-- === KOP MULTI FILTER 10BIT & BLURAY END === -->
-
-<!-- === KOP LUXURY PREVIEW MODAL START === -->
-
-<!-- === KOP LUXURY PREVIEW MODAL END === -->
-
-<!-- === KOP VAULT DRAWER START === -->
-
 <button type="button" class="kop-vault-edge-tab" onclick="openKopVault()" title="Abrir Películas Para Ver">🎥 NOTAS</button>
 
 <div id="kop-vault-backdrop" class="kop-vault-backdrop" onclick="if(event.target===this)closeKopVault()">
@@ -936,7 +917,7 @@
 <div id="kop-status-modal" class="kop-status-backdrop" style="display:none;" onclick="if(event.target===this)closeKopStatusModal()">
  <div class="kop-status-dialog">
   <div class="kv-hdr-top" style="margin-bottom:12px;">
-   <div class="kv-title">📡 ESTADO DE FUENTES (v23)</div>
+   <div class="kv-title">📡 ESTADO DE FUENTES (v24)</div>
    <button type="button" class="kv-close" onclick="closeKopStatusModal()">✕</button>
   </div>
   <div id="kop-status-body" class="kop-status-body">Cargando diagnóstico...</div>
@@ -995,7 +976,7 @@ window.__KOP_PAGE__ = {
   pending_search_id: {{ pending_search_id|tojson }},
   pendingSearchId: {{ pending_search_id|tojson }},
   title: {{ (meta.get('title_latino') or meta.get('title_orig') or query)|tojson }},
-  poster: {{ (meta.get('poster') or '')|tojson }},
+  poster: {{ (meta.get('poster_url') or meta.get('poster') or '')|tojson }},
   media_type: {{ (meta.get('media_type') or 'movie')|tojson }},
   tmdb_id: {{ (meta.get('tmdb_id') or '')|tojson }},
   season: {{ (season_num or 0)|tojson }},
@@ -1010,5 +991,7 @@ window.__KOP_PAGE__ = {
   prevEpLabel: {{ (prev_ep_label or '')|tojson }}
 };
 </script>
-<script src="/static/kop.js?v=23"></script>
+<script src="/static/kop.js?v=24"></script>
+<script src="/static/kop_player_pro.js?v=24"></script>
+<script src="/static/kop_series.js?v=24"></script>
 </body></html>

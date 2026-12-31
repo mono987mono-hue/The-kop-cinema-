@@ -532,11 +532,6 @@ def _req_sid():
 def _resolve_mkv_url(u):
     if not u:
         return ""
-    if "/latam_stream/video.mp4?u=" in u:
-        try:
-            return urllib.parse.unquote(u.split("?u=", 1)[1].split("&")[0])
-        except Exception:
-            pass
     m = re.search(r"/rd_proxy/([a-z0-9_]+)\.mkv", u, re.I)
     if m:
         rk = m.group(1).lower()

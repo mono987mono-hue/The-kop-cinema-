@@ -2068,12 +2068,12 @@ body::before, #kop-modal, .kop-modal-backdrop {
   gap: 6px;
   cursor: pointer;
 }
-.wp-overlay.kop-locked .wp-controls,
-.wp-overlay.kop-locked .wp-top-bar {
+#kop-tv-modal.kop-locked .wp-controls,
+#kop-tv-modal.kop-locked .wp-top {
   opacity: 0 !important;
   pointer-events: none !important;
 }
-.wp-overlay.kop-locked .kop-lock-unlock-btn {
+#kop-tv-modal.kop-locked .kop-lock-unlock-btn {
   display: inline-flex;
 }
 .wp-btn {

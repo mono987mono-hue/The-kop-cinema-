@@ -1307,11 +1307,20 @@ document.addEventListener('DOMContentLoaded', () => {
   box.appendChild(frag);
 
   var audio = new Audio("/tudum.mp3");
-  var started = false, tFade = null, tEnd = null, vInterval = null;
+  var started = false, tFade = null, tEnd = null, vInterval = null, unlockFn = null;
+
+  function cleanupUnlock(){
+    if(unlockFn){
+      document.removeEventListener('touchstart', unlockFn);
+      document.removeEventListener('click', unlockFn);
+      unlockFn = null;
+    }
+  }
 
   window.endKopIntro = function(e){
     if(e) e.stopPropagation();
     clearTimeout(tFade); clearTimeout(tEnd); clearInterval(vInterval);
+    cleanupUnlock();
     try { audio.pause(); } catch(err){}
     if(el){
       el.classList.add('knf-fadeout');
@@ -1343,9 +1352,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if(p && p.then){
       p.then(runGpuShow).catch(function(){
         runGpuShow();
-        var unlock = function(){ audio.play().catch(function(){}); };
-        document.addEventListener('touchstart', unlock, {once:true, passive:true});
-        document.addEventListener('click', unlock, {once:true});
+        unlockFn = function(){ cleanupUnlock(); if(el && el.style.display !== 'none') audio.play().catch(function(){}); };
+        document.addEventListener('touchstart', unlockFn, {once:true, passive:true});
+        document.addEventListener('click', unlockFn, {once:true});
       });
     } else { runGpuShow(); }
   });
@@ -1444,6 +1453,7 @@ function openStreamMenu(m, t, useRD, forceMenu) {
 var kopTvRawUrl = '', kopTvRemux = true, kopTvAudio = 0, kopTvOffset = 0, kopTvTotalDur = 0, kopTvDragging = false, kopTvAudioCount = 2, kopTvTracks = [], kopTvHistoryPushed = false;
 var kopDirectAuxAudio = null, kopDirectAudioBase = 0, kopDirectSeeking = false, kopLastSyncCheck = 0, kopNextEpPrefetched = false;
 var KOP_TV_SID = 'tab_' + Math.random().toString(36).slice(2, 10);
+window.KOP_TV_SID = KOP_TV_SID;
 
 function kopLog() {}
 
@@ -3670,7 +3680,7 @@ if (document.readyState === 'loading') {
       showHud(on ? '✨ Nitidez activada' : 'Nitidez desactivada');
     };
     window.kopTvToggleLock = function(forceState) {
-      const ov = document.getElementById('kop-tv-overlay') || wrap.closest('.wp-overlay');
+      const ov = document.getElementById('kop-tv-modal') || wrap.closest('.wp-modal');
       if (!ov) return;
       const next = (typeof forceState === 'boolean') ? forceState : !ov.classList.contains('kop-locked');
       ov.classList.toggle('kop-locked', next);
@@ -3686,7 +3696,7 @@ if (document.readyState === 'loading') {
     let brightness = 1.0;
 
     wrap.addEventListener('touchstart', function(ev) {
-      const ov = document.getElementById('kop-tv-overlay') || wrap.closest('.wp-overlay');
+      const ov = document.getElementById('kop-tv-modal') || wrap.closest('.wp-modal');
       if (ov && ov.classList.contains('kop-locked')) return;
       if (!ev.touches || ev.touches.length !== 1) return;
       const t = ev.touches[0];
@@ -3712,7 +3722,7 @@ if (document.readyState === 'loading') {
     }, { passive: false });
 
     wrap.addEventListener('touchmove', function(ev) {
-      const ov = document.getElementById('kop-tv-overlay') || wrap.closest('.wp-overlay');
+      const ov = document.getElementById('kop-tv-modal') || wrap.closest('.wp-modal');
       if (ov && ov.classList.contains('kop-locked')) return;
       if (!ev.touches || ev.touches.length !== 1) return;
       const t = ev.touches[0];
@@ -3736,8 +3746,10 @@ if (document.readyState === 'loading') {
     }, { passive: false });
 
     setInterval(function() {
-      if (!video.paused && video.currentTime > 15 && typeof window.kopSaveContinue === 'function') {
-        window.kopSaveContinue('', video.currentTime, video.duration || 0);
+      const realPos = (typeof kopTvRemux !== 'undefined' && kopTvRemux) ? ((Number(kopTvOffset) || 0) + (video.currentTime || 0)) : (video.currentTime || 0);
+      const totalDur = (typeof kopTvTotalDur !== 'undefined' && kopTvTotalDur > 0) ? kopTvTotalDur : (isFinite(video.duration) ? video.duration : 0);
+      if (!video.paused && realPos > 15 && typeof window.kopSaveContinue === 'function') {
+        window.kopSaveContinue('', realPos, totalDur);
       }
     }, 15000);
   }
@@ -3750,6 +3762,9 @@ if (document.readyState === 'loading') {
     restorePreferredTab();
     refreshKopAddonsBadge();
     if (window.initPlayBtns) window.initPlayBtns();
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(function(){});
+    }
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', _bootKopRuntime);
