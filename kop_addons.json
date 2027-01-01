@@ -9,6 +9,13 @@
       "added_at": 1798732172.1
     },
     {
+      "id": "b89cad9bf5",
+      "name": "Latinobrid | TB",
+      "base_url": "https://latinobrid.stremx.net/eyJzZXJ2aWNlIjoidG9yYm94IiwiYXBpS2V5IjoiZTE1YTNkMDAtYTYwNy00ZDExLWJhNGYtNGNjZDc3NGQ4MTg2IiwidW5jYWNoZWQiOmZhbHNlLCJleHRyYUNhdGFsb2dzIjp0cnVlfQ",
+      "enabled": true,
+      "added_at": 1798732189.5
+    },
+    {
       "id": "1e4132ace5",
       "name": "UMBRA",
       "base_url": "https://umbra-lat.org/addon/hASWo_3gb_m5jz7TqQnPp0ogmJLHWicZS0np0Q97tJs",
@@ -30,13 +37,6 @@
       "added_at": 1798732179.6
     },
     {
-      "id": "b89cad9bf5",
-      "name": "Latinobrid | TB",
-      "base_url": "https://latinobrid.stremx.net/eyJzZXJ2aWNlIjoidG9yYm94IiwiYXBpS2V5IjoiZTE1YTNkMDAtYTYwNy00ZDExLWJhNGYtNGNjZDc3NGQ4MTg2IiwidW5jYWNoZWQiOmZhbHNlLCJleHRyYUNhdGFsb2dzIjp0cnVlfQ",
-      "enabled": true,
-      "added_at": 1798732189.5
-    },
-    {
       "id": "6d72821b6f",
       "name": "MediaFusion | ElfHosted TRB",
       "base_url": "https://mediafusion.elfhosted.com/U-40499ff6-1c7d-4e4d-b228-505cdd889236",
@@ -53,18 +53,18 @@
   ],
   "unified_order": [
     "5f02b23b17",
+    "b89cad9bf5",
     "1e4132ace5",
     "70b7c9176f",
     "21812c594b",
-    "b89cad9bf5",
     "6d72821b6f",
     "37ed32454a",
     "builtin:torrentio",
-    "builtin:torrentio_rd",
-    "builtin:yts",
     "builtin:tpb",
+    "builtin:torrentio_rd",
     "builtin:cinecalidad",
-    "builtin:nyaa"
+    "builtin:nyaa",
+    "builtin:yts"
   ],
   "disabled_builtins": []
 }

@@ -17,8 +17,8 @@
     
     
 
-<link rel="stylesheet" href="/kop_series.css?v=33">
-<link rel="stylesheet" href="/static/kop.css?v=33">
+<link rel="stylesheet" href="/kop_series.css?v=42">
+<link rel="stylesheet" href="/static/kop.css?v=42">
 </head><body>
 <div id="toast"></div>
 <!-- === KOP NETFLIX INTRO START === -->
@@ -73,14 +73,13 @@
       <span class="kop-hdr-chev" aria-hidden="true">▾</span>
     </button>
     <div id="kop-hdr-menu-pop" class="kop-hdr-menu-pop" role="menu" aria-label="Opciones de Addons y Fuentes">
-      <div class="kop-hdr-pop-head">
-        <span class="kop-hdr-pop-title">Prioridad de Addons y Fuentes</span>
-        <span class="kop-hdr-pop-sub"><span class="kop-addons-badge-cnt-txt">0</span> activos</span>
-      </div>
+      <button type="button" id="kop-hdr-quick-toggle" class="kop-hdr-menu-item kop-hdr-quick-toggle" role="menuitem" aria-expanded="false" onclick="toggleKopHdrQuickList(event)">
+        <span class="kop-hdr-mi-main">🧩 Prioridad de Addons y Fuentes</span>
+        <span class="kop-hdr-mi-sub"><span class="kop-addons-badge-cnt-txt">0</span> activos <span class="kop-hdr-q-chev">▾</span></span>
+      </button>
       <div id="kop-hdr-addons-quick" class="kop-hdr-quick-list" aria-label="Lista de todos los addons activos por prioridad">
         <div class="kop-hdr-quick-empty">Cargando addons...</div>
       </div>
-      <div class="kop-hdr-pop-divider"></div>
       <button type="button" class="kop-hdr-menu-item" role="menuitem" onclick="closeKopHdrMenu();openKopAddonsModal('order');">
         <span class="kop-hdr-mi-main">⇅ Ordenar y Gestionar Todos</span>
         <span class="kop-hdr-mi-sub">Todos · +</span>
@@ -134,35 +133,70 @@
 <div id="main-search-content">
 
 {% if meta.found %}
-<div class="movie-hero">
-  {% if meta.poster_url %}
-  <img src="{{ meta.poster_url }}" alt="Poster">
-  {% endif %}
-  <div class="hero-info">
-    <div class="hero-title">{{ meta.title_latino }}</div>
-    <div class="hero-orig">{{ meta.title_orig }}{% if meta.year %} <span class="hero-year-inline">· {{ meta.year }}</span>{% endif %}</div>
-    {% if meta.overview %}<div class="hero-desc">{{ meta.overview }}</div>{% endif %}
-    <div class="hc-btns">
-      <button type="button" class="hc-btn-primary" onclick="kopSmartPlay()">⚡ Smart Play</button>
-      <button type="button" id="hero-wl-btn" class="hc-btn-sec" onclick="kopToggleHeroWatchlist()">❤️ Guardar</button>
-      {% if meta.cast or meta.saga %}
-      <button type="button" class="hc-btn-sec hc-btn-cast" onclick="const d=document.getElementById('hc-box');if(d)d.style.display=d.style.display==='block'?'none':'block';">🎭 Actores ({{ meta.cast|length }}) ▾</button>
+<div class="movie-hero kop-hero-v39{% if not meta.poster_url %} no-poster{% endif %}">
+  <div class="kop-hero-stage">
+    {% if meta.poster_url or meta.backdrop_url %}
+    <div class="kop-hero-ambient" style="background-image:url('{{ meta.poster_url or meta.backdrop_url }}');" aria-hidden="true"></div>
+    {% endif %}
+    <div class="kop-poster-frame">
+      {% if meta.poster_url %}
+      <img class="kop-poster-img" src="{{ meta.poster_url }}" alt="{{ meta.title_latino }}" loading="eager">
       {% endif %}
+      <div class="kop-poster-blend" aria-hidden="true"></div>
+      <div class="kop-poster-badges">
+        {% if meta.imdb_rating %}
+        <span class="kop-glass-badge kop-badge-imdb" title="Puntuación {{ meta.rating_source or 'IMDb' }}">
+          <span class="kop-imdb-tag">{{ meta.rating_source or 'IMDb' }}</span>
+          <span class="kop-imdb-star">★</span>
+          <span class="kop-imdb-val">{{ meta.imdb_rating }}</span>
+        </span>
+        {% endif %}
+        {% if meta.runtime_text %}
+        <span class="kop-glass-badge kop-badge-time" title="Duración">⏱ {{ meta.runtime_text }}</span>
+        {% endif %}
+      </div>
+      <div class="kop-poster-caption">
+        <div class="hero-title">{{ meta.title_latino }}</div>
+        <div class="hero-orig">
+          {% if meta.title_orig and meta.title_orig|lower != meta.title_latino|lower %}{{ meta.title_orig }}{% endif %}
+          {% if meta.year %}{% if meta.title_orig and meta.title_orig|lower != meta.title_latino|lower %} · {% endif %}<span class="hero-year-inline">{{ meta.year }}</span>{% endif %}
+          {% if meta.genres %} · <span class="kop-hero-genres">{{ meta.genres|join(' · ') }}</span>{% endif %}
+        </div>
+      </div>
     </div>
   </div>
-</div>
-{% if meta.cast or meta.saga %}
-<div id="hc-box" class="sub-vertical-menu" style="margin:-6px 0 12px;max-height:210px;">
-  <div class="hc-grid">
-    {% for c in meta.cast %}
-    <a href="/actor/{{ c.id }}" class="hc-item">{% if c.photo %}<img src="{{ c.photo }}">{% endif %}<span><b>{{ c.name }}</b>{% if c.role == 'Director' %} 🎬{% endif %}</span></a>
+
+  <div class="hc-btns kop-hero-actions">
+    <button type="button" class="hc-btn-primary" onclick="kopSmartPlay()">⚡ Smart Play</button>
+    <button type="button" id="hero-wl-btn" class="hc-btn-sec" onclick="kopToggleHeroWatchlist()">❤️ Guardar</button>
+    {% if meta.cast or meta.saga %}
+    <button type="button" class="hc-btn-sec hc-btn-cast" onclick="const d=document.getElementById('hc-box');if(d)d.style.display=d.style.display==='block'?'none':'block';">🎭 Actores ({{ meta.cast|length }}) ▾</button>
+    {% endif %}
+  </div>
+
+  {% if meta.cast or meta.saga %}
+  <div id="hc-box" class="sub-vertical-menu kop-hero-cast-box" style="max-height:210px;">
+    <div class="hc-grid">
+      {% for c in meta.cast %}
+      <a href="/actor/{{ c.id }}" class="hc-item">{% if c.photo %}<img src="{{ c.photo }}">{% endif %}<span><b>{{ c.name }}</b>{% if c.role == 'Director' %} 🎬{% endif %}</span></a>
+      {% endfor %}
+    </div>
+    {% for sg in meta.saga %}
+    <a href="/?q={{ sg.title | urlencode }}" class="hc-saga">🎞️ {{ sg.title }} ({{ sg.year }})</a>
     {% endfor %}
   </div>
-  {% for sg in meta.saga %}
-  <a href="/?q={{ sg.title | urlencode }}" class="hc-saga">🎞️ {{ sg.title }} ({{ sg.year }})</a>
-  {% endfor %}
+  {% endif %}
+
+  {% if meta.overview %}
+  <div class="kop-synopsis-card" id="kop-synopsis-card">
+    <div class="kop-synopsis-label">SINOPSIS</div>
+    <div class="hero-desc kop-synopsis-text" id="kop-synopsis-text">{{ meta.overview }}</div>
+    {% if meta.overview|length > 155 %}
+    <button type="button" class="kop-synopsis-more" id="kop-synopsis-more" onclick="(function(b){var t=document.getElementById('kop-synopsis-text');if(!t)return;var open=t.classList.toggle('is-expanded');b.textContent=open?'Ver menos ▴':'Ver más ▾';})(this)">Ver más ▾</button>
+    {% endif %}
+  </div>
+  {% endif %}
 </div>
-{% endif %}
 {% endif %}
 
 <div class="search-view-ai-bar">
@@ -341,12 +375,15 @@
     {% for r in dmm_results %}
     {% set src_lbl = r.source or 'Debrid Media Manager' %}
     {% set is_dir_http = r.is_direct_http or (not r.detail_url.startswith('magnet:') and not r.detail_url.startswith('/')) %}
-    <div class="torrent-card kop-stremio-card {% if r.is_multi %}highlight-multi{% endif %}" data-source="{{ src_lbl }}" data-addon-rank="{{ r.addon_rank if r.addon_rank is defined else 950 }}" data-direct="{{ 'true' if is_dir_http else 'false' }}" data-multi="{{ 'true' if r.is_multi else 'false' }}" data-latino="{{ 'true' if r.is_latino else 'false' }}" data-quality="{{ r.quality }}" data-instant="{{ 'true' if r.instant_rd else 'false' }}" data-is4k="{{ 'true' if r.is_4k_hdr else 'false' }}" data-sizemb="{{ r.size_mb or 0 }}" data-seeds="{{ r.seeds_int or 0 }}" data-codec="{{ r.codec or '' }}">
+    <div class="torrent-card kop-stremio-card {% if r.is_multi %}highlight-multi{% endif %}" data-source="{{ src_lbl }}" data-addon-rank="{{ r.addon_rank if r.addon_rank is defined else 950 }}" data-direct="{{ 'true' if is_dir_http else 'false' }}" data-multi="{{ 'true' if r.is_multi else 'false' }}" data-latino="{{ 'true' if r.is_latino else 'false' }}" data-quality="{{ r.quality }}" data-instant="{{ 'true' if r.instant_rd else 'false' }}" data-is4k="{{ 'true' if r.is_4k_hdr else 'false' }}" data-hdr="{{ r.hdr_tag or '' }}" data-sizemb="{{ r.size_mb or 0 }}" data-seeds="{{ r.seeds_int or 0 }}" data-codec="{{ r.codec or '' }}">
       <div class="torrent-title">{{ r.title | clean_title(src_lbl) }}</div>
       <div class="kop-sc-specs">
         <div class="kop-sc-specs-left">
           {% if r.quality %}<span class="kop-spec-qual">{{ r.quality }}</span>{% endif %}
+          {% if r.hdr_tag %}<span class="kop-spec-hdr">{{ r.hdr_tag }}</span>{% endif %}
+          {% if r.source_tag %}<span class="kop-spec-src{% if r.source_tag == 'Remux' %} is-remux{% endif %}">{{ r.source_tag }}</span>{% endif %}
           {% if r.codec %}<span>{{ r.codec|upper }}</span>{% endif %}
+          {% if r.bit_tag and not r.hdr_tag %}<span class="kop-spec-bit">{{ r.bit_tag }}</span>{% endif %}
           {% if r.audio %}<span class="{% if r.is_latino %}kop-spec-lat{% elif r.is_multi %}kop-spec-multi{% endif %}">{{ r.audio }}</span>{% endif %}
           {% if r.size and r.size not in ('N/A', 'Directo', 'Stream Directo') %}<span class="kop-num">{{ r.size }}</span>{% endif %}
           {% if not is_dir_http and r.seeds and 'Directo' not in (r.seeds|string) and 'Línea' not in (r.seeds|string) %}<span class="kop-num">{{ r.seeds }} seeds</span>{% endif %}
@@ -449,12 +486,15 @@
   {% if direct_results %}
     {% for r in direct_results %}
     {% set src_lbl = r.source or 'Directo' %}
-    <div class="torrent-card kop-stremio-card {% if r.is_multi %}highlight-multi{% endif %}" data-source="{{ src_lbl }}" data-addon-rank="{{ r.addon_rank if r.addon_rank is defined else 950 }}" data-direct="{{ 'true' if r.is_direct_http else 'false' }}" data-multi="{{ 'true' if r.is_multi else 'false' }}" data-latino="{{ 'true' if r.is_latino else 'false' }}" data-quality="{{ r.quality }}" data-instant="{{ 'true' if r.instant_rd else 'false' }}" data-is4k="{{ 'true' if r.is_4k_hdr else 'false' }}" data-sizemb="{{ r.size_mb or 0 }}" data-seeds="{{ r.seeds_int or 0 }}" data-codec="{{ r.codec or '' }}">
+    <div class="torrent-card kop-stremio-card {% if r.is_multi %}highlight-multi{% endif %}" data-source="{{ src_lbl }}" data-addon-rank="{{ r.addon_rank if r.addon_rank is defined else 950 }}" data-direct="{{ 'true' if r.is_direct_http else 'false' }}" data-multi="{{ 'true' if r.is_multi else 'false' }}" data-latino="{{ 'true' if r.is_latino else 'false' }}" data-quality="{{ r.quality }}" data-instant="{{ 'true' if r.instant_rd else 'false' }}" data-is4k="{{ 'true' if r.is_4k_hdr else 'false' }}" data-hdr="{{ r.hdr_tag or '' }}" data-sizemb="{{ r.size_mb or 0 }}" data-seeds="{{ r.seeds_int or 0 }}" data-codec="{{ r.codec or '' }}">
       <div class="torrent-title">{{ r.title | clean_title(src_lbl) }}</div>
       <div class="kop-sc-specs">
         <div class="kop-sc-specs-left">
           {% if r.quality %}<span class="kop-spec-qual">{{ r.quality }}</span>{% endif %}
+          {% if r.hdr_tag %}<span class="kop-spec-hdr">{{ r.hdr_tag }}</span>{% endif %}
+          {% if r.source_tag %}<span class="kop-spec-src{% if r.source_tag == 'Remux' %} is-remux{% endif %}">{{ r.source_tag }}</span>{% endif %}
           {% if r.codec %}<span>{{ r.codec|upper }}</span>{% endif %}
+          {% if r.bit_tag and not r.hdr_tag %}<span class="kop-spec-bit">{{ r.bit_tag }}</span>{% endif %}
           {% if r.audio %}<span class="{% if r.is_latino %}kop-spec-lat{% elif r.is_multi %}kop-spec-multi{% endif %}">{{ r.audio }}</span>{% endif %}
           {% if r.size and r.size not in ('N/A', 'Directo', 'Stream Directo') %}<span class="kop-num">{{ r.size }}</span>{% endif %}
           {% if not r.is_direct_http and r.seeds and 'Directo' not in (r.seeds|string) and 'Línea' not in (r.seeds|string) %}<span class="kop-num">{{ r.seeds }} seeds</span>{% endif %}
@@ -556,12 +596,15 @@
   {% if nyaa_results %}
     {% for r in nyaa_results %}
     {% set src_lbl = r.source or 'Nyaa' %}
-    <div class="torrent-card kop-stremio-card {% if r.is_multi %}highlight-multi{% endif %}" data-source="{{ src_lbl }}" data-addon-rank="{{ r.addon_rank if r.addon_rank is defined else 950 }}" data-direct="false" data-multi="{{ 'true' if r.is_multi else 'false' }}" data-quality="{{ r.quality }}" data-is4k="{{ 'true' if r.is_4k_hdr else 'false' }}" data-sizemb="{{ r.size_mb or 0 }}" data-seeds="{{ r.seeds_int or 0 }}" data-codec="{{ r.codec or '' }}">
+    <div class="torrent-card kop-stremio-card {% if r.is_multi %}highlight-multi{% endif %}" data-source="{{ src_lbl }}" data-addon-rank="{{ r.addon_rank if r.addon_rank is defined else 950 }}" data-direct="false" data-multi="{{ 'true' if r.is_multi else 'false' }}" data-quality="{{ r.quality }}" data-is4k="{{ 'true' if r.is_4k_hdr else 'false' }}" data-hdr="{{ r.hdr_tag or '' }}" data-sizemb="{{ r.size_mb or 0 }}" data-seeds="{{ r.seeds_int or 0 }}" data-codec="{{ r.codec or '' }}">
       <div class="torrent-title">{{ r.title | clean_title(src_lbl) }}</div>
       <div class="kop-sc-specs">
         <div class="kop-sc-specs-left">
           {% if r.quality %}<span class="kop-spec-qual">{{ r.quality }}</span>{% endif %}
+          {% if r.hdr_tag %}<span class="kop-spec-hdr">{{ r.hdr_tag }}</span>{% endif %}
+          {% if r.source_tag %}<span class="kop-spec-src{% if r.source_tag == 'Remux' %} is-remux{% endif %}">{{ r.source_tag }}</span>{% endif %}
           {% if r.codec %}<span>{{ r.codec|upper }}</span>{% endif %}
+          {% if r.bit_tag and not r.hdr_tag %}<span class="kop-spec-bit">{{ r.bit_tag }}</span>{% endif %}
           {% if r.audio %}<span class="{% if r.is_multi %}kop-spec-multi{% endif %}">{{ r.audio }}</span>{% endif %}
           {% if r.size and r.size != 'N/A' %}<span class="kop-num">{{ r.size }}</span>{% endif %}
           {% if r.seeds %}<span class="kop-num">{{ r.seeds }} seeds</span>{% endif %}
@@ -778,19 +821,65 @@
     <path d="M18 15l-6-6-6 6"/>
   </svg>
 </button>
-<div id="stream-modal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.9); z-index:10200; align-items:center; justify-content:center; padding:14px;">
-  <div style="background:#0c1220; border:1.5px solid #e61a38; border-radius:20px; padding:20px; max-width:400px; width:100%;">
-    <h3 style="margin:0 0 12px; color:#fff;">Reproducir torrent</h3>
-    <p id="stream-modal-movie" style="color:#cbd5e1; font-size:0.85rem; margin:0 0 12px; word-break:break-word; overflow-wrap:anywhere;"></p>
-    <p id="stream-modal-status" style="color:#94a3b8; font-size:0.78rem; margin:0 0 16px; min-height:20px;"></p>
-    <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
-      <div style="display:flex;gap:2px;min-width:0;"><button onclick="startStreamAndOpen('vlc')" style="flex:1;min-width:0;padding:11px 4px;border-radius:10px 0 0 10px;border:1px solid #f97316;background:#111827;color:#fff;cursor:pointer;font-weight:700;">VLC</button><button id="fav-p-vlc" onclick="toggleFavPlayer('vlc',event)" title="Favorito" style="padding:0 9px;border-radius:0 10px 10px 0;border:1px solid #f97316;border-left:none;background:#111827;color:#64748b;cursor:pointer;font-size:1.05rem;">☆</button></div>
-      <div style="display:flex;gap:2px;min-width:0;"><button onclick="startStreamAndOpen('just')" style="flex:1;min-width:0;padding:11px 4px;border-radius:10px 0 0 10px;border:1px solid #22d3ee;background:#111827;color:#fff;cursor:pointer;font-weight:700;">Just</button><button id="fav-p-just" onclick="toggleFavPlayer('just',event)" title="Favorito" style="padding:0 9px;border-radius:0 10px 10px 0;border:1px solid #22d3ee;border-left:none;background:#111827;color:#64748b;cursor:pointer;font-size:1.05rem;">☆</button></div>
-      <div style="display:flex;gap:2px;min-width:0;"><button onclick="startStreamAndOpen('mx')" style="flex:1;min-width:0;padding:11px 4px;border-radius:10px 0 0 10px;border:1px solid #a855f7;background:#111827;color:#fff;cursor:pointer;font-weight:700;">MX</button><button id="fav-p-mx" onclick="toggleFavPlayer('mx',event)" title="Favorito" style="padding:0 9px;border-radius:0 10px 10px 0;border:1px solid #a855f7;border-left:none;background:#111827;color:#64748b;cursor:pointer;font-size:1.05rem;">☆</button></div>
+<div id="stream-modal" class="kop-stream-backdrop" style="display:none;" onclick="if(event.target===this)closeStreamModal()">
+  <div class="kop-stream-dialog">
+    <div class="kop-stream-hdr">
+      <div class="kop-stream-hdr-title">
+        <span class="kop-stream-dot"></span>
+        <h3>Elegir reproductor</h3>
+      </div>
+      <button type="button" class="kop-stream-x" onclick="closeStreamModal()" aria-label="Cerrar">✕</button>
     </div>
-    <button id="rd-files-btn" onclick="kopLoadRdFiles()">📂 Elegir capítulo / archivo del torrent ▾</button><div id="rd-files-box"></div><div style="font-size:0.72rem;color:#94a3b8;text-align:center;margin-top:8px;">Toca <b>★</b> para <b>1-Toque</b> · Mantén presionado <b>Ver</b> para elegir</div>
-    <button onclick="startStreamAndOpen('web')" style="margin-top:8px;width:100%;padding:11px;background:linear-gradient(135deg,#0284c7,#1d4ed8);border:1px solid #38bdf8;color:#fff;border-radius:10px;cursor:pointer;font-weight:800;font-size:0.84rem;">▶️ Reproductor Integrado (Web / Audio Dual)</button>
-    <button onclick="closeStreamModal()"  style="margin-top:8px;width:100%;padding:10px;background:none;border:1px solid #475569;color:#cbd5e1;border-radius:10px;cursor:pointer;">Cerrar</button>
+
+    <p id="stream-modal-movie" class="kop-stream-movie"></p>
+    <p id="stream-modal-status" class="kop-stream-status"></p>
+
+    <button type="button" class="kop-stream-web-btn" onclick="startStreamAndOpen('web')">
+      <span class="kop-web-btn-main">▶ Reproductor Integrado</span>
+      <span class="kop-web-btn-sub">WebGL CAS · Audio Dual · Subtítulos</span>
+    </button>
+
+    <div class="kop-stream-sec-row">
+      <span class="kop-stream-sec-lbl">Reproductores externos</span>
+      <span class="kop-stream-sec-hint">★ = 1-Toque</span>
+    </div>
+
+    <div class="kop-players-grid">
+      <div class="kop-player-tile">
+        <button type="button" class="kop-player-open" onclick="startStreamAndOpen('mpv')">
+          <span class="kop-p-name">MPV</span>
+          <span class="kop-p-sub">Shaders · HDR/DV</span>
+        </button>
+        <button type="button" id="fav-p-mpv" class="kop-player-fav" onclick="toggleFavPlayer('mpv',event)" title="Favorito 1-Toque">☆</button>
+      </div>
+      <div class="kop-player-tile">
+        <button type="button" class="kop-player-open" onclick="startStreamAndOpen('just')">
+          <span class="kop-p-name">Just Player</span>
+          <span class="kop-p-sub">ExoPlayer · HDR</span>
+        </button>
+        <button type="button" id="fav-p-just" class="kop-player-fav" onclick="toggleFavPlayer('just',event)" title="Favorito 1-Toque">☆</button>
+      </div>
+      <div class="kop-player-tile">
+        <button type="button" class="kop-player-open" onclick="startStreamAndOpen('vlc')">
+          <span class="kop-p-name">VLC</span>
+          <span class="kop-p-sub">Universal · Red</span>
+        </button>
+        <button type="button" id="fav-p-vlc" class="kop-player-fav" onclick="toggleFavPlayer('vlc',event)" title="Favorito 1-Toque">☆</button>
+      </div>
+      <div class="kop-player-tile">
+        <button type="button" class="kop-player-open" onclick="startStreamAndOpen('mx')">
+          <span class="kop-p-name">MX Player</span>
+          <span class="kop-p-sub">Decodif. HW+</span>
+        </button>
+        <button type="button" id="fav-p-mx" class="kop-player-fav" onclick="toggleFavPlayer('mx',event)" title="Favorito 1-Toque">☆</button>
+      </div>
+    </div>
+
+    <button type="button" id="rd-files-btn" class="kop-rd-files-btn" onclick="kopLoadRdFiles()">📂 Elegir capítulo / archivo del torrent ▾</button>
+    <div id="rd-files-box" class="kop-rd-files-box"></div>
+
+    <div class="kop-stream-tip">Mantén presionado <b>Ver</b> en cualquier tarjeta para volver a este menú</div>
+    <button type="button" class="kop-stream-close-btn" onclick="closeStreamModal()">Cerrar</button>
   </div>
 </div>
 <div id="kop-tv-modal" class="wp-modal">
@@ -808,6 +897,13 @@
       <button type="button" class="kop-mini-btn" style="border-color:#ef4444;color:#fca5a5;" onclick="kopTvClose()">✕</button>
     </div>
     <video id="kop-tv-video" class="wp-video" autoplay playsinline onclick="kopToggleUiOrPlay(event)"></video>
+    <canvas id="kop-tv-gl" class="kop-tv-gl"></canvas>
+    <div id="kop-hdr-pill" class="kop-hdr-pill" onclick="event.stopPropagation()">
+      <span id="kop-hdr-pill-txt">HDR detectado</span>
+      <button type="button" class="kop-hdr-act kop-hdr-act-mpv" onclick="kopTvOpenExternal('mpv')">▶ MPV</button>
+      <button type="button" class="kop-hdr-act" onclick="kopSetImgProfile('hdr');kopDismissHdrPill(event)">🌙 HDR+</button>
+      <button type="button" class="kop-hdr-x" onclick="kopDismissHdrPill(event)" aria-label="Ocultar aviso">✕</button>
+    </div>
     <div id="kop-tv-loading" class="kop-tv-loading" style="display:none;"><div class="kop-tv-spin"></div><span id="kop-tv-loading-txt">Cargando video...</span></div>
     <div id="kop-sub-overlay"></div>
     <div id="kop-sub-picker"></div>
@@ -823,8 +919,47 @@
       <button type="button" id="kop-tv-mode-btn" class="wp-sheet-btn wp-sheet-accent" onclick="kopTvToggleMode()">🔧 FFmpeg (AAC)</button>
       <button type="button" id="kop-tv-speed-btn" class="wp-sheet-btn" onclick="kopTvCycleSpeed()">⏩ 1x</button>
       <button type="button" id="kop-tv-aspect-btn" class="wp-sheet-btn" onclick="kopTvCycleAspect()">📐 Original</button>
-      <button type="button" id="kop-tv-sharp-btn" class="wp-sheet-btn" onclick="kopTvToggleSharp()">✨ Nitidez: OFF</button>
+      <button type="button" id="kop-tv-sharp-btn" class="wp-sheet-btn" onclick="kopTvToggleSharp()">✨ Imagen: Original</button>
       <button type="button" class="wp-sheet-btn" onclick="kopTvPiP()">⧉ Ventana Mini</button>
+    </div>
+    <div class="kop-sheet-sec">Formato de pantalla (20:9 / Cine)</div>
+    <div class="kop-asp-chips">
+      <button type="button" class="kop-asp-chip active" data-asp="original" onclick="kopSetAspectMode('original')">📐 Original</button>
+      <button type="button" class="kop-asp-chip" data-asp="cine21" onclick="kopSetAspectMode('cine21')">🎬 Cine 21:9</button>
+      <button type="button" class="kop-asp-chip" data-asp="cover" onclick="kopSetAspectMode('cover')">📱 Llenar 20:9</button>
+      <button type="button" class="kop-asp-chip" data-asp="zoom15" onclick="kopSetAspectMode('zoom15')">🔍 Zoom +16%</button>
+      <button type="button" class="kop-asp-chip" data-asp="wide" onclick="kopSetAspectMode('wide')">🖥️ Suave 18:9</button>
+      <button type="button" class="kop-asp-chip" data-asp="fill" onclick="kopSetAspectMode('fill')">↔️ Toda Pantalla</button>
+    </div>
+    <div class="kop-sheet-sync">
+      <span class="kop-sheet-sync-lbl">Zoom fino</span>
+      <div class="kop-sheet-sync-btns">
+        <button type="button" class="wp-sheet-btn" onclick="kopAdjustZoom(-5)">−5%</button>
+        <button type="button" id="kop-zoom-val" class="wp-sheet-btn wp-sheet-val" onclick="kopAdjustZoom(0, true)">100%</button>
+        <button type="button" class="wp-sheet-btn" onclick="kopAdjustZoom(5)">+5%</button>
+      </div>
+    </div>
+    <div class="kop-sheet-sec">Imagen · Motor WebGL CAS</div>
+    <div class="kop-fx-chips">
+      <button type="button" class="kop-fx-chip active" data-fx="off" onclick="kopSetImgProfile('off')">Original</button>
+      <button type="button" class="kop-fx-chip" data-fx="cine" onclick="kopSetImgProfile('cine')">✨ Cine</button>
+      <button type="button" class="kop-fx-chip" data-fx="ultra" onclick="kopSetImgProfile('ultra')">🔥 Ultra</button>
+      <button type="button" class="kop-fx-chip" data-fx="anime" onclick="kopSetImgProfile('anime')">🎌 Anime</button>
+      <button type="button" class="kop-fx-chip" data-fx="hdr" onclick="kopSetImgProfile('hdr')">🌙 HDR+</button>
+    </div>
+    <div id="kop-fx-str-row" class="kop-fx-str-row" style="display:none;">
+      <span class="kop-sheet-sync-lbl">Intensidad</span>
+      <input id="kop-fx-strength" type="range" min="50" max="150" step="5" value="100" oninput="kopSetImgStrength(this.value, true)" onchange="kopSetImgStrength(this.value, false)" />
+      <span id="kop-fx-str-val" class="kop-fx-str-val">100%</span>
+      <button type="button" class="kop-fx-cmp-btn" title="Mantén presionado para comparar con Original"
+              onpointerdown="kopFxCompare(true)" onpointerup="kopFxCompare(false)" onpointerleave="kopFxCompare(false)" onpointercancel="kopFxCompare(false)">👁️</button>
+    </div>
+    <div class="kop-sheet-sec">Abrir en reproductor externo</div>
+    <div class="kop-ext-handoff-row">
+      <button type="button" class="wp-sheet-btn kop-ext-btn-mpv" onclick="kopTvOpenExternal('mpv')">MPV</button>
+      <button type="button" class="wp-sheet-btn" onclick="kopTvOpenExternal('just')">Just</button>
+      <button type="button" class="wp-sheet-btn" onclick="kopTvOpenExternal('vlc')">VLC</button>
+      <button type="button" class="wp-sheet-btn" onclick="kopTvOpenExternal('mx')">MX</button>
     </div>
     <div class="kop-sheet-sec">Subtítulos</div>
     <input type="file" id="kop-local-srt-inp" accept=".srt,.vtt,.ass" style="display:none;" onchange="kopHandleLocalSrt(this)" />
@@ -862,6 +997,7 @@
       <button type="button" id="kop-tv-aud-btn" class="wp-pill wp-pill-aud" onclick="kopTvCycleAudio()">🔊 Pista 1</button>
       <button type="button" id="kop-tv-sub-btn" class="wp-pill wp-pill-sub" onclick="kopTvCycleSub()">💬 Sub 1</button>
       <button type="button" id="kop-tv-cfg-sub-btn" class="wp-pill wp-pill-cfg" onclick="kopToggleSubTools()">⚙️ Ajustes</button>
+      <button type="button" id="kop-tv-quick-asp-btn" class="wp-pill wp-pill-icon wp-pill-asp" title="Cambiar formato de pantalla" onclick="kopTvCycleAspect()">📐</button>
       <button type="button" class="wp-pill wp-pill-icon" title="Pantalla completa" onclick="kopTvFull()">⛶</button>
     </div>
   </div>
@@ -924,7 +1060,7 @@
 <div id="kop-status-modal" class="kop-status-backdrop" style="display:none;" onclick="if(event.target===this)closeKopStatusModal()">
  <div class="kop-status-dialog">
   <div class="kv-hdr-top" style="margin-bottom:12px;">
-   <div class="kv-title">📡 ESTADO DE FUENTES (v33)</div>
+   <div class="kv-title">📡 ESTADO DE FUENTES (v42)</div>
    <button type="button" class="kv-close" onclick="closeKopStatusModal()">✕</button>
   </div>
   <div id="kop-status-body" class="kop-status-body">Cargando diagnóstico...</div>
@@ -1014,7 +1150,7 @@ window.__KOP_PAGE__ = {
   prevEpLabel: {{ (prev_ep_label or '')|tojson }}
 };
 </script>
-<script src="/static/kop.js?v=33"></script>
-<script src="/kop_player_pro.js?v=33"></script>
-<script src="/kop_series.js?v=33"></script>
+<script src="/static/kop.js?v=42"></script>
+<script src="/kop_player_pro.js?v=42"></script>
+<script src="/kop_series.js?v=42"></script>
 </body></html>

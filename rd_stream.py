@@ -447,6 +447,7 @@ PROBE_CACHE_TTL = 1800
 IMAGE_SUB_CODECS = ("hdmv_pgs_subtitle", "pgssub", "dvd_subtitle", "dvb_subtitle", "xsub", "vobsub")
 NATIVE_AUDIO_CODECS = ("aac", "mp3", "opus", "vorbis", "flac", "mp4a")
 MP4_UNSUPPORTED_VCODECS = ("vp8", "theora", "wmv1", "wmv2", "wmv3", "vc1", "mpeg2video", "msmpeg4v3", "rv40")
+CINEMA_AUDIO_FILTER = "acompressor=threshold=0.125:ratio=2.4:attack=15:release=180:makeup=1.45:knee=3,alimiter=limit=0.95:attack=5:release=50:level=0,aresample=async=1"
 
 
 def _classify_lang(lang_code, title_meta=""):
@@ -586,11 +587,14 @@ def _get_tv_session(sid=None):
                 "vtt_lines": ["WEBVTT\n\n"],
                 "probe": {
                     "url": "",
+                    "ext_url": "",
                     "duration": 0,
                     "audios": 1,
                     "tracks": [],
                     "mkv_subs": [],
                     "vcodec": "",
+                    "hdr_type": "",
+                    "bit_depth": 8,
                     "format_name": "",
                     "direct_compat": True,
                     "probed_by": "",
@@ -656,7 +660,10 @@ def _read_sub_pipe(fd_r, sess, expected_sub_gen):
         pass
 
 
-def _merge_probe_into_session(sess, u, dur=0, tracks=None, mkv_subs=None, vcodec="", format_name="", source_tag="ffmpeg"):
+def _merge_probe_into_session(
+    sess, u, dur=0, tracks=None, mkv_subs=None, vcodec="", format_name="",
+    source_tag="ffmpeg", hdr_type="", bit_depth=0,
+):
     with sess["lock"]:
         p = sess["probe"]
         same_url = (p.get("url") == u)
@@ -664,18 +671,27 @@ def _merge_probe_into_session(sess, u, dur=0, tracks=None, mkv_subs=None, vcodec
 
         if not same_url:
             p["url"] = u
+            p["ext_url"] = u
             p["duration"] = 0
             p["tracks"] = []
             p["audios"] = 1
             p["mkv_subs"] = []
             p["vcodec"] = ""
+            p["hdr_type"] = ""
+            p["bit_depth"] = 8
             p["format_name"] = ""
             p["probed_by"] = ""
+        elif u and not p.get("ext_url"):
+            p["ext_url"] = u
 
         if dur and dur > 0:
             p["duration"] = round(dur)
         if vcodec and (not p.get("vcodec") or source_tag == "ffprobe"):
             p["vcodec"] = vcodec.lower()
+        if hdr_type and (not p.get("hdr_type") or source_tag == "ffprobe"):
+            p["hdr_type"] = hdr_type
+        if bit_depth and (not p.get("bit_depth") or p.get("bit_depth", 8) <= 8 or source_tag == "ffprobe"):
+            p["bit_depth"] = int(bit_depth)
         if format_name and (not p.get("format_name") or source_tag == "ffprobe"):
             p["format_name"] = format_name.lower()
 
@@ -713,6 +729,8 @@ def _parse_ffmpeg_stderr(proc, u, s_idx, sess):
                     dur = round(int(dm.group(1)) * 3600 + int(dm.group(2)) * 60 + float(dm.group(3))) if dm else 0
 
                     vcodec = ""
+                    hdr_type = ""
+                    bit_depth = 8
                     fmt_name = ""
                     fm = re.search(r"Input #0,\s*([^,\r\n]+)", info)
                     if fm:
@@ -726,6 +744,17 @@ def _parse_ffmpeg_stderr(proc, u, s_idx, sess):
                             vm = re.search(r"Video:\s*([a-zA-Z0-9_]+)", first_line)
                             if vm:
                                 vcodec = vm.group(1).lower()
+                            fl_low = chunk.lower()
+                            if "dovi" in fl_low or "dolby vision" in fl_low:
+                                hdr_type = "DV"
+                            elif "smpte2084" in fl_low or "pq" in fl_low:
+                                hdr_type = "HDR10"
+                            elif "arib-std-b67" in fl_low or "hlg" in fl_low:
+                                hdr_type = "HLG"
+                            elif "bt2020" in fl_low:
+                                hdr_type = "HDR"
+                            if re.search(r"10le|10be|p010|main 10", fl_low):
+                                bit_depth = 10
                         elif "Audio:" in first_line:
                             lang_m = re.search(r"^\d+(?:\[[^\]]+\])?\(([^)]+)\)", first_line)
                             lang_raw = lang_m.group(1) if lang_m else ""
@@ -791,6 +820,7 @@ def _parse_ffmpeg_stderr(proc, u, s_idx, sess):
                     _merge_probe_into_session(
                         sess, u, dur=dur, tracks=tracks, mkv_subs=mkv_subs,
                         vcodec=vcodec, format_name=fmt_name, source_tag="ffmpeg",
+                        hdr_type=hdr_type, bit_depth=bit_depth,
                     )
     except Exception as e:
         print("[Parse FFmpeg Error]", e)
@@ -822,11 +852,14 @@ def tv_probe():
             with sess["lock"]:
                 sess["probe"].update({
                     "url": u,
+                    "ext_url": u,
                     "duration": cached.get("duration", 0),
                     "audios": cached.get("audios", 1),
                     "tracks": cached.get("tracks", []),
                     "mkv_subs": cached.get("mkv_subs", []),
                     "vcodec": cached.get("vcodec", ""),
+                    "hdr_type": cached.get("hdr_type", ""),
+                    "bit_depth": cached.get("bit_depth", 8),
                     "format_name": cached.get("format_name", ""),
                     "direct_compat": cached.get("direct_compat", True),
                     "probed_by": "ffprobe",
@@ -842,6 +875,8 @@ def tv_probe():
                 dur = float(fmt.get("duration") or 0)
                 fmt_name = str(fmt.get("format_name") or "").lower()
                 vcodec = ""
+                hdr_type = ""
+                bit_depth = 8
                 tracks = []
                 mkv_subs = []
                 ai = 0
@@ -856,6 +891,24 @@ def tv_probe():
 
                     if ctype == "video" and not vcodec and not disp.get("attached_pic"):
                         vcodec = codec_n
+                        ct = str(st.get("color_transfer") or "").lower()
+                        cp = str(st.get("color_primaries") or "").lower()
+                        pf = str(st.get("pix_fmt") or "").lower()
+                        sd_str = " ".join(
+                            str(sd.get("side_data_type") or "")
+                            for sd in (st.get("side_data_list") or [])
+                            if isinstance(sd, dict)
+                        ).lower()
+                        if "dovi" in sd_str or "dolby vision" in sd_str:
+                            hdr_type = "DV"
+                        elif "smpte2084" in ct:
+                            hdr_type = "HDR10"
+                        elif "arib-std-b67" in ct:
+                            hdr_type = "HLG"
+                        elif "bt2020" in cp:
+                            hdr_type = "HDR"
+                        if re.search(r"10|12|p010", pf) or str(st.get("bits_per_raw_sample") or "") in ("10", "12"):
+                            bit_depth = 10
                     elif ctype == "audio":
                         channels = st.get("channels") or 2
                         ch_layout = (st.get("channel_layout") or "").strip()
@@ -903,11 +956,14 @@ def tv_probe():
                 _merge_probe_into_session(
                     sess, u, dur=dur, tracks=tracks, mkv_subs=mkv_subs,
                     vcodec=vcodec, format_name=fmt_name, source_tag="ffprobe",
+                    hdr_type=hdr_type, bit_depth=bit_depth,
                 )
         except Exception as e:
             print("[ffprobe warn]", e)
 
     with sess["lock"]:
+        if u and not sess["probe"].get("ext_url"):
+            sess["probe"]["ext_url"] = u
         return jsonify(dict(sess["probe"]))
 
 
@@ -917,11 +973,14 @@ def tv_live_state():
         p = sess["probe"]
         return jsonify({
             "sid": sess["sid"],
+            "ext_url": p.get("ext_url", ""),
             "duration": p.get("duration", 0),
             "audios": p.get("audios", 1),
             "tracks": p.get("tracks", []),
             "mkv_subs": p.get("mkv_subs", []),
             "vcodec": p.get("vcodec", ""),
+            "hdr_type": p.get("hdr_type", ""),
+            "bit_depth": p.get("bit_depth", 8),
             "format_name": p.get("format_name", ""),
             "direct_compat": p.get("direct_compat", True),
             "probed_by": p.get("probed_by", ""),
@@ -1074,7 +1133,7 @@ def tv_audio():
     cmd += ["-analyzeduration", "1500000", "-probesize", "2000000", "-fflags", "+discardcorrupt"]
     if ss > 0:
         cmd += ["-ss", f"{ss:.3f}"]
-    cmd += ["-i", u, "-vn", "-sn", "-map", f"0:a:{a_idx}?", "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k", "-af", "volume=1.4,aresample=async=1", "-f", "adts", "pipe:1"]
+    cmd += ["-i", u, "-vn", "-sn", "-map", f"0:a:{a_idx}?", "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k", "-af", CINEMA_AUDIO_FILTER, "-f", "adts", "pipe:1"]
     try:
         proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=65536)
         with sess["lock"]:
@@ -1166,11 +1225,14 @@ def tv_remux():
             if cached_p:
                 sess["probe"].update({
                     "url": u,
+                    "ext_url": u,
                     "duration": cached_p.get("duration", 0),
                     "audios": cached_p.get("audios", 1),
                     "tracks": cached_p.get("tracks", []),
                     "mkv_subs": cached_p.get("mkv_subs", []),
                     "vcodec": cached_p.get("vcodec", ""),
+                    "hdr_type": cached_p.get("hdr_type", ""),
+                    "bit_depth": cached_p.get("bit_depth", 8),
                     "format_name": cached_p.get("format_name", ""),
                     "direct_compat": cached_p.get("direct_compat", True),
                     "probed_by": cached_p.get("probed_by", ""),
@@ -1181,11 +1243,14 @@ def tv_remux():
             else:
                 sess["probe"].update({
                     "url": u,
+                    "ext_url": u,
                     "duration": 0,
                     "audios": 1,
                     "tracks": [],
                     "mkv_subs": [],
                     "vcodec": "",
+                    "hdr_type": "",
+                    "bit_depth": 8,
                     "format_name": "",
                     "direct_compat": True,
                     "probed_by": "",
@@ -1239,7 +1304,7 @@ def tv_remux():
             va_args += ["-tag:v", "hvc1"]
         va_args += [
             "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k",
-            "-af", "volume=1.4,aresample=async=1",
+            "-af", CINEMA_AUDIO_FILTER,
             "-start_at_zero", "-avoid_negative_ts", "make_zero", "-max_interleave_delta", "0",
             "-max_muxing_queue_size", "4096",
         ]

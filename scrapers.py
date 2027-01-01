@@ -167,6 +167,15 @@ def _is_excluded_4k_3d(title="", quality=""):
 _CODEC_AV1_RE = re.compile(r"(?:^|[\s\.\-_\[\]\(\)/\|,:])av1(?:$|[\s\.\-_\[\]\(\)/\|,:])", re.I)
 _CODEC_HEVC_RE = re.compile(r"(?:^|[\s\.\-_\[\]\(\)/\|,:])(hevc|x265|h\.?265)(?:$|[\s\.\-_\[\]\(\)/\|,:])", re.I)
 _CODEC_H264_RE = re.compile(r"(?:^|[\s\.\-_\[\]\(\)/\|,:])(x264|h\.?264|avc)(?:$|[\s\.\-_\[\]\(\)/\|,:])", re.I)
+_TAG_DV_RE = re.compile(r"(?:^|[\s\.\-_\[\]\(\)/\|,:])(dv|dovi)(?:$|[\s\.\-_\[\]\(\)/\|,:])|dolby[\s\.\-_]*vision", re.I)
+_TAG_HDR10P_RE = re.compile(r"hdr10\+|hdr10plus", re.I)
+_TAG_HDR10_RE = re.compile(r"(?:^|[\s\.\-_\[\]\(\)/\|,:])hdr10(?:$|[\s\.\-_\[\]\(\)/\|,:])", re.I)
+_TAG_HDR_RE = re.compile(r"(?:^|[\s\.\-_\[\]\(\)/\|,:])(hdr|hlg)(?:$|[\s\.\-_\[\]\(\)/\|,:])", re.I)
+_TAG_REMUX_RE = re.compile(r"(?:^|[\s\.\-_\[\]\(\)/\|,:])remux(?:$|[\s\.\-_\[\]\(\)/\|,:])", re.I)
+_TAG_BLURAY_RE = re.compile(r"(?:^|[\s\.\-_\[\]\(\)/\|,:])(blu[\s\.\-_]?ray|bdrip|brrip|bdremux)(?:$|[\s\.\-_\[\]\(\)/\|,:])", re.I)
+_TAG_WEBDL_RE = re.compile(r"(?:^|[\s\.\-_\[\]\(\)/\|,:])(web[\s\.\-_]?dl|webdl)(?:$|[\s\.\-_\[\]\(\)/\|,:])", re.I)
+_TAG_WEBRIP_RE = re.compile(r"(?:^|[\s\.\-_\[\]\(\)/\|,:])(web[\s\.\-_]?rip|webrip)(?:$|[\s\.\-_\[\]\(\)/\|,:])", re.I)
+_TAG_10BIT_RE = re.compile(r"(?:^|[\s\.\-_\[\]\(\)/\|,:])(10[\s\.\-_]?bit|hi10p?)(?:$|[\s\.\-_\[\]\(\)/\|,:])", re.I)
 
 
 def _detect_codec(title=""):
@@ -178,6 +187,32 @@ def _detect_codec(title=""):
     if _CODEC_H264_RE.search(t):
         return "h264"
     return ""
+
+
+def _detect_video_tags(title=""):
+    t = str(title or "")
+    hdr = ""
+    if _TAG_DV_RE.search(t):
+        hdr = "DV"
+    elif _TAG_HDR10P_RE.search(t):
+        hdr = "HDR10+"
+    elif _TAG_HDR10_RE.search(t):
+        hdr = "HDR10"
+    elif _TAG_HDR_RE.search(t):
+        hdr = "HDR"
+
+    src = ""
+    if _TAG_REMUX_RE.search(t):
+        src = "Remux"
+    elif _TAG_BLURAY_RE.search(t):
+        src = "BluRay"
+    elif _TAG_WEBDL_RE.search(t):
+        src = "WEB-DL"
+    elif _TAG_WEBRIP_RE.search(t):
+        src = "WEBRip"
+
+    bit = "10-bit" if _TAG_10BIT_RE.search(t) else ""
+    return hdr, src, bit
 
 
 def _parse_seeds_int(val):
@@ -212,6 +247,10 @@ def filter_clean_results(items, max_to_check=15):
         it["size_mb"] = round(_parse_size_mb(it.get("size", "")), 1)
         it["seeds_int"] = 9999 if it.get("instant_rd") else _parse_seeds_int(it.get("seeds", 0))
         it["codec"] = it.get("codec") or _detect_codec(it.get("title", ""))
+        hdr_t, src_t, bit_t = _detect_video_tags(it.get("title", ""))
+        it["hdr_tag"] = it.get("hdr_tag") or hdr_t
+        it["source_tag"] = it.get("source_tag") or src_t
+        it["bit_tag"] = it.get("bit_tag") or bit_t
         clean_items.append(it)
     return clean_items
 
@@ -236,6 +275,11 @@ def deduplicate_by_infohash(items):
             it["seeds_int"] = 9999 if (it.get("instant_rd") or it.get("is_direct_http")) else _parse_seeds_int(it.get("seeds", 0))
         if "codec" not in it:
             it["codec"] = _detect_codec(it.get("title", ""))
+        if "hdr_tag" not in it or "source_tag" not in it or "bit_tag" not in it:
+            hdr_t, src_t, bit_t = _detect_video_tags(it.get("title", ""))
+            it.setdefault("hdr_tag", hdr_t)
+            it.setdefault("source_tag", src_t)
+            it.setdefault("bit_tag", bit_t)
 
         if not h:
             d_url = (it.get("detail_url") or "").strip()
@@ -262,6 +306,12 @@ def deduplicate_by_infohash(items):
                 existing["is_multi"] = True
             if not existing.get("codec") and it.get("codec"):
                 existing["codec"] = it["codec"]
+            if not existing.get("hdr_tag") and it.get("hdr_tag"):
+                existing["hdr_tag"] = it["hdr_tag"]
+            if not existing.get("source_tag") and it.get("source_tag"):
+                existing["source_tag"] = it["source_tag"]
+            if not existing.get("bit_tag") and it.get("bit_tag"):
+                existing["bit_tag"] = it["bit_tag"]
             if it.get("priority", 4) < existing.get("priority", 4):
                 existing["priority"] = it["priority"]
                 if it.get("audio"):
@@ -363,7 +413,7 @@ def _extract_tmdb_extra(d):
 
 TMDB_META_CACHE = {}
 def _fetch_tmdb_metadata_uncached(q_lower, force_type="", force_id=""):
-    meta = {'found':False,'tmdb_id':'','title_latino':q_lower,'title_orig':q_lower,'year':'','overview':'','poster_url':'','imdb_id':'','media_type':'movie','person_id':None,'trailer_key':'','alt_type':'','alt_id':'','alt_title':'','alt_list':[]}
+    meta = {'found':False,'tmdb_id':'','title_latino':q_lower,'title_orig':q_lower,'year':'','overview':'','poster_url':'','backdrop_url':'','runtime_text':'','imdb_rating':'','rating_source':'','genres':[],'imdb_id':'','media_type':'movie','person_id':None,'trailer_key':'','alt_type':'','alt_id':'','alt_title':'','alt_list':[]}
     try:
         q_clean = re.sub(r"\bs\d+e\d+\b", "", q_lower, flags=re.I).strip() or q_lower
         has_ep = bool(re.search(r"\b(s\d+e\d+|temporada|season|episodio|capitulo|anime)\b", q_lower, re.I))
@@ -425,13 +475,77 @@ def _fetch_tmdb_metadata_uncached(q_lower, force_type="", force_id=""):
             meta['title_orig'] = item.get('original_title') or item.get('original_name') or q_lower
             dt = item.get('release_date') or item.get('first_air_date') or ''
             meta['year'] = dt[:4] if dt else ''; meta['overview'] = item.get('overview', '')
-            meta['poster_url'] = f"https://image.tmdb.org/t/p/w500{item['poster_path']}" if item.get('poster_path') else ''
+            meta['poster_url'] = f"https://image.tmdb.org/t/p/w780{item['poster_path']}" if item.get('poster_path') else ''
+            meta['backdrop_url'] = f"https://image.tmdb.org/t/p/w780{item['backdrop_path']}" if item.get('backdrop_path') else ''
+            meta['runtime_text'] = ''
+            meta['imdb_rating'] = ''
+            meta['rating_source'] = ''
+            meta['genres'] = []
+            try:
+                va_base = float(item.get('vote_average') or 0)
+                if va_base > 0:
+                    meta['imdb_rating'] = f"{va_base:.1f}"
+                    meta['rating_source'] = 'TMDB'
+            except Exception:
+                pass
             if tid:
                 dr = SESSION.get(f"https://api.themoviedb.org/3/{ct}/{tid}?api_key={TMDB_API_KEY}&language=es-MX&append_to_response=credits,external_ids,videos,translations,alternative_titles&include_video_language=es,en,null", headers=HEADERS, timeout=4.5)
                 if dr.status_code == 200:
                     dj = dr.json()
                     if not meta['overview'] and dj.get('overview'): meta['overview'] = dj.get('overview')
+                    if not meta['poster_url'] and dj.get('poster_path'):
+                        meta['poster_url'] = f"https://image.tmdb.org/t/p/w780{dj['poster_path']}"
+                    if not meta['backdrop_url'] and dj.get('backdrop_path'):
+                        meta['backdrop_url'] = f"https://image.tmdb.org/t/p/w780{dj['backdrop_path']}"
                     meta["imdb_id"] = dj.get("imdb_id") or dj.get("external_ids", {}).get("imdb_id", "")
+                    meta["genres"] = [g.get("name", "").strip() for g in (dj.get("genres") or []) if g.get("name")][:2]
+                    try:
+                        va_det = float(dj.get("vote_average") or 0)
+                        if va_det > 0:
+                            meta["imdb_rating"] = f"{va_det:.1f}"
+                            meta["rating_source"] = "TMDB"
+                    except Exception:
+                        pass
+                    try:
+                        if ct == "movie":
+                            rt = int(dj.get("runtime") or 0)
+                            if rt >= 60:
+                                meta["runtime_text"] = f"{rt // 60}h {rt % 60}m" if (rt % 60) else f"{rt // 60}h"
+                            elif rt > 0:
+                                meta["runtime_text"] = f"{rt}m"
+                        else:
+                            ep_rts = dj.get("episode_run_time") or []
+                            ep_rt = int(ep_rts[0]) if ep_rts else int((dj.get("last_episode_to_air") or {}).get("runtime") or 0)
+                            ns = int(dj.get("number_of_seasons") or 0)
+                            parts = []
+                            if ep_rt > 0: parts.append(f"{ep_rt}m/ep")
+                            if ns > 0: parts.append(f"{ns} Temp.")
+                            meta["runtime_text"] = " · ".join(parts)
+                    except Exception:
+                        pass
+                    # Puntuación real de IMDb (vía Stremio Cinemeta, gratis y rápida)
+                    if meta.get("imdb_id"):
+                        try:
+                            cm_type = "series" if ct == "tv" else "movie"
+                            cm_r = SESSION.get(f"https://v3-cinemeta.strem.io/meta/{cm_type}/{meta['imdb_id']}.json", headers=HEADERS, timeout=2.2)
+                            if cm_r.status_code == 200:
+                                cm_m = (cm_r.json() or {}).get("meta") or {}
+                                ir = cm_m.get("imdbRating")
+                                if ir is not None and str(ir).strip() not in ("", "0", "0.0", "N/A"):
+                                    ir_f = float(str(ir).strip())
+                                    if 0 < ir_f <= 10:
+                                        meta["imdb_rating"] = f"{ir_f:.1f}"
+                                        meta["rating_source"] = "IMDb"
+                                if not meta["runtime_text"] and cm_m.get("runtime"):
+                                    rm = re.search(r"(\d+)", str(cm_m.get("runtime")))
+                                    if rm:
+                                        rt2 = int(rm.group(1))
+                                        if rt2 >= 60:
+                                            meta["runtime_text"] = f"{rt2 // 60}h {rt2 % 60}m" if (rt2 % 60) else f"{rt2 // 60}h"
+                                        elif rt2 > 0:
+                                            meta["runtime_text"] = f"{rt2}m"
+                        except Exception:
+                            pass
                     # Si el título original está en japonés/coreano/chino, buscar primero el título Romaji internacional (ej: Saint Seiya)
                     if not re.search(r"[a-zA-Z]{2,}", meta.get("title_orig", "")):
                         alt_arr = dj.get("alternative_titles", {}).get("results") or dj.get("alternative_titles", {}).get("titles") or []

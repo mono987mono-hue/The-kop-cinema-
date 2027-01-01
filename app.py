@@ -98,11 +98,13 @@ from user_store import (
     delete_watchlist,
     export_user_data,
     get_history,
+    get_playback_session,
     get_watched_episodes,
     get_watchlist,
     import_user_data,
     set_watched_episode,
     upsert_history,
+    upsert_playback_session,
     upsert_watchlist,
 )
 
@@ -196,12 +198,15 @@ def _clean_card_title_filter(title, source=""):
 DIRECT_CARD_TEMPLATE = """
 {% for r in items %}
 {% set src_lbl = r.source or 'Directo' %}
-<div class="torrent-card kop-stremio-card {% if r.is_multi %}highlight-multi{% endif %}" data-source="{{ src_lbl }}" data-addon-rank="{{ r.addon_rank if r.addon_rank is defined else 950 }}" data-direct="{{ 'true' if r.is_direct_http else 'false' }}" data-multi="{{ 'true' if r.is_multi else 'false' }}" data-latino="{{ 'true' if r.is_latino else 'false' }}" data-quality="{{ r.quality }}" data-instant="{{ 'true' if r.instant_rd else 'false' }}" data-is4k="{{ 'true' if r.is_4k_hdr else 'false' }}" data-sizemb="{{ r.size_mb or 0 }}" data-seeds="{{ r.seeds_int or 0 }}" data-codec="{{ r.codec or '' }}">
+<div class="torrent-card kop-stremio-card {% if r.is_multi %}highlight-multi{% endif %}" data-source="{{ src_lbl }}" data-addon-rank="{{ r.addon_rank if r.addon_rank is defined else 950 }}" data-direct="{{ 'true' if r.is_direct_http else 'false' }}" data-multi="{{ 'true' if r.is_multi else 'false' }}" data-latino="{{ 'true' if r.is_latino else 'false' }}" data-quality="{{ r.quality }}" data-instant="{{ 'true' if r.instant_rd else 'false' }}" data-is4k="{{ 'true' if r.is_4k_hdr else 'false' }}" data-hdr="{{ r.hdr_tag or '' }}" data-sizemb="{{ r.size_mb or 0 }}" data-seeds="{{ r.seeds_int or 0 }}" data-codec="{{ r.codec or '' }}">
   <div class="torrent-title">{{ r.title | clean_title(src_lbl) }}</div>
   <div class="kop-sc-specs">
     <div class="kop-sc-specs-left">
       {% if r.quality %}<span class="kop-spec-qual">{{ r.quality }}</span>{% endif %}
+      {% if r.hdr_tag %}<span class="kop-spec-hdr">{{ r.hdr_tag }}</span>{% endif %}
+      {% if r.source_tag %}<span class="kop-spec-src{% if r.source_tag == 'Remux' %} is-remux{% endif %}">{{ r.source_tag }}</span>{% endif %}
       {% if r.codec %}<span>{{ r.codec|upper }}</span>{% endif %}
+      {% if r.bit_tag and not r.hdr_tag %}<span class="kop-spec-bit">{{ r.bit_tag }}</span>{% endif %}
       {% if r.audio %}<span class="{% if r.is_latino %}kop-spec-lat{% elif r.is_multi %}kop-spec-multi{% endif %}">{{ r.audio }}</span>{% endif %}
       {% if r.size and r.size not in ('N/A', 'Directo', 'Stream Directo') %}<span class="kop-num">{{ r.size }}</span>{% endif %}
       {% if not r.is_direct_http and r.seeds and 'Directo' not in (r.seeds|string) and 'Línea' not in (r.seeds|string) %}<span class="kop-num">{{ r.seeds }} seeds</span>{% endif %}
@@ -422,6 +427,19 @@ def api_kop_history():
     return jsonify({"ok": bool(saved), "item": saved})
 
 
+@app.route("/api/kop/playback", methods=["GET", "POST"])
+def api_kop_playback():
+    if request.method == "GET":
+        key = request.args.get("key", "").strip()
+        q = request.args.get("q", "").strip()
+        t = request.args.get("title", "").strip()
+        item = get_playback_session(item_key=key, query=q, title=t)
+        return jsonify({"ok": True, "item": item})
+    payload = request.get_json(silent=True) or {}
+    saved = upsert_playback_session(payload)
+    return jsonify({"ok": bool(saved), "item": saved})
+
+
 @app.route("/api/kop/watchlist", methods=["GET", "POST", "DELETE"])
 def api_kop_watchlist():
     if request.method == "GET":
@@ -502,7 +520,7 @@ def api_status():
     mirrors["dontorrent"] = get_active_dontorrent() or "-"
     return jsonify({
         "ok": True,
-        "version": "v33",
+        "version": "v42",
         "sources": SOURCE_DIAG.snapshot(),
         "mirrors": mirrors,
         "keys": engines,
@@ -1753,13 +1771,13 @@ def serve_tudum_mp3():
 @app.route('/sw.js')
 def service_worker_js():
     sw_code = r"""
-const KOP_CACHE = 'kop-static-v33';
+const KOP_CACHE = 'kop-static-v42';
 const KOP_ASSETS = [
-  '/static/kop.css?v=33',
-  '/static/kop.js?v=33',
-  '/kop_series.css?v=33',
-  '/kop_series.js?v=33',
-  '/kop_player_pro.js?v=33',
+  '/static/kop.css?v=42',
+  '/static/kop.js?v=42',
+  '/kop_series.css?v=42',
+  '/kop_series.js?v=42',
+  '/kop_player_pro.js?v=42',
   '/tudum.mp3',
   '/manifest.json'
 ];
