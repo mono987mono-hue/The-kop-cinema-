@@ -3032,10 +3032,11 @@ body.kop-blocked-page .btn {
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
-  scroll-snap-type: x proximity;
+  scroll-behavior: smooth;
+  scroll-snap-type: none;
   scrollbar-width: none;
   margin: 6px 0 10px 0;
-  padding: 0 2px;
+  padding: 0 20px 0 2px;
   border-bottom: 1px solid rgba(229, 184, 40, 0.16);
 }
 .kop-addon-tabs::-webkit-scrollbar {
@@ -3047,7 +3048,6 @@ body.kop-blocked-page .btn {
 .kop-addon-tab {
   position: relative;
   flex: 0 0 auto;
-  scroll-snap-align: start;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -3062,7 +3062,10 @@ body.kop-blocked-page .btn {
   white-space: nowrap;
   cursor: pointer;
   touch-action: manipulation;
-  transition: color 0.15s ease, border-color 0.15s ease;
+  transition: color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+}
+.kop-addon-tab:active {
+  transform: scale(0.96);
 }
 .kop-addon-tab.active {
   color: #f7d972;

@@ -502,7 +502,7 @@ def api_status():
     mirrors["dontorrent"] = get_active_dontorrent() or "-"
     return jsonify({
         "ok": True,
-        "version": "v32",
+        "version": "v33",
         "sources": SOURCE_DIAG.snapshot(),
         "mirrors": mirrors,
         "keys": engines,
@@ -1753,13 +1753,13 @@ def serve_tudum_mp3():
 @app.route('/sw.js')
 def service_worker_js():
     sw_code = r"""
-const KOP_CACHE = 'kop-static-v32';
+const KOP_CACHE = 'kop-static-v33';
 const KOP_ASSETS = [
-  '/static/kop.css?v=32',
-  '/static/kop.js?v=32',
-  '/kop_series.css?v=32',
-  '/kop_series.js?v=32',
-  '/kop_player_pro.js?v=32',
+  '/static/kop.css?v=33',
+  '/static/kop.js?v=33',
+  '/kop_series.css?v=33',
+  '/kop_series.js?v=33',
+  '/kop_player_pro.js?v=33',
   '/tudum.mp3',
   '/manifest.json'
 ];

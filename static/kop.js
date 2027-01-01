@@ -2861,12 +2861,37 @@ if (document.readyState === 'loading') {
       return b;
     };
 
-    bar.appendChild(mkTab('Todos', '__all__', cards.length));
+    let activeBtn = null;
+    const allBtn = mkTab('Todos', '__all__', cards.length);
+    if (sel === '__all__') activeBtn = allBtn;
+    bar.appendChild(allBtn);
     sources.forEach(([src, cnt]) => {
-      bar.appendChild(mkTab(src, src, cnt));
+      const tb = mkTab(src, src, cnt);
+      if (sel === src) activeBtn = tb;
+      bar.appendChild(tb);
     });
     bar.classList.add('has-tabs');
+    if (activeBtn && sel !== '__all__') {
+      requestAnimationFrame(function() {
+        kopScrollAddonTabIntoView(bar, activeBtn, true);
+      });
+    }
   };
+
+  function kopScrollAddonTabIntoView(bar, btn, instant) {
+    if (!bar || !btn) return;
+    const barW = bar.clientWidth || 0;
+    const maxScroll = Math.max(0, bar.scrollWidth - barW);
+    if (maxScroll <= 0) return;
+    // Place selected tab ~26% from left so previous tab stays reachable and upcoming addons glide into view
+    const anchor = Math.round(barW * 0.26);
+    const target = Math.max(0, Math.min(maxScroll, btn.offsetLeft - anchor));
+    try {
+      bar.scrollTo({ left: target, behavior: instant ? 'auto' : 'smooth' });
+    } catch (e) {
+      bar.scrollLeft = target;
+    }
+  }
 
   window.rebuildAllAddonTabs = function() {
     ['section-dmm', 'section-direct', 'section-nyaa'].forEach(function(id) {
@@ -2878,11 +2903,15 @@ if (document.readyState === 'loading') {
     window._kopActiveAddon[scopeId] = addonKey || '__all__';
     const sec = document.getElementById(scopeId);
     if (sec) {
+      const bar = sec.querySelector('.kop-addon-tabs');
+      let activeBtn = null;
       sec.querySelectorAll('.kop-addon-tab').forEach(btn => {
         const on = btn.dataset.addonKey === window._kopActiveAddon[scopeId];
         btn.classList.toggle('active', on);
         btn.setAttribute('aria-selected', on ? 'true' : 'false');
+        if (on) activeBtn = btn;
       });
+      if (bar && activeBtn) kopScrollAddonTabIntoView(bar, activeBtn, false);
     }
     window.applySectionFilters(scopeId);
   };
