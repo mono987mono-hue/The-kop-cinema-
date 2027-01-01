@@ -23,6 +23,13 @@
       "added_at": 1798732472.8
     },
     {
+      "id": "d1c91caac9",
+      "name": "Lat Add",
+      "base_url": "https://lat-add.lzid.me/eGE_wAXhi1He2Pr-EVWfnIk4Vt-0B8pH",
+      "enabled": true,
+      "added_at": 1798792224.9
+    },
+    {
       "id": "70b7c9176f",
       "name": "Addon Latam",
       "base_url": "https://addonlatam.duckdns.org/2pVCG0WYMwYP0mPbhtB_zHia",
@@ -30,11 +37,18 @@
       "added_at": 1798732184.0
     },
     {
-      "id": "21812c594b",
-      "name": "Torrentio TB",
-      "base_url": "https://torrentio.strem.fun/language=spanish,latino|qualityfilter=scr,cam,720p,480p,nonthreed,unknown|limit=10|debridoptions=nocatalog|torbox=e15a3d00-a607-4d11-ba4f-4ccd774d8186",
+      "id": "a68a8eceab",
+      "name": "Peerflix TB",
+      "base_url": "https://addon.peerflix.mov/enc_BJrWlwrS7fjW39Azwp3VUeqPyJ3qOsUUBGpwVENCCCstISzTWnVe4Z0kN3ddZO3oYU-tS61xfXx0LhoYJuzltZ_BfjeJVI0cVLDuzg0FoLtQGOsRHwJjDrs4uywp0mfhoez5ik7ngJ0lPZFw7zrmU3K9V7yUSBjiQ4SvaO4rMmauuN5wj0ktXR5ILdw0bXyUi3kU8RT1FkAPjBBmTyFToWKPb_4r_SKOQOyAE9EOktIRu5RKRo9sROPkJQJnAP6EFm4i_6xxzEUZ47Ige-cMDGudIlXjPsdthXTJipJrhoBRq5QhsDtymiU99mlivkJgxVPaUPnbb169Gt_7eECwHIYFF8HOSkNs7d3T99X-ijeYft8ICoNYDapQK62EWj0aeF9g84Y1RA",
       "enabled": true,
-      "added_at": 1798732179.6
+      "added_at": 1798792041.6
+    },
+    {
+      "id": "67f4af3a55",
+      "name": "PeLis",
+      "base_url": "https://pelis-addon.com/EMwvMcP2Wupf6Wji15IVeypN",
+      "enabled": true,
+      "added_at": 1798791593.3
     },
     {
       "id": "6d72821b6f",
@@ -49,22 +63,50 @@
       "base_url": "https://aiostreams.elfhosted.com/stremio/a9b312a9-5723-4774-83d0-a346d051312f/eyJpIjoiOTg0UzhjMGptbmYwNXZyclk5RkN0UT09IiwiZSI6IlVreTN3dnQxOTN3WnRUcU90YlpLYjVpS3dWWlh0aFNkUndob1Z2N2U0ZUE9IiwidCI6ImEifQ",
       "enabled": true,
       "added_at": 1798732330.8
+    },
+    {
+      "id": "6d7d493043",
+      "name": "Spanish Streams",
+      "base_url": "https://965d83ef8484-stremio-latino.baby-beamup.club",
+      "enabled": true,
+      "added_at": 1798790116.7
+    },
+    {
+      "id": "21812c594b",
+      "name": "Torrentio TB",
+      "base_url": "https://torrentio.strem.fun/language=spanish,latino|qualityfilter=scr,cam,720p,480p,nonthreed,unknown|limit=10|debridoptions=nocatalog|torbox=e15a3d00-a607-4d11-ba4f-4ccd774d8186",
+      "enabled": true,
+      "added_at": 1798732179.6
+    },
+    {
+      "id": "b373be63d4",
+      "name": "WebStreamr",
+      "base_url": "http://127.0.0.1:51546/%7B%22es%22%3A%22on%22%2C%22mx%22%3A%22on%22%2C%22mediaFlowProxyUrl%22%3A%22%22%2C%22mediaFlowProxyPassword%22%3A%22%22%2C%22excludeResolution_2160p%22%3A%22on%22%2C%22excludeResolution_1440p%22%3A%22on%22%2C%22excludeResolution_1080p%22%3A%22on%22%7D",
+      "enabled": true,
+      "added_at": 1798790938.3
     }
   ],
   "unified_order": [
     "5f02b23b17",
     "b89cad9bf5",
     "1e4132ace5",
+    "d1c91caac9",
     "70b7c9176f",
-    "21812c594b",
+    "a68a8eceab",
+    "67f4af3a55",
     "6d72821b6f",
     "37ed32454a",
+    "6d7d493043",
+    "21812c594b",
+    "b373be63d4",
     "builtin:torrentio",
-    "builtin:tpb",
-    "builtin:torrentio_rd",
     "builtin:cinecalidad",
     "builtin:nyaa",
+    "builtin:torrentio_rd",
+    "builtin:tpb",
     "builtin:yts"
   ],
-  "disabled_builtins": []
+  "disabled_builtins": [],
+  "free_mode": true,
+  "free_overrides": {}
 }

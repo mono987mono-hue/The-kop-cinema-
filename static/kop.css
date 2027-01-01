@@ -1044,6 +1044,48 @@ button[onclick*="pasteAndOpenPortalMagnet"]:active {
   color: rgba(4, 29, 21, 0.80);
   -webkit-text-fill-color: rgba(4, 29, 21, 0.80);
 }
+#stream-modal .kop-stream-tv-btn {
+  width: 100% !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  padding: 10px 14px !important;
+  margin: -6px 0 14px 0 !important;
+  border-radius: 13px !important;
+  background: #1c1a16 !important;
+  border: 1px solid rgba(229, 184, 40, 0.38) !important;
+  color: #fde68a !important;
+  -webkit-text-fill-color: #fde68a !important;
+  cursor: pointer !important;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease !important;
+}
+#stream-modal .kop-stream-tv-btn:active {
+  transform: scale(0.985) !important;
+  background: #25221c !important;
+}
+.kop-tv-btn-main {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #fde68a;
+  -webkit-text-fill-color: #fde68a;
+}
+.kop-tv-btn-sub {
+  font-size: 0.67rem;
+  font-weight: 600;
+  color: #bfb9ac;
+  -webkit-text-fill-color: #bfb9ac;
+}
+.kop-ext-tv-handoff {
+  width: 100%;
+  margin-top: 6px;
+  height: 36px;
+  border-color: rgba(229, 184, 40, 0.42) !important;
+  color: #fde68a !important;
+  background: #1c1a16 !important;
+  font-weight: 800 !important;
+}
 
 .kop-stream-sec-row {
   display: flex;
@@ -5038,4 +5080,550 @@ form.kop-magnet-bar button.kop-magnet-paste:active {
   font-size: 0.75rem;
   font-weight: 800;
   cursor: pointer;
+}
+
+
+/* ===== KOP V48 UX & PERFORMANCE POLISH (3-COLOR PALETTE) ===== */
+/* Smooth mobile scrolling for catalog, episode, and torrent lists */
+.kop-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 160px 240px;
+}
+.torrent-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 320px 104px;
+}
+.episode-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 230px 175px;
+}
+
+/* Continue Watching gold progress bar */
+.kop-cw-prog-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: rgba(11, 10, 8, 0.78);
+  z-index: 4;
+  pointer-events: none;
+}
+.kop-cw-prog-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #e5b828 0%, #f5c542 100%);
+  box-shadow: 0 0 8px rgba(229, 184, 40, 0.55);
+  border-radius: 0 2px 2px 0;
+}
+.kop-cw-meta {
+  color: #fde68a;
+  font-weight: 700;
+}
+
+/* Recent search history chips */
+.kop-recent-box {
+  padding: 10px 12px 12px;
+  background: #141210;
+}
+.kop-recent-hdr {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: #fde68a;
+  margin-bottom: 8px;
+}
+.kop-recent-clr {
+  background: none;
+  border: none;
+  color: #b8b0a0;
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+.kop-recent-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.kop-recent-chip {
+  background: #1c1a16;
+  border: 1px solid rgba(229, 184, 40, 0.28);
+  color: #f5f2eb;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 6px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kop-recent-chip:active {
+  background: rgba(229, 184, 40, 0.2);
+  border-color: #e5b828;
+  color: #fde68a;
+}
+
+/* Player Skip Intro / Outro floating pill */
+.kop-skip-intro-btn {
+  position: absolute;
+  right: 14px;
+  bottom: 18px;
+  z-index: 16;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  background: rgba(20, 18, 16, 0.92);
+  border: 1px solid rgba(229, 184, 40, 0.65);
+  color: #fde68a;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+.kop-skip-intro-btn:active {
+  transform: scale(0.95);
+  background: #e5b828;
+  color: #0b0a08;
+}
+.kop-skip-intro-btn.is-outro {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  border-color: rgba(16, 185, 129, 0.7);
+  color: #04150e;
+}
+
+/* Player double-tap ripple zones */
+.kop-dtap-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 34%;
+  z-index: 14;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  opacity: 0;
+}
+.kop-dtap-left {
+  left: 0;
+  border-radius: 0 50% 50% 0;
+  background: radial-gradient(circle at 25% 50%, rgba(229, 184, 40, 0.28) 0%, rgba(11, 10, 8, 0) 72%);
+}
+.kop-dtap-right {
+  right: 0;
+  border-radius: 50% 0 0 50%;
+  background: radial-gradient(circle at 75% 50%, rgba(229, 184, 40, 0.28) 0%, rgba(11, 10, 8, 0) 72%);
+}
+.kop-dtap-lbl {
+  background: rgba(11, 10, 8, 0.78);
+  border: 1px solid rgba(229, 184, 40, 0.45);
+  color: #fde68a;
+  font-size: 0.92rem;
+  font-weight: 800;
+  padding: 7px 13px;
+  border-radius: 999px;
+  letter-spacing: 0.02em;
+}
+.kop-dtap-zone.is-pop {
+  animation: kopDtapPop 0.62s ease-out forwards;
+}
+@keyframes kopDtapPop {
+  0% { opacity: 0; transform: scale(0.92); }
+  22% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.04); }
+}
+
+
+/* ===== KOP J.A.R.V.I.S. CINEMA DNA PANEL (v49 — 3-COLOR PALETTE) ===== */
+#gemini-modal.kop-jarvis-v49 {
+  background: rgba(6, 5, 4, 0.84) !important;
+  backdrop-filter: blur(8px) !important;
+  -webkit-backdrop-filter: blur(8px) !important;
+}
+#gemini-modal.kop-jarvis-v49 .gemini-modal-card {
+  background: #141210 !important;
+  border: 1px solid rgba(229, 184, 40, 0.28) !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78) !important;
+  color: #f5f2eb !important;
+  max-height: 90dvh !important;
+}
+#gemini-modal.kop-jarvis-v49 .gemini-modal-top-accent {
+  background: linear-gradient(90deg, rgba(229,184,40,0.15) 0%, #e5b828 50%, rgba(229,184,40,0.15) 100%) !important;
+  height: 2px !important;
+}
+#gemini-modal.kop-jarvis-v49 .gemini-modal-header {
+  background: #0b0a08 !important;
+  border-bottom: 1px solid rgba(245, 242, 235, 0.08) !important;
+  padding: 12px 14px !important;
+}
+#gemini-modal.kop-jarvis-v49 .gemini-modal-badge {
+  width: 42px !important;
+  height: 54px !important;
+  border-radius: 10px !important;
+  background: #1c1a16 !important;
+  border: 1px solid rgba(229, 184, 40, 0.35) !important;
+  overflow: hidden !important;
+  flex-shrink: 0 !important;
+}
+#gemini-modal.kop-jarvis-v49 .jarvis-hdr-poster {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+#gemini-modal.kop-jarvis-v49 .jarvis-hdr-kicker {
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #e5b828;
+  text-transform: uppercase;
+}
+#gemini-modal.kop-jarvis-v49 .gemini-modal-h2 {
+  color: #f5f2eb !important;
+  font-size: 0.98rem !important;
+  font-weight: 800 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#gemini-modal.kop-jarvis-v49 .gemini-modal-sub {
+  color: #fde68a !important;
+  font-size: 0.72rem !important;
+  opacity: 0.85;
+}
+#gemini-modal.kop-jarvis-v49 .gemini-modal-close {
+  background: #1c1a16 !important;
+  border: 1px solid rgba(245, 242, 235, 0.12) !important;
+  color: #f5f2eb !important;
+}
+.jarvis-dna-strip {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 7px 14px;
+  background: #0e0c0a;
+  border-bottom: 1px solid rgba(245, 242, 235, 0.06);
+  scrollbar-width: none;
+}
+.jarvis-dna-strip::-webkit-scrollbar { display: none; }
+.jarvis-dna-pill {
+  flex-shrink: 0;
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #1c1a16;
+  color: #c9c2b4;
+  border: 1px solid rgba(245, 242, 235, 0.1);
+}
+.jarvis-dna-pill.is-genre {
+  color: #fde68a;
+  border-color: rgba(229, 184, 40, 0.32);
+  background: rgba(229, 184, 40, 0.1);
+}
+#gemini-modal.kop-jarvis-v49 .gemini-modal-tabs {
+  background: #0b0a08 !important;
+  border-bottom: 1px solid rgba(245, 242, 235, 0.08) !important;
+  padding: 6px 10px !important;
+  gap: 6px !important;
+}
+#gemini-modal.kop-jarvis-v49 .gemini-tab-btn {
+  background: #141210 !important;
+  color: #b8b0a0 !important;
+  border: 1px solid rgba(245, 242, 235, 0.08) !important;
+  border-radius: 10px !important;
+  font-weight: 800 !important;
+  font-size: 0.76rem !important;
+}
+#gemini-modal.kop-jarvis-v49 .gemini-tab-btn.active {
+  background: linear-gradient(135deg, #e5b828 0%, #f5c542 100%) !important;
+  color: #0b0a08 !important;
+  border-color: #f5c542 !important;
+  box-shadow: 0 4px 14px rgba(229, 184, 40, 0.25) !important;
+}
+.jarvis-lens-bar {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+.jarvis-lens-bar::-webkit-scrollbar { display: none; }
+.jarvis-lens-chip {
+  flex-shrink: 0;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: #1c1a16;
+  border: 1px solid rgba(245, 242, 235, 0.12);
+  color: #d6d0c4;
+  font-size: 0.72rem;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.jarvis-lens-chip.active {
+  background: rgba(229, 184, 40, 0.18);
+  border-color: #e5b828;
+  color: #fde68a;
+}
+.jarvis-lens-chip.jarvis-lens-ai.active {
+  background: #e5b828;
+  border-color: #f5c542;
+  color: #0b0a08;
+}
+.jarvis-lens-sub {
+  font-size: 0.71rem;
+  color: #a8a090;
+  line-height: 1.3;
+}
+.jarvis-rec-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.jarvis-rec-card {
+  display: flex;
+  gap: 10px;
+  padding: 9px;
+  border-radius: 13px;
+  background: #1c1a16;
+  border: 1px solid rgba(245, 242, 235, 0.08);
+}
+.jarvis-rec-poster {
+  width: 66px;
+  height: 98px;
+  border-radius: 9px;
+  object-fit: cover;
+  flex-shrink: 0;
+  background: #0b0a08;
+  border: 1px solid rgba(245, 242, 235, 0.1);
+}
+.jarvis-rec-poster-ph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+}
+.jarvis-rec-body {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.jarvis-rec-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+.jarvis-rec-title-wrap {
+  min-width: 0;
+  flex: 1;
+}
+.jarvis-rec-title {
+  color: #f5f2eb;
+  font-size: 0.85rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.jarvis-rec-year {
+  color: #a8a090;
+  font-size: 0.72rem;
+  margin-left: 5px;
+}
+.jarvis-match-pill {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(229, 184, 40, 0.16);
+  border: 1px solid rgba(229, 184, 40, 0.45);
+  color: #f5c542;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+.jarvis-rec-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.jarvis-dna-tag {
+  font-size: 0.64rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: #141210;
+  color: #d6d0c4;
+  border: 1px solid rgba(245, 242, 235, 0.08);
+}
+.jarvis-dna-tag.is-rate {
+  color: #fde68a;
+  border-color: rgba(229, 184, 40, 0.3);
+}
+.jarvis-rec-reason {
+  font-size: 0.73rem;
+  color: #c9c2b4;
+  line-height: 1.35;
+}
+.jarvis-rec-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+}
+.jarvis-act-play {
+  flex: 1;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: none;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #04150e;
+  font-size: 0.75rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.jarvis-act-sec {
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid rgba(245, 242, 235, 0.14);
+  background: #141210;
+  color: #f5f2eb;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.jarvis-act-sec.is-saved {
+  border-color: rgba(229, 184, 40, 0.5);
+  background: rgba(229, 184, 40, 0.14);
+}
+.jarvis-loading,
+.jarvis-empty {
+  text-align: center;
+  padding: 22px 12px;
+  color: #fde68a;
+  font-size: 0.8rem;
+  background: #1c1a16;
+  border-radius: 12px;
+  border: 1px solid rgba(229, 184, 40, 0.18);
+}
+#gemini-modal.kop-jarvis-v49 .gemini-info-item {
+  background: #1c1a16 !important;
+  border: 1px solid rgba(245, 242, 235, 0.08) !important;
+  border-radius: 12px !important;
+}
+#gemini-modal.kop-jarvis-v49 .gemini-info-label {
+  color: #e5b828 !important;
+  font-size: 0.72rem !important;
+  font-weight: 800 !important;
+}
+#gemini-modal.kop-jarvis-v49 .gemini-info-val {
+  color: #f5f2eb !important;
+}
+.jarvis-info-text {
+  font-size: 0.78rem !important;
+  font-weight: 400 !important;
+  line-height: 1.48 !important;
+  color: #d6d0c4 !important;
+  margin-top: 4px;
+}
+.jarvis-cast-row {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  margin-top: 6px;
+  padding-bottom: 3px;
+}
+.jarvis-cast-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px 4px 4px;
+  border-radius: 999px;
+  background: #141210;
+  border: 1px solid rgba(229, 184, 40, 0.22);
+  color: #f5f2eb;
+  text-decoration: none;
+  flex-shrink: 0;
+  font-size: 0.72rem;
+}
+.jarvis-cast-chip img {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.jarvis-cast-chip small {
+  display: block;
+  font-size: 0.62rem;
+  color: #a8a090;
+}
+.jarvis-saga-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 6px;
+}
+.jarvis-saga-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: #141210;
+  border: 1px solid rgba(245, 242, 235, 0.1);
+  color: #f5f2eb;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+.jarvis-saga-btn.is-cur {
+  border-color: #e5b828;
+  color: #fde68a;
+  background: rgba(229, 184, 40, 0.12);
+}
+.jarvis-saga-btn small {
+  color: #a8a090;
+  font-weight: 600;
+}
+#gemini-modal.kop-jarvis-v49 .gemini-chip {
+  background: #1c1a16 !important;
+  border: 1px solid rgba(229, 184, 40, 0.28) !important;
+  color: #fde68a !important;
+}
+#gemini-modal.kop-jarvis-v49 .gemini-chat-box {
+  background: #0b0a08 !important;
+  border: 1px solid rgba(245, 242, 235, 0.08) !important;
+}
+#gemini-modal.kop-jarvis-v49 .gemini-msg-ai {
+  background: #1c1a16 !important;
+  border: 1px solid rgba(229, 184, 40, 0.22) !important;
+  color: #f5f2eb !important;
+}
+#gemini-modal.kop-jarvis-v49 .gemini-msg-user {
+  background: linear-gradient(135deg, #e5b828 0%, #f5c542 100%) !important;
+  color: #0b0a08 !important;
+  font-weight: 700 !important;
+}
+#gemini-modal.kop-jarvis-v49 .gemini-input-row input {
+  background: #1c1a16 !important;
+  border: 1px solid rgba(229, 184, 40, 0.28) !important;
+  color: #f5f2eb !important;
+}
+#gemini-modal.kop-jarvis-v49 .gemini-input-row button {
+  background: linear-gradient(135deg, #e5b828 0%, #f5c542 100%) !important;
+  color: #0b0a08 !important;
+  font-weight: 800 !important;
 }

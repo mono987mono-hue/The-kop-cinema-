@@ -17,8 +17,8 @@
     
     
 
-<link rel="stylesheet" href="/kop_series.css?v=42">
-<link rel="stylesheet" href="/static/kop.css?v=42">
+<link rel="stylesheet" href="/kop_series.css?v=50">
+<link rel="stylesheet" href="/static/kop.css?v=50">
 </head><body>
 <div id="toast"></div>
 <!-- === KOP NETFLIX INTRO START === -->
@@ -637,50 +637,57 @@
 {% endif %}
 
 </div><!-- /kop-search-results-view -->
-<div id="gemini-modal" class="gemini-modal-backdrop" style="display:none;" onclick="if(event.target===this)closeGeminiModal()">
+<div id="gemini-modal" class="gemini-modal-backdrop kop-jarvis-v49" style="display:none;" onclick="if(event.target===this)closeGeminiModal()">
   <div class="gemini-modal-card">
     <div class="gemini-modal-top-accent"></div>
     <div class="gemini-modal-header">
       <div class="gemini-modal-title-box">
-        <div class="gemini-modal-badge">
+        <div id="gemini-hero-thumb-wrap" class="gemini-modal-badge">
           <svg class="gemini-icon" viewBox="0 0 24 24" fill="none">
             <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" fill="url(#gemini-star-grad-modal)" />
             <defs>
               <linearGradient id="gemini-star-grad-modal" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
-                <stop stop-color="#38bdf8" />
-                <stop offset="0.5" stop-color="#818cf8" />
-                <stop offset="1" stop-color="#c084fc" />
+                <stop stop-color="#fde68a" />
+                <stop offset="0.55" stop-color="#e5b828" />
+                <stop offset="1" stop-color="#b45309" />
               </linearGradient>
             </defs>
           </svg>
         </div>
-        <div>
-          <h2 class="gemini-modal-h2">J.A.R.V.I.S AI Cine & Series</h2>
-          <div class="gemini-modal-sub">Analizando: <b id="gemini-current-title" style="color:#e0e7ff;">{{ query }}</b></div>
+        <div style="min-width:0;flex:1;">
+          <div class="jarvis-hdr-kicker">J.A.R.V.I.S · MOTOR ADN CINE</div>
+          <h2 id="gemini-current-title" class="gemini-modal-h2">{{ query }}</h2>
+          <div id="gemini-hero-meta" class="gemini-modal-sub">Analizando ADN cinematográfico...</div>
         </div>
       </div>
-      <button type="button" class="gemini-modal-close" onclick="closeGeminiModal()">✕</button>
+      <button type="button" class="gemini-modal-close" onclick="closeGeminiModal()" aria-label="Cerrar Jarvis">✕</button>
     </div>
+
+    <div id="gemini-dna-strip" class="jarvis-dna-strip" style="display:none;"></div>
 
     <div class="gemini-modal-tabs">
       <button type="button" id="tab-btn-similar" class="gemini-tab-btn active" onclick="switchGeminiTab('similar')">
-        🌟 Películas Similares
+        🧬 Similares
       </button>
       <button type="button" id="tab-btn-info" class="gemini-tab-btn" onclick="switchGeminiTab('info')">
-        ⏱️ Ficha & Duración
+        📋 Ficha & ADN
       </button>
       <button type="button" id="tab-btn-chat" class="gemini-tab-btn" onclick="switchGeminiTab('chat')">
-        💬 Preguntar a IA
+        💬 Chat IA
       </button>
     </div>
 
     <div class="gemini-modal-body">
       <div id="tab-content-similar" class="gemini-tab-content" style="display:flex; flex-direction:column; gap:10px;">
-        <div style="font-size:0.75rem; color:#94a3b8; display:flex; justify-content:space-between; align-items:center;">
-          <span>Recomendadas por trama, atmósfera y dirección:</span>
-          <span style="color:#818cf8; font-size:0.7rem;">J.A.R.V.I.S</span>
+        <div class="jarvis-lens-bar" role="tablist" aria-label="Filtros de similitud">
+          <button type="button" class="jarvis-lens-chip active" data-lens="top" onclick="setJarvisLens('top')">✨ Top Match</button>
+          <button type="button" class="jarvis-lens-chip" data-lens="dna" onclick="setJarvisLens('dna')">🧬 Mismo ADN</button>
+          <button type="button" class="jarvis-lens-chip" data-lens="director" onclick="setJarvisLens('director')">🎬 Director</button>
+          <button type="button" class="jarvis-lens-chip" data-lens="gems" onclick="setJarvisLens('gems')">💎 Joyas</button>
+          <button type="button" class="jarvis-lens-chip jarvis-lens-ai" data-lens="ai" onclick="setJarvisLens('ai')">🤖 IA Profunda</button>
         </div>
-        <div id="gemini-similar-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+        <div id="jarvis-lens-sub" class="jarvis-lens-sub">Ordenado por coincidencia real de trama, palabras clave, dirección y crítica.</div>
+        <div id="gemini-similar-list" class="jarvis-rec-list"></div>
       </div>
 
       <div id="tab-content-info" class="gemini-tab-content" style="display:none; flex-direction:column; gap:10px;">
@@ -689,16 +696,16 @@
 
       <div id="tab-content-chat" class="gemini-tab-content" style="display:none; flex-direction:column; gap:8px;">
         <div class="gemini-quick-chips">
-          <span class="gemini-chip" onclick="sendGeminiChat('¿Cuánto dura y vale la pena en IMAX?')">⏱️ ¿Cuánto dura y formato?</span>
-          <span class="gemini-chip" onclick="sendGeminiChat('¿Quiénes son los actores principales?')">🎭 Actores principales</span>
-          <span class="gemini-chip" onclick="sendGeminiChat('¿Tiene escena post-créditos?')">🎬 Post-créditos</span>
-          <span class="gemini-chip" onclick="sendGeminiChat('¿Cuál es el orden cronológico?')">📅 Cronología</span>
+          <span class="gemini-chip" onclick="sendGeminiChat('Recomiéndame 3 películas muy parecidas con un giro final impactante')">🎯 3 con giro similar</span>
+          <span class="gemini-chip" onclick="sendGeminiChat('Explícame el final o el tema oculto sin relleno')">🧠 Explicar final</span>
+          <span class="gemini-chip" onclick="sendGeminiChat('¿Tiene escena post-créditos y qué significa?')">🎬 Post-créditos</span>
+          <span class="gemini-chip" onclick="sendGeminiChat('¿Cuál es el orden cronológico para ver esta saga?')">📅 Cronología</span>
         </div>
         <div id="gemini-chat-box" class="gemini-chat-box">
-          <div class="gemini-msg-ai">¡Hola! Soy J.A.R.V.I.S. Pregúntame sobre la duración, reparto, explicaciones de final o recomendaciones de películas parecidas.</div>
+          <div class="gemini-msg-ai">Soy <b>J.A.R.V.I.S.</b> — pregúntame por recomendaciones según tu estado de ánimo, explicación del final, reparto o curiosidades.</div>
         </div>
         <div class="gemini-input-row">
-          <input type="text" id="gemini-chat-inp" placeholder="Escribe tu consulta a J.A.R.V.I.S..." onkeydown="if(event.key==='Enter')sendGeminiChat()">
+          <input type="text" id="gemini-chat-inp" placeholder="Ej: Dame algo igual de tenso pero más corto..." onkeydown="if(event.key==='Enter')sendGeminiChat()">
           <button type="button" onclick="sendGeminiChat()">Enviar</button>
         </div>
       </div>
@@ -839,6 +846,11 @@
       <span class="kop-web-btn-sub">WebGL CAS · Audio Dual · Subtítulos</span>
     </button>
 
+    <button type="button" class="kop-stream-tv-btn" onclick="startStreamAndOpen('tv')">
+      <span class="kop-tv-btn-main">📺 Enviar a Samsung TV</span>
+      <span id="kop-cast-tv-sub" class="kop-tv-btn-sub">Modo TV aislado (/tv) · H.264 + Subtítulos</span>
+    </button>
+
     <div class="kop-stream-sec-row">
       <span class="kop-stream-sec-lbl">Reproductores externos</span>
       <span class="kop-stream-sec-hint">★ = 1-Toque</span>
@@ -904,6 +916,9 @@
       <button type="button" class="kop-hdr-act" onclick="kopSetImgProfile('hdr');kopDismissHdrPill(event)">🌙 HDR+</button>
       <button type="button" class="kop-hdr-x" onclick="kopDismissHdrPill(event)" aria-label="Ocultar aviso">✕</button>
     </div>
+    <div id="kop-dtap-left" class="kop-dtap-zone kop-dtap-left" aria-hidden="true"><span class="kop-dtap-lbl">« 10s</span></div>
+    <div id="kop-dtap-right" class="kop-dtap-zone kop-dtap-right" aria-hidden="true"><span class="kop-dtap-lbl">10s »</span></div>
+    <button type="button" id="kop-skip-intro-btn" class="kop-skip-intro-btn" style="display:none;" onclick="kopExecSkipIntro(event)">⏭ Saltar Intro</button>
     <div id="kop-tv-loading" class="kop-tv-loading" style="display:none;"><div class="kop-tv-spin"></div><span id="kop-tv-loading-txt">Cargando video...</span></div>
     <div id="kop-sub-overlay"></div>
     <div id="kop-sub-picker"></div>
@@ -961,6 +976,7 @@
       <button type="button" class="wp-sheet-btn" onclick="kopTvOpenExternal('vlc')">VLC</button>
       <button type="button" class="wp-sheet-btn" onclick="kopTvOpenExternal('mx')">MX</button>
     </div>
+    <button type="button" class="wp-sheet-btn kop-ext-tv-handoff" onclick="kopTvCastToSamsung()">📺 Continuar en Samsung TV (en este minuto)</button>
     <div class="kop-sheet-sec">Subtítulos</div>
     <input type="file" id="kop-local-srt-inp" accept=".srt,.vtt,.ass" style="display:none;" onchange="kopHandleLocalSrt(this)" />
     <div class="kop-sheet-grid">
@@ -1060,7 +1076,7 @@
 <div id="kop-status-modal" class="kop-status-backdrop" style="display:none;" onclick="if(event.target===this)closeKopStatusModal()">
  <div class="kop-status-dialog">
   <div class="kv-hdr-top" style="margin-bottom:12px;">
-   <div class="kv-title">📡 ESTADO DE FUENTES (v42)</div>
+   <div class="kv-title">📡 ESTADO DE FUENTES (v50)</div>
    <button type="button" class="kv-close" onclick="closeKopStatusModal()">✕</button>
   </div>
   <div id="kop-status-body" class="kop-status-body">Cargando diagnóstico...</div>
@@ -1138,6 +1154,7 @@ window.__KOP_PAGE__ = {
   poster: {{ (meta.get('poster_url') or meta.get('poster') or '')|tojson }},
   media_type: {{ (meta.get('media_type') or 'movie')|tojson }},
   tmdb_id: {{ (meta.get('tmdb_id') or '')|tojson }},
+  imdb_id: {{ (meta.get('imdb_id') or '')|tojson }},
   season: {{ (season_num or 0)|tojson }},
   episode: {{ (episode_num or 0)|tojson }},
   next_ep_url: {{ (next_ep_url or '')|tojson }},
@@ -1150,7 +1167,7 @@ window.__KOP_PAGE__ = {
   prevEpLabel: {{ (prev_ep_label or '')|tojson }}
 };
 </script>
-<script src="/static/kop.js?v=42"></script>
-<script src="/kop_player_pro.js?v=42"></script>
-<script src="/kop_series.js?v=42"></script>
+<script src="/static/kop.js?v=50"></script>
+<script src="/kop_player_pro.js?v=50"></script>
+<script src="/kop_series.js?v=50"></script>
 </body></html>

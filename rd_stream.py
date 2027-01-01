@@ -2,12 +2,14 @@ from collections import OrderedDict
 import json
 import os
 import re
+import shutil
 import subprocess
+import tempfile
 import threading
 import time
 import urllib.parse
 
-from flask import Response, jsonify, redirect, render_template, request
+from flask import Response, jsonify, redirect, render_template, request, send_from_directory
 
 from config import (
     BLOCKED_HASHES,
@@ -662,7 +664,7 @@ def _read_sub_pipe(fd_r, sess, expected_sub_gen):
 
 def _merge_probe_into_session(
     sess, u, dur=0, tracks=None, mkv_subs=None, vcodec="", format_name="",
-    source_tag="ffmpeg", hdr_type="", bit_depth=0,
+    source_tag="ffmpeg", hdr_type="", bit_depth=0, intro=None, outro=None,
 ):
     with sess["lock"]:
         p = sess["probe"]
@@ -681,6 +683,8 @@ def _merge_probe_into_session(
             p["bit_depth"] = 8
             p["format_name"] = ""
             p["probed_by"] = ""
+            p["intro"] = None
+            p["outro"] = None
         elif u and not p.get("ext_url"):
             p["ext_url"] = u
 
@@ -703,6 +707,11 @@ def _merge_probe_into_session(
         if mkv_subs is not None:
             if not already_ffprobe or source_tag == "ffprobe" or len(mkv_subs) > len(p.get("mkv_subs") or []):
                 p["mkv_subs"] = mkv_subs
+
+        if intro is not None and (not p.get("intro") or source_tag == "ffprobe"):
+            p["intro"] = intro
+        if outro is not None and (not p.get("outro") or source_tag == "ffprobe"):
+            p["outro"] = outro
 
         if source_tag == "ffprobe" or not p.get("probed_by"):
             p["probed_by"] = source_tag
@@ -826,6 +835,35 @@ def _parse_ffmpeg_stderr(proc, u, s_idx, sess):
         print("[Parse FFmpeg Error]", e)
 
 
+def _extract_intro_from_chapters(chapters, dur=0):
+    intro = None
+    outro = None
+    if not isinstance(chapters, list):
+        return intro, outro
+    intro_re = re.compile(r"\b(intro|opening|op|op\s*\d+|recap|previously|title\s*seq|opening\s*credits|cr[eé]ditos\s*iniciales|pr[oó]logo|tema\s*inicial|cabecera)\b", re.I)
+    outro_re = re.compile(r"\b(outro|ending|ed|ed\s*\d+|credits|end\s*credits|cr[eé]ditos|cierre)\b", re.I)
+    for ch in chapters:
+        if not isinstance(ch, dict):
+            continue
+        tags = ch.get("tags") or {}
+        title = str(tags.get("title") or tags.get("TITLE") or "").strip()
+        if not title:
+            continue
+        try:
+            st = float(ch.get("start_time") or 0)
+            en = float(ch.get("end_time") or 0)
+        except Exception:
+            continue
+        span = en - st
+        if span < 12 or span > 260:
+            continue
+        if not intro and st < 600 and intro_re.search(title):
+            intro = {"start": round(st, 1), "end": round(en, 1), "source": "mkv", "label": title[:28]}
+        elif not outro and (not dur or st > dur * 0.65) and outro_re.search(title):
+            outro = {"start": round(st, 1), "end": round(en, 1), "source": "mkv", "label": title[:28]}
+    return intro, outro
+
+
 def _run_ffprobe_json(u, timeout=12):
     cmd = [
         "ffprobe", "-v", "quiet",
@@ -833,7 +871,7 @@ def _run_ffprobe_json(u, timeout=12):
         "-user_agent", HEADERS["User-Agent"],
         "-rw_timeout", "10000000",
         "-analyzeduration", "8000000", "-probesize", "10000000",
-        "-print_format", "json", "-show_format", "-show_streams", u,
+        "-print_format", "json", "-show_format", "-show_streams", "-show_chapters", u,
     ]
     pr = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
     if pr.returncode == 0 and pr.stdout:
@@ -862,6 +900,8 @@ def tv_probe():
                     "bit_depth": cached.get("bit_depth", 8),
                     "format_name": cached.get("format_name", ""),
                     "direct_compat": cached.get("direct_compat", True),
+                    "intro": cached.get("intro"),
+                    "outro": cached.get("outro"),
                     "probed_by": "ffprobe",
                 })
                 out = dict(sess["probe"])
@@ -953,10 +993,12 @@ def tv_probe():
                         si += 1
 
                 mkv_subs.sort(key=lambda x: (x.get("prio", 9), x.get("idx", 0)))
+                ch_intro, ch_outro = _extract_intro_from_chapters(jd.get("chapters") or [], dur=dur)
                 _merge_probe_into_session(
                     sess, u, dur=dur, tracks=tracks, mkv_subs=mkv_subs,
                     vcodec=vcodec, format_name=fmt_name, source_tag="ffprobe",
                     hdr_type=hdr_type, bit_depth=bit_depth,
+                    intro=ch_intro, outro=ch_outro,
                 )
         except Exception as e:
             print("[ffprobe warn]", e)
@@ -1109,8 +1151,10 @@ def tv_direct_sub():
 
 
 def tv_audio():
+    req_fmt = request.args.get("fmt", "").strip().lower()
+    out_mime = "audio/mpeg" if req_fmt == "mp3" else "audio/aac"
     if request.method == "HEAD":
-        return Response(b"", status=200, mimetype="audio/aac", headers={"Cache-Control": "no-store", "Accept-Ranges": "none"})
+        return Response(b"", status=200, mimetype=out_mime, headers={"Cache-Control": "no-store", "Accept-Ranges": "none"})
     sess = _get_tv_session(_req_sid())
     u = _resolve_mkv_url(request.args.get("u", "").strip())
     a_idx = int(request.args.get("a", 0))
@@ -1133,14 +1177,32 @@ def tv_audio():
     cmd += ["-analyzeduration", "1500000", "-probesize", "2000000", "-fflags", "+discardcorrupt"]
     if ss > 0:
         cmd += ["-ss", f"{ss:.3f}"]
-    cmd += ["-i", u, "-vn", "-sn", "-map", f"0:a:{a_idx}?", "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k", "-af", CINEMA_AUDIO_FILTER, "-f", "adts", "pipe:1"]
-    try:
-        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=65536)
-        with sess["lock"]:
-            sess["aud_proc"] = proc
-        first_chunk = proc.stdout.read(4096)
-    except Exception as ex:
-        return "Err: " + str(ex), 500
+    if req_fmt == "mp3":
+        cmd_mp3 = cmd + ["-i", u, "-vn", "-sn", "-map", f"0:a:{a_idx}?", "-c:a", "libmp3lame", "-ac", "2", "-ar", "44100", "-b:a", "192k", "-f", "mp3", "pipe:1"]
+        cmd_aac = cmd + ["-i", u, "-vn", "-sn", "-map", f"0:a:{a_idx}?", "-c:a", "aac", "-profile:a", "aac_low", "-ac", "2", "-ar", "48000", "-b:a", "192k", "-f", "adts", "pipe:1"]
+        try:
+            proc = subprocess.Popen(cmd_mp3, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=65536)
+            with sess["lock"]:
+                sess["aud_proc"] = proc
+            first_chunk = proc.stdout.read(4096)
+            if not first_chunk:
+                _kill_proc(proc)
+                out_mime = "audio/aac"
+                proc = subprocess.Popen(cmd_aac, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=65536)
+                with sess["lock"]:
+                    sess["aud_proc"] = proc
+                first_chunk = proc.stdout.read(4096)
+        except Exception as ex:
+            return "Err: " + str(ex), 500
+    else:
+        cmd += ["-i", u, "-vn", "-sn", "-map", f"0:a:{a_idx}?", "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k", "-af", CINEMA_AUDIO_FILTER, "-f", "adts", "pipe:1"]
+        try:
+            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, bufsize=65536)
+            with sess["lock"]:
+                sess["aud_proc"] = proc
+            first_chunk = proc.stdout.read(4096)
+        except Exception as ex:
+            return "Err: " + str(ex), 500
 
     def gen():
         try:
@@ -1157,7 +1219,7 @@ def tv_audio():
                 if sess.get("aud_proc") is proc:
                     sess["aud_proc"] = None
 
-    return Response(gen(), mimetype="audio/aac", headers={"Cache-Control": "no-store", "Accept-Ranges": "none"}, direct_passthrough=True)
+    return Response(gen(), mimetype=out_mime, headers={"Cache-Control": "no-store", "Accept-Ranges": "none"}, direct_passthrough=True)
 
 
 def _read_pts_pipe(fd_r, sess, expected_gen, fallback_ss, done_ev):
@@ -1207,6 +1269,9 @@ def tv_remux():
     s_idx = int(request.args.get("s", -1))
     ss = max(0.0, float(request.args.get("ss", 0)))
     req_fmt = request.args.get("fmt", "").strip().lower()
+    req_vtrans = request.args.get("vtrans", "").strip().lower()
+    req_tv_profile = request.args.get("tv_profile", "").strip() == "1"
+    req_acodec = request.args.get("acodec", "").strip().lower()
     if not u:
         return "Falta URL", 400
 
@@ -1289,19 +1354,70 @@ def tv_remux():
         base += ["-seekable", "0"]
     elif not is_local_p2p:
         base += ["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "3", "-rw_timeout", "15000000"]
-    base += ["-analyzeduration", "2500000", "-probesize", "3500000", "-fflags", "+discardcorrupt"]
-    if ss > 0:
-        base += ["-noaccurate_seek", "-ss", f"{ss:.2f}"]
-    base += ["-copyts", "-i", u]
+    if req_tv_profile:
+        base += ["-analyzeduration", "2000000", "-probesize", "3000000", "-fflags", "+genpts+discardcorrupt"]
+        if ss > 0:
+            base += ["-ss", f"{ss:.2f}"]
+        base += ["-i", u]
+    else:
+        base += ["-analyzeduration", "2500000", "-probesize", "3500000", "-fflags", "+discardcorrupt"]
+        if ss > 0:
+            base += ["-noaccurate_seek", "-ss", f"{ss:.2f}"]
+        base += ["-copyts", "-i", u]
 
-    use_mp4 = (req_fmt != "mkv") and (known_vcodec not in MP4_UNSUPPORTED_VCODECS)
+    use_mp4 = (req_fmt != "mkv") and (req_vtrans == "h264" or (known_vcodec not in MP4_UNSUPPORTED_VCODECS))
 
     def _build_va(as_mp4):
-        va_args = [
-            "-map", "0:V:0", "-map", f"0:a:{a_idx}?", "-c:v", "copy",
-        ]
-        if as_mp4 and known_vcodec in ("hevc", "h265"):
-            va_args += ["-tag:v", "hvc1"]
+        if req_vtrans == "h264":
+            va_args = [
+                "-map", "0:V:0", "-map", f"0:a:{a_idx}?",
+                "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency",
+                "-crf", "24", "-pix_fmt", "yuv420p", "-profile:v", "main", "-level", "4.0",
+                "-vf", "scale='min(1280,trunc(iw/2)*2)':-2",
+            ]
+        else:
+            va_args = [
+                "-map", "0:V:0", "-map", f"0:a:{a_idx}?", "-c:v", "copy",
+            ]
+            if as_mp4 and known_vcodec in ("hevc", "h265"):
+                va_args += ["-tag:v", "hvc1"]
+        if req_tv_profile:
+            # Tizen 4.0 (Chromium M56) isolated audio profile
+            if req_acodec == "none":
+                va_args = [x for x in va_args if not str(x).startswith("0:a:")]
+                # remove the '-map' preceding '0:a:...'
+                cleaned = []
+                i = 0
+                while i < len(va_args):
+                    if va_args[i] == "-map" and (i + 1 >= len(va_args) or str(va_args[i + 1]).startswith("-")):
+                        i += 1
+                        continue
+                    cleaned.append(va_args[i])
+                    i += 1
+                va_args = cleaned + ["-an", "-avoid_negative_ts", "make_zero", "-max_muxing_queue_size", "4096"]
+            elif req_acodec == "mp3":
+                va_args += [
+                    "-c:a", "libmp3lame", "-ac", "2", "-ar", "44100", "-b:a", "192k",
+                    "-avoid_negative_ts", "make_zero",
+                    "-max_muxing_queue_size", "4096",
+                ]
+            else:
+                va_args += [
+                    "-c:a", "aac", "-profile:a", "aac_low", "-ac", "2", "-ar", "48000", "-b:a", "192k",
+                    "-avoid_negative_ts", "make_zero",
+                    "-max_muxing_queue_size", "4096",
+                ]
+            if req_fmt == "mpegts":
+                va_args += ["-f", "mpegts", "-flush_packets", "1", "pipe:1"]
+            elif as_mp4:
+                va_args += [
+                    "-f", "mp4",
+                    "-movflags", "frag_keyframe+empty_moov+default_base_moof",
+                    "-flush_packets", "1", "pipe:1",
+                ]
+            else:
+                va_args += ["-f", "matroska", "-flush_packets", "1", "pipe:1"]
+            return va_args
         va_args += [
             "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k",
             "-af", CINEMA_AUDIO_FILTER,
@@ -1356,12 +1472,12 @@ def tv_remux():
             threading.Thread(target=_read_pts_pipe, args=(pts_r_fd, sess, my_gen, ss, pts_ev), daemon=True).start()
         return p, pts_ev
 
-    proc, pts_ev = _spawn(use_mp4, s_idx >= 0, with_pts=True)
+    proc, pts_ev = _spawn(use_mp4, s_idx >= 0, with_pts=(not req_tv_profile))
     with sess["lock"]:
         sess["ff_proc"] = proc
     threading.Thread(target=_parse_ffmpeg_stderr, args=(proc, u, s_idx, sess), daemon=True).start()
     first_chunk = proc.stdout.read(4096)
-    out_mime = "video/mp4" if use_mp4 else "video/x-matroska"
+    out_mime = "video/mp2t" if (req_tv_profile and req_fmt == "mpegts") else ("video/mp4" if use_mp4 else "video/x-matroska")
 
     if not first_chunk:
         _kill_proc(proc)
@@ -1406,3 +1522,201 @@ def tv_remux():
         },
         direct_passthrough=True,
     )
+
+
+# ==============================================================================
+# ISOLATED SAMSUNG TV NATIVE HLS (.m3u8 + .ts) ENGINE (ZERO IMPACT ON MOBILE)
+# ==============================================================================
+HLS_ROOT_DIR = os.path.join(tempfile.gettempdir(), "kop_tv_hls")
+HLS_DIRS = {}
+HLS_DIRS_LOCK = threading.Lock()
+
+
+def tv_hls_cleanup(sess):
+    """Stop any running TV HLS FFmpeg process and remove its temp segments."""
+    old_proc = sess.get("hls_proc")
+    old_dir = sess.get("hls_dir")
+    old_hid = sess.get("hls_id")
+    sess["hls_proc"] = None
+    sess["hls_dir"] = None
+    sess["hls_id"] = None
+    if old_proc:
+        _kill_proc(old_proc)
+    if old_hid:
+        with HLS_DIRS_LOCK:
+            HLS_DIRS.pop(old_hid, None)
+    if old_dir and os.path.isdir(old_dir):
+        try:
+            shutil.rmtree(old_dir, ignore_errors=True)
+        except Exception:
+            pass
+
+
+def tv_hls_start():
+    """Start an isolated HLS (.m3u8 + .ts) stream for Samsung Tizen 4.0 native decoder."""
+    sess = _get_tv_session(_req_sid())
+    raw_u = request.args.get("u", "").strip()
+    u = _resolve_mkv_url(raw_u)
+    a_idx = int(request.args.get("a", 0))
+    s_idx = int(request.args.get("s", -1))
+    ss = max(0.0, float(request.args.get("ss", 0)))
+    req_vtrans = request.args.get("vtrans", "").strip().lower()
+    if not u:
+        return jsonify({"ok": False, "error": "Falta URL"}), 400
+
+    hid = f"h_{int(time.time() * 1000)}_{os.getpid()}"
+    out_dir = os.path.join(HLS_ROOT_DIR, hid)
+    os.makedirs(out_dir, exist_ok=True)
+    m3u8_path = os.path.join(out_dir, "index.m3u8")
+    seg_pattern = os.path.join(out_dir, "seg_%05d.ts")
+
+    with sess["lock"]:
+        _kill_proc(sess.get("ff_proc"))
+        sess["ff_proc"] = None
+        _kill_proc(sess.get("aud_proc"))
+        sess["aud_proc"] = None
+        tv_hls_cleanup(sess)
+        sess["gen"] = sess.get("gen", 0) + 1
+        sess["probe"]["remux_ss"] = round(ss, 3)
+        sub_is_image = False
+        if s_idx >= 0:
+            for sub_it in sess["probe"].get("mkv_subs") or []:
+                if sub_it.get("idx") == s_idx and sub_it.get("is_image"):
+                    sub_is_image = True
+                    break
+            if sub_is_image:
+                s_idx = -1
+            else:
+                sess["sub_gen"] = sess.get("sub_gen", 0) + 1
+                sess["vtt_lines"].clear()
+                sess["vtt_lines"].append("WEBVTT\n\n")
+                sess["probe"]["active_s"] = s_idx
+                sess["probe"]["sub_ss"] = ss
+                sess["probe"]["sub_abs"] = True
+        my_sub_gen = sess.get("sub_gen", 0)
+
+    is_local_p2p = ("127.0.0.1:" in u or "localhost:" in u) and ":5000" not in u
+    cmd = [
+        "ffmpeg", "-hide_banner", "-loglevel", "error",
+        "-protocol_whitelist", "file,http,https,tcp,tls,crypto",
+        "-user_agent", HEADERS["User-Agent"],
+    ]
+    if is_local_p2p and ss <= 0:
+        cmd += ["-seekable", "0"]
+    elif not is_local_p2p:
+        cmd += ["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "3", "-rw_timeout", "15000000"]
+    cmd += ["-analyzeduration", "2000000", "-probesize", "3000000", "-fflags", "+genpts+discardcorrupt"]
+    if ss > 0:
+        cmd += ["-ss", f"{ss:.2f}"]
+    cmd += ["-i", u, "-map", "0:V:0", "-map", f"0:a:{a_idx}?"]
+
+    if req_vtrans == "h264":
+        cmd += [
+            "-c:v", "libx264", "-preset", "ultrafast", "-tune", "zerolatency",
+            "-crf", "24", "-pix_fmt", "yuv420p", "-profile:v", "main", "-level", "4.0",
+            "-vf", "scale='min(1280,trunc(iw/2)*2)':-2",
+            "-g", "48", "-sc_threshold", "0",
+        ]
+    else:
+        cmd += ["-c:v", "copy"]
+
+    cmd += [
+        "-c:a", "aac", "-profile:a", "aac_low", "-ac", "2", "-ar", "48000", "-b:a", "192k",
+        "-max_muxing_queue_size", "4096",
+        "-f", "hls",
+        "-start_number", "0",
+        "-hls_init_time", "2",
+        "-hls_time", "4",
+        "-hls_list_size", "20",
+        "-hls_delete_threshold", "6",
+        "-hls_flags", "delete_segments+independent_segments+temp_file",
+        "-hls_segment_filename", seg_pattern,
+        m3u8_path,
+    ]
+
+    pass_fds = []
+    sub_r_fd = None
+    sub_w = None
+    if s_idx >= 0:
+        sub_r_fd, sub_w = os.pipe()
+        pass_fds.append(sub_w)
+        cmd += ["-map", f"0:s:{s_idx}?", "-c:s", "webvtt", "-flush_packets", "1", "-f", "webvtt", f"pipe:{sub_w}"]
+
+    try:
+        proc = subprocess.Popen(
+            cmd,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.PIPE,
+            pass_fds=tuple(pass_fds),
+        )
+    except Exception as ex:
+        if sub_w is not None:
+            try: os.close(sub_w)
+            except Exception: pass
+        if sub_r_fd is not None:
+            try: os.close(sub_r_fd)
+            except Exception: pass
+        shutil.rmtree(out_dir, ignore_errors=True)
+        return jsonify({"ok": False, "error": str(ex)}), 500
+
+    if sub_w is not None:
+        try: os.close(sub_w)
+        except Exception: pass
+    if sub_r_fd is not None:
+        threading.Thread(target=_read_sub_pipe, args=(sub_r_fd, sess, my_sub_gen), daemon=True).start()
+
+    with sess["lock"]:
+        sess["hls_proc"] = proc
+        sess["hls_dir"] = out_dir
+        sess["hls_id"] = hid
+    with HLS_DIRS_LOCK:
+        HLS_DIRS[hid] = out_dir
+
+    # Wait up to 14s for FFmpeg to produce 2 playable .ts segments (or 1 after 4.5s)
+    t_start = time.time()
+    deadline = t_start + 14.0
+    ready = False
+    while time.time() < deadline:
+        if proc.poll() is not None:
+            break
+        if os.path.exists(m3u8_path):
+            try:
+                with open(m3u8_path, "r", encoding="utf-8", errors="ignore") as f:
+                    txt = f.read()
+                ts_cnt = txt.count(".ts")
+                if ts_cnt >= 2 or (ts_cnt >= 1 and (time.time() - t_start) > 4.5):
+                    ready = True
+                    break
+            except Exception:
+                pass
+        time.sleep(0.25)
+
+    if not ready:
+        err_txt = ""
+        try:
+            if proc.poll() is not None and proc.stderr:
+                err_txt = proc.stderr.read().decode("utf-8", errors="ignore")[-240:]
+        except Exception:
+            pass
+        with sess["lock"]:
+            if sess.get("hls_proc") is proc:
+                tv_hls_cleanup(sess)
+        return jsonify({"ok": False, "error": err_txt or "Timeout iniciando HLS"}), 500
+
+    return jsonify({"ok": True, "hid": hid, "m3u8": f"/tv_hls/{hid}/index.m3u8", "ss": round(ss, 2)})
+
+
+def tv_hls_file(hid, fname):
+    """Serve HLS .m3u8 playlist and .ts segments for Samsung TV."""
+    if not re.match(r"^[a-zA-Z0-9_\-]+$", hid or "") or not re.match(r"^[a-zA-Z0-9_\-\.]+$", fname or ""):
+        return "Bad request", 400
+    with HLS_DIRS_LOCK:
+        out_dir = HLS_DIRS.get(hid)
+    if not out_dir or not os.path.isdir(out_dir):
+        return "Not found", 404
+    mime = "application/vnd.apple.mpegurl" if fname.endswith(".m3u8") else ("video/mp2t" if fname.endswith(".ts") else "application/octet-stream")
+    resp = send_from_directory(out_dir, fname, mimetype=mime)
+    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate"
+    resp.headers["Access-Control-Allow-Origin"] = "*"
+    return resp
+

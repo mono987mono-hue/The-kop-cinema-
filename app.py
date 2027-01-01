@@ -5,6 +5,8 @@ import json
 import logging
 import os
 import re
+import socket
+import threading
 import time
 import urllib.parse
 import uuid
@@ -43,6 +45,9 @@ from rd_stream import (
     tv_audio as _tv_audio_handler,
     tv_direct as _tv_direct_handler,
     tv_direct_sub as _tv_direct_sub_handler,
+    tv_hls_cleanup as _tv_hls_cleanup,
+    tv_hls_file as _tv_hls_file_handler,
+    tv_hls_start as _tv_hls_start_handler,
     tv_live_state as _tv_live_state_handler,
     tv_probe as _tv_probe_handler,
     tv_remux as _tv_remux_handler,
@@ -516,21 +521,151 @@ def api_status():
         "groq": bool(GROQ_API_KEY),
         "groq_model": GROQ_MODEL,
     }
+    webstreamr_local = False
+    try:
+        wr = SESSION.get("http://127.0.0.1:51546/manifest.json", timeout=0.45)
+        webstreamr_local = (wr.status_code == 200)
+    except Exception:
+        webstreamr_local = False
     mirrors = MIRROR_BENCH.snapshot()
     mirrors["dontorrent"] = get_active_dontorrent() or "-"
+    lan_ip = _get_lan_ip()
+    with TV_CAST_LOCK:
+        tv_seen = float(TV_CAST_STATE.get("tv_last_seen") or 0)
+        tv_connected = (time.time() - tv_seen) < 12.0
+        tv_now = dict(TV_CAST_STATE.get("report") or {})
     return jsonify({
         "ok": True,
-        "version": "v42",
+        "version": "v50.10",
         "sources": SOURCE_DIAG.snapshot(),
         "mirrors": mirrors,
         "keys": engines,
         "engines": engines,
+        "webstreamr_local": webstreamr_local,
+        "lan_ip": lan_ip,
+        "tv_url": f"http://{lan_ip}:5000/tv",
+        "tv_connected": tv_connected,
+        "tv_report": tv_now,
         "custom_addons_count": len(get_enabled_custom_addons()),
         "caches": {
             "ffmpeg_sessions": len(TV_SESSIONS),
             "probe_cache": len(PROBE_LRU_CACHE),
         },
     })
+
+
+@app.route("/api/kop/intro")
+def api_kop_intro():
+    tmdb_id = re.sub(r"[^0-9]", "", request.args.get("tmdb_id", "").strip())
+    imdb_id = request.args.get("imdb_id", "").strip()
+    media_type = (request.args.get("type", "movie") or "movie").strip().lower()
+    season = request.args.get("season", "").strip()
+    episode = request.args.get("episode", "").strip()
+    ck = f"{media_type}:{tmdb_id}:{imdb_id}:s{season}:e{episode}"
+    cached = disk_cache_get("intro", ck, max_age=86400)
+    if cached is not None:
+        return jsonify(cached)
+
+    intro = None
+    outro = None
+
+    def _query_theintrodb():
+        if not tmdb_id:
+            return None, None
+        try:
+            url = f"https://api.theintrodb.org/v1/media?tmdb_id={tmdb_id}"
+            if media_type == "tv" and season and episode:
+                url += f"&season={int(season)}&episode={int(episode)}"
+            r = SESSION.get(url, headers=HEADERS, timeout=2.8)
+            if r.status_code != 200:
+                return None, None
+            jd = r.json() or {}
+            in_obj, out_obj = None, None
+            in_list = jd.get("intro") or []
+            if isinstance(in_list, list) and in_list:
+                seg = in_list[0]
+                st = (seg.get("start_ms") or 0) / 1000.0
+                en = (seg.get("end_ms") or 0) / 1000.0
+                if en - st >= 10:
+                    in_obj = {"start": round(st, 1), "end": round(en, 1), "source": "theintrodb"}
+            out_list = jd.get("outro") or jd.get("credits") or []
+            if isinstance(out_list, list) and out_list:
+                seg = out_list[0]
+                st = (seg.get("start_ms") or 0) / 1000.0
+                en = (seg.get("end_ms") or 0) / 1000.0
+                if en - st >= 10:
+                    out_obj = {"start": round(st, 1), "end": round(en, 1), "source": "theintrodb"}
+            return in_obj, out_obj
+        except Exception:
+            return None, None
+
+    def _query_aniskip():
+        if media_type != "tv" or not episode:
+            return None, None
+        try:
+            ep_n = int(episode)
+            if ep_n <= 0:
+                return None, None
+        except Exception:
+            return None, None
+        mal_id = None
+        try:
+            if imdb_id and imdb_id.startswith("tt"):
+                ar = SESSION.get(f"https://arm.haglund.dev/api/v2/imdb?id={urllib.parse.quote(imdb_id)}", headers=HEADERS, timeout=2.2)
+                if ar.status_code == 200:
+                    arr = ar.json()
+                    if isinstance(arr, list) and arr and arr[0].get("myanimelist"):
+                        mal_id = arr[0]["myanimelist"]
+            elif tmdb_id:
+                ar = SESSION.get(f"https://arm.haglund.dev/api/v2/themoviedb?id={tmdb_id}", headers=HEADERS, timeout=2.2)
+                if ar.status_code == 200:
+                    arr = ar.json()
+                    if isinstance(arr, list) and arr and arr[0].get("myanimelist"):
+                        mal_id = arr[0]["myanimelist"]
+            if not mal_id:
+                return None, None
+            sr = SESSION.get(f"https://api.aniskip.com/v2/skip-times/{mal_id}/{ep_n}?types=op&types=ed&episodeLength=0", headers=HEADERS, timeout=2.5)
+            if sr.status_code != 200:
+                return None, None
+            sd = sr.json() or {}
+            in_obj, out_obj = None, None
+            for item in (sd.get("results") or []):
+                iv = item.get("interval") or {}
+                st = float(iv.get("startTime") or 0)
+                en = float(iv.get("endTime") or 0)
+                st_type = str(item.get("skipType") or "").lower()
+                if en - st < 10:
+                    continue
+                if st_type == "op" and not in_obj:
+                    in_obj = {"start": round(st, 1), "end": round(en, 1), "source": "aniskip"}
+                elif st_type == "ed" and not out_obj:
+                    out_obj = {"start": round(st, 1), "end": round(en, 1), "source": "aniskip"}
+            return in_obj, out_obj
+        except Exception:
+            return None, None
+
+    f_tidb = GLOBAL_EXECUTOR.submit(_query_theintrodb)
+    f_ani = GLOBAL_EXECUTOR.submit(_query_aniskip)
+    try:
+        i1, o1 = f_tidb.result(timeout=3.2)
+        if i1:
+            intro = i1
+        if o1:
+            outro = o1
+    except Exception:
+        pass
+    try:
+        i2, o2 = f_ani.result(timeout=3.2)
+        if i2 and not intro:
+            intro = i2
+        if o2 and not outro:
+            outro = o2
+    except Exception:
+        pass
+
+    res = {"ok": True, "intro": intro, "outro": outro}
+    disk_cache_set("intro", ck, res, max_entries=240)
+    return jsonify(res)
 
 
 @app.route('/api/kop/discover')
@@ -910,89 +1045,295 @@ def api_suggest():
     res = _fetch_tmdb_suggest_cached(q.lower())
     return jsonify({'suggestions': list(res)})
 
-def _jarvis_tmdb_context(q_str):
+def _jarvis_tmdb_context(q_str, tmdb_id="", media_type=""):
     q_clean = re.sub(r"\bs\d+e\d+\b", "", q_str or "", flags=re.I).strip() or (q_str or "Película")
-    ck = f"jarvis_ctx_{q_clean.lower()}"
+    tid_in = re.sub(r"[^0-9]", "", str(tmdb_id or "").strip())
+    mt_in = str(media_type or "").strip().lower()
+    if mt_in not in ("movie", "tv"):
+        mt_in = ""
+    ck = f"jarvis_dna_v2_{mt_in}_{tid_in or q_clean.lower()}"
     cached_ctx = kop_cache_get(ck, max_age_seconds=1800)
     if cached_ctx and isinstance(cached_ctx, dict) and cached_ctx.get("_from_tmdb"):
         return cached_ctx
 
     ctx = {
-        "title": q_str, "orig": q_str, "year": str(datetime.date.today().year), "duration": "Por confirmar (aprox. 2h 15m)",
-        "director": "No disponible", "cast": "Reparto en actualización", "overview": "",
-        "genres": "", "rating": "8.0", "curiosity": "", "similar": [], "saga": [], "_from_tmdb": False
+        "tmdb_id": tid_in, "media_type": mt_in or "movie",
+        "title": q_str, "orig": q_str, "year": str(datetime.date.today().year),
+        "poster": "", "duration": "Por confirmar", "director": "No disponible",
+        "cast": "Reparto en actualización", "cast_items": [], "overview": "",
+        "genres": "", "genre_list": [], "keywords": [], "rating": "8.0",
+        "budget": "", "revenue": "", "tagline": "", "curiosity": "",
+        "similar": [], "saga": [], "saga_items": [], "_from_tmdb": False
     }
     try:
-        r = SESSION.get(f"https://api.themoviedb.org/3/search/multi?api_key={TMDB_API_KEY}&language=es-MX&query={urllib.parse.quote(q_clean)}", headers=HEADERS, timeout=4)
-        items = [x for x in (r.json().get("results", []) if r.status_code == 200 else []) if x.get("media_type") in ("movie", "tv")]
-        if not items:
+        mtype, tid = mt_in, tid_in
+        if not tid:
+            r = SESSION.get(
+                f"https://api.themoviedb.org/3/search/multi?api_key={TMDB_API_KEY}&language=es-MX&query={urllib.parse.quote(q_clean)}",
+                headers=HEADERS, timeout=4.0
+            )
+            items = [x for x in (r.json().get("results", []) if r.status_code == 200 else []) if x.get("media_type") in ("movie", "tv")]
+            if not items:
+                return ctx
+            it = items[0]
+            mtype = it.get("media_type", "movie")
+            tid = str(it.get("id") or "")
+        if not tid:
             return ctx
-        it = items[0]
-        mtype, tid = it.get("media_type", "movie"), it.get("id")
-        dr = SESSION.get(f"https://api.themoviedb.org/3/{mtype}/{tid}?api_key={TMDB_API_KEY}&language=es-MX&append_to_response=credits,recommendations,similar", headers=HEADERS, timeout=4.5)
+        if not mtype:
+            mtype = "movie"
+
+        dr = SESSION.get(
+            f"https://api.themoviedb.org/3/{mtype}/{tid}?api_key={TMDB_API_KEY}&language=es-MX&append_to_response=credits,keywords,recommendations,similar",
+            headers=HEADERS, timeout=4.5
+        )
         if dr.status_code != 200:
             return ctx
         d = dr.json()
+        ctx["tmdb_id"] = str(tid)
+        ctx["media_type"] = mtype
         ctx["title"] = d.get("title") or d.get("name") or q_str
         ctx["orig"] = d.get("original_title") or d.get("original_name") or ctx["title"]
         rel = d.get("release_date") or d.get("first_air_date") or ""
         ctx["year"] = rel[:4] if rel else ""
+        src_year = int(ctx["year"]) if ctx["year"].isdigit() else 2020
+        ctx["poster"] = f"https://image.tmdb.org/t/p/w185{d['poster_path']}" if d.get("poster_path") else ""
         ctx["overview"] = d.get("overview") or "Sin sinopsis oficial registrada aún."
         ctx["rating"] = f"{d.get('vote_average', 0):.1f}"
-        ctx["genres"] = ", ".join([g.get("name", "") for g in d.get("genres", []) if g.get("name")])
+        genre_objs = [g for g in (d.get("genres") or []) if g.get("id") and g.get("name")]
+        src_genre_ids = {int(g["id"]) for g in genre_objs}
+        ctx["genre_list"] = [g["name"] for g in genre_objs]
+        ctx["genres"] = ", ".join(ctx["genre_list"])
+
+        kw_raw = d.get("keywords") or {}
+        kw_list = kw_raw.get("keywords") or kw_raw.get("results") or []
+        kw_objs = [k for k in kw_list if k.get("id") and k.get("name")][:10]
+        ctx["keywords"] = [k["name"] for k in kw_objs[:8]]
+        top_kw_ids = [str(k["id"]) for k in kw_objs[:5]]
 
         if mtype == "movie":
             rt = d.get("runtime") or 0
-            ctx["duration"] = f"{rt // 60}h {rt % 60}m ({rt} min)" if rt > 0 else "En cartelera / Por confirmar"
+            ctx["duration"] = f"{rt // 60}h {rt % 60}m ({rt} min)" if rt > 0 else "Por confirmar"
         else:
             ns, ne = d.get("number_of_seasons", 1), d.get("number_of_episodes", 1)
             ert = (d.get("episode_run_time") or [45])[0]
             ctx["duration"] = f"{ns} Temp · {ne} Eps (~{ert} min/ep)"
 
         cr = d.get("credits", {})
-        dirs = [c.get("name") for c in cr.get("crew", []) if c.get("job") == "Director"]
-        if not dirs and d.get("created_by"):
-            dirs = [c.get("name") for c in d.get("created_by", [])]
-        ctx["director"] = ", ".join(dirs[:2]) if dirs else "Dirección confirmada por estudio"
+        dir_objs = [c for c in cr.get("crew", []) if c.get("job") == "Director" and c.get("id")]
+        if not dir_objs and d.get("created_by"):
+            dir_objs = [c for c in d.get("created_by", []) if c.get("id")]
+        ctx["director"] = ", ".join([c.get("name", "") for c in dir_objs[:2] if c.get("name")]) or "Dirección confirmada"
+        primary_dir_id = dir_objs[0]["id"] if dir_objs else None
 
         cast_arr = []
-        for c in cr.get("cast", [])[:6]:
-            nm, ch = c.get("name", ""), c.get("character", "")
+        cast_items = []
+        for c in cr.get("cast", [])[:8]:
+            nm, ch, cid = c.get("name", ""), c.get("character", ""), c.get("id")
+            if not nm:
+                continue
             cast_arr.append(f"{nm} ({ch})" if ch else nm)
+            cast_items.append({
+                "id": cid,
+                "name": nm,
+                "role": ch[:34] if ch else "",
+                "photo": f"https://image.tmdb.org/t/p/w185{c['profile_path']}" if c.get("profile_path") else ""
+            })
         if cast_arr:
-            ctx["cast"] = ", ".join(cast_arr)
+            ctx["cast"] = ", ".join(cast_arr[:6])
+            ctx["cast_items"] = cast_items
 
         bud, rev = d.get("budget") or 0, d.get("revenue") or 0
-        tag = d.get("tagline") or ""
+        tag = (d.get("tagline") or "").strip()
+        ctx["tagline"] = tag
+        if bud > 0:
+            ctx["budget"] = f"${bud/1e6:.0f}M USD"
+        if rev > 0:
+            ctx["revenue"] = f"${rev/1e6:.0f}M USD"
         parts_cur = [f"Título original: '{ctx['orig']}' ({ctx['year']})."]
-        if tag: parts_cur.append(f"Lema oficial: «{tag}».")
-        if bud > 0: parts_cur.append(f"Presupuesto estimado: ${bud/1e6:.0f}M USD.")
-        if rev > 0: parts_cur.append(f"Recaudación mundial: ${rev/1e6:.0f}M USD.")
-        if ctx["genres"]: parts_cur.append(f"Géneros: {ctx['genres']} · Valoración TMDB: ⭐ {ctx['rating']}/10.")
+        if tag:
+            parts_cur.append(f"Lema: «{tag}».")
+        if ctx["budget"]:
+            parts_cur.append(f"Presupuesto: {ctx['budget']}.")
+        if ctx["revenue"]:
+            parts_cur.append(f"Taquilla: {ctx['revenue']}.")
         ctx["curiosity"] = " ".join(parts_cur)
 
-        recs = (d.get("recommendations", {}).get("results") or []) + (d.get("similar", {}).get("results") or [])
-        seen_t = set()
-        for rc in recs:
-            rt_title = rc.get("title") or rc.get("name")
-            if not rt_title or rt_title in seen_t: continue
-            seen_t.add(rt_title)
-            ry = (rc.get("release_date") or rc.get("first_air_date") or "")[:4]
-            rv = rc.get("vote_average") or 7.5
-            match_pct = min(99, max(82, int(rv * 10 + 8)))
-            ov = (rc.get("overview") or "Recomendada por compartir universo, estilo visual y ritmo narrativo.").strip()
-            if len(ov) > 135: ov = ov[:132].rsplit(" ", 1)[0] + "..."
-            ctx["similar"].append({"title": rt_title, "year": ry or "Cine", "match": match_pct, "reason": ov})
-            if len(ctx["similar"]) >= 4: break
-
+        # Parallel extra pools: Saga Collection + Same-Keyword DNA Discover + Same-Director Filmography
+        saga_ids = set()
         col = d.get("belongs_to_collection")
-        if col and col.get("id"):
-            cr_col = SESSION.get(f"https://api.themoviedb.org/3/collection/{col['id']}?api_key={TMDB_API_KEY}&language=es-MX", headers=HEADERS, timeout=3.5)
-            if cr_col.status_code == 200:
-                pts = cr_col.json().get("parts", [])
-                pts.sort(key=lambda x: x.get("release_date") or "9999")
-                ctx["saga"] = [f"{p.get('title')} ({(p.get('release_date') or '')[:4]})" for p in pts if p.get("title")]
 
+        def _fetch_col():
+            if not (col and col.get("id")):
+                return []
+            try:
+                cr_col = SESSION.get(f"https://api.themoviedb.org/3/collection/{col['id']}?api_key={TMDB_API_KEY}&language=es-MX", headers=HEADERS, timeout=3.0)
+                if cr_col.status_code == 200:
+                    pts = cr_col.json().get("parts", [])
+                    pts.sort(key=lambda x: x.get("release_date") or "9999")
+                    return pts
+            except Exception:
+                pass
+            return []
+
+        def _fetch_dna_discover():
+            if not top_kw_ids and not src_genre_ids:
+                return []
+            try:
+                params = f"api_key={TMDB_API_KEY}&language=es-MX&sort_by=vote_average.desc&vote_count.gte=120"
+                if top_kw_ids:
+                    params += "&with_keywords=" + urllib.parse.quote("|".join(top_kw_ids))
+                if src_genre_ids:
+                    params += "&with_genres=" + urllib.parse.quote(",".join(str(g) for g in list(src_genre_ids)[:2]))
+                rd = SESSION.get(f"https://api.themoviedb.org/3/discover/{mtype}?{params}", headers=HEADERS, timeout=3.2)
+                if rd.status_code == 200:
+                    return rd.json().get("results") or []
+            except Exception:
+                pass
+            return []
+
+        def _fetch_dir_works():
+            if not primary_dir_id:
+                return []
+            try:
+                rw = SESSION.get(f"https://api.themoviedb.org/3/person/{primary_dir_id}/combined_credits?api_key={TMDB_API_KEY}&language=es-MX", headers=HEADERS, timeout=3.0)
+                if rw.status_code == 200:
+                    crew = rw.json().get("crew") or []
+                    return [x for x in crew if x.get("job") in ("Director", "Creator") and x.get("media_type") in ("movie", "tv") and (x.get("vote_count") or 0) >= 40]
+            except Exception:
+                pass
+            return []
+
+        f_col = GLOBAL_EXECUTOR.submit(_fetch_col)
+        f_dna = GLOBAL_EXECUTOR.submit(_fetch_dna_discover)
+        f_dir = GLOBAL_EXECUTOR.submit(_fetch_dir_works)
+
+        try:
+            pts = f_col.result(timeout=3.2) or []
+            for p in pts:
+                if p.get("id"):
+                    saga_ids.add(str(p["id"]))
+                if p.get("title"):
+                    py = (p.get("release_date") or "")[:4]
+                    ctx["saga"].append(f"{p['title']} ({py})" if py else p["title"])
+                    ctx["saga_items"].append({
+                        "tmdb_id": str(p.get("id") or ""),
+                        "media_type": "movie",
+                        "title": p["title"],
+                        "year": py,
+                        "poster": f"https://image.tmdb.org/t/p/w185{p['poster_path']}" if p.get("poster_path") else "",
+                        "is_current": str(p.get("id") or "") == str(tid),
+                    })
+        except Exception:
+            pass
+
+        dna_pool = []
+        dir_pool = []
+        try:
+            dna_pool = f_dna.result(timeout=3.4) or []
+        except Exception:
+            pass
+        try:
+            dir_pool = f_dir.result(timeout=3.4) or []
+        except Exception:
+            pass
+
+        # Build multi-signal candidate table
+        cands = {}
+
+        def _ingest(lst, signal_key, default_mt=mtype):
+            for rank_i, rc in enumerate(lst[:24]):
+                cid = str(rc.get("id") or "")
+                rt_title = (rc.get("title") or rc.get("name") or "").strip()
+                if not cid or not rt_title or cid == str(tid):
+                    continue
+                if cid in saga_ids:
+                    continue
+                c = cands.get(cid)
+                if not c:
+                    ry = (rc.get("release_date") or rc.get("first_air_date") or "")[:4]
+                    c = {
+                        "tmdb_id": cid,
+                        "media_type": rc.get("media_type") or default_mt,
+                        "title": rt_title,
+                        "year": ry or "",
+                        "rating": round(float(rc.get("vote_average") or 0), 1),
+                        "votes": int(rc.get("vote_count") or 0),
+                        "popularity": float(rc.get("popularity") or 0),
+                        "poster": f"https://image.tmdb.org/t/p/w185{rc['poster_path']}" if rc.get("poster_path") else "",
+                        "genre_ids": set(int(g) for g in (rc.get("genre_ids") or []) if str(g).isdigit()),
+                        "overview": (rc.get("overview") or "").strip(),
+                        "signals": {},
+                    }
+                    cands[cid] = c
+                if signal_key not in c["signals"]:
+                    c["signals"][signal_key] = rank_i
+
+        _ingest(d.get("recommendations", {}).get("results") or [], "rec")
+        _ingest(d.get("similar", {}).get("results") or [], "sim")
+        _ingest(dna_pool, "dna")
+        _ingest(dir_pool, "dir")
+
+        scored = []
+        for c in cands.values():
+            sigs = c["signals"]
+            score = 48.0
+            tags = []
+            if "rec" in sigs:
+                score += max(18.0, 28.0 - sigs["rec"] * 0.6)
+            if "sim" in sigs:
+                score += max(10.0, 16.0 - sigs["sim"] * 0.4)
+            if "dir" in sigs:
+                score += 22.0
+                tags.append("🎬 Mismo director")
+            if "dna" in sigs:
+                score += 18.0
+                tags.append("🧬 Mismo ADN")
+
+            if src_genre_ids and c["genre_ids"]:
+                inter = len(src_genre_ids & c["genre_ids"])
+                union = len(src_genre_ids | c["genre_ids"]) or 1
+                jacc = inter / union
+                score += jacc * 16.0
+                if inter >= 2 and "🧬 Mismo ADN" not in tags:
+                    tags.append("🎯 Géneros afines")
+
+            if c["rating"] >= 7.6 and c["votes"] >= 150:
+                score += 8.0
+            elif c["rating"] >= 6.8:
+                score += 4.0
+            elif c["rating"] > 0 and c["rating"] < 5.8:
+                score -= 12.0
+
+            if c["year"].isdigit() and abs(int(c["year"]) - src_year) <= 12:
+                score += 4.0
+
+            is_hidden_gem = (c["rating"] >= 7.2 and c["votes"] >= 80 and c["popularity"] < 55)
+            if is_hidden_gem:
+                tags.append("💎 Joya oculta")
+
+            match_pct = int(max(72, min(99, round(score))))
+            ov = c["overview"] or "Comparte atmósfera, ADN temático y tono narrativo con la obra analizada."
+            if len(ov) > 138:
+                ov = ov[:135].rsplit(" ", 1)[0] + "..."
+
+            scored.append({
+                "tmdb_id": c["tmdb_id"],
+                "media_type": c["media_type"],
+                "title": c["title"],
+                "year": c["year"] or "Cine",
+                "rating": c["rating"],
+                "poster": c["poster"],
+                "match": match_pct,
+                "reason": ov,
+                "tags": tags[:3],
+                "is_dir": "dir" in sigs,
+                "is_dna": ("dna" in sigs) or ("rec" in sigs and "sim" in sigs),
+                "is_gem": is_hidden_gem,
+            })
+
+        scored.sort(key=lambda x: (x["match"], x["rating"]), reverse=True)
+        ctx["similar"] = scored[:16]
         ctx["_from_tmdb"] = True
         kop_cache_set(ck, ctx)
     except Exception as e:
@@ -1072,30 +1413,129 @@ def api_gemini():
         d = request.get_json(silent=True) or request.form.to_dict() or {}
         act = d.get('action', '')
         q = (d.get('q') or d.get('query') or 'Película').strip()
+        req_tid = d.get('tmdb_id') or ''
+        req_mt = d.get('media_type') or ''
         msg = d.get('question') or d.get('message') or d.get('prompt') or d.get('text') or q
         if isinstance(msg, list):
             msg = str(msg[-1])
         history = d.get('history') if isinstance(d.get('history'), list) else []
 
-        ctx = _jarvis_tmdb_context(q)
+        ctx = _jarvis_tmdb_context(q, tmdb_id=req_tid, media_type=req_mt)
 
         if act == 'overview':
-            if not ctx["similar"]:
-                ctx["similar"] = [
-                    {"title": "Dune: Parte Dos", "year": "2024", "match": 96, "reason": "Épica visual de gran escala ideal para pantallas IMAX y sonido envolvente."},
-                    {"title": "Spider-Man: Across the Spider-Verse", "year": "2023", "match": 95, "reason": "Ritmo vertiginoso, acción espectacular y desarrollo profundo de personajes."},
-                    {"title": "Avengers: Endgame", "year": "2019", "match": 93, "reason": "Evento cinematográfico imprescindible dentro del género de superhéroes y acción."},
-                    {"title": "The Batman", "year": "2022", "match": 91, "reason": "Dirección cinematográfica de primer nivel con atmósfera inmersiva."}
-                ]
             return jsonify({
+                "ok": True,
                 "similar": ctx["similar"],
+                "hero": {
+                    "tmdb_id": ctx.get("tmdb_id", ""),
+                    "media_type": ctx.get("media_type", "movie"),
+                    "title": ctx["title"],
+                    "orig": ctx["orig"],
+                    "year": ctx["year"],
+                    "rating": ctx["rating"],
+                    "poster": ctx.get("poster", ""),
+                    "genres": ctx.get("genre_list") or [],
+                    "keywords": ctx.get("keywords") or [],
+                    "tagline": ctx.get("tagline", ""),
+                },
                 "details": {
                     "duration": ctx["duration"],
                     "director": ctx["director"],
                     "cast": ctx["cast"],
-                    "curiosity": ctx["curiosity"] or ctx["overview"]
+                    "cast_items": ctx.get("cast_items") or [],
+                    "budget": ctx.get("budget", ""),
+                    "revenue": ctx.get("revenue", ""),
+                    "rating": ctx["rating"],
+                    "genres": ctx["genres"],
+                    "keywords": ctx.get("keywords") or [],
+                    "overview": ctx.get("overview", ""),
+                    "curiosity": ctx["curiosity"] or ctx["overview"],
+                    "saga_items": ctx.get("saga_items") or [],
                 }
             })
+
+        if act == 'curate':
+            mood = str(d.get('mood') or '').strip()
+            ck_ai = f"jarvis_ai_cur_{ctx.get('tmdb_id') or q.lower()}_{mood.lower()}"
+            cached_ai = kop_cache_get(ck_ai, max_age_seconds=3600)
+            if cached_ai and isinstance(cached_ai, list):
+                return jsonify({"ok": True, "similar": cached_ai, "from_ai": True})
+
+            kw_txt = ", ".join(ctx.get("keywords") or []) or ctx.get("genres") or "Cine"
+            extra_mood = f" Enfoque especial pedido por el usuario: {mood}." if mood else ""
+            sys_cur = (
+                "Eres un curador cinematográfico experto con memoria enciclopédica. "
+                "Devuelve EXCLUSIVAMENTE un array JSON válido (sin markdown, sin texto fuera del JSON) con 5 recomendaciones "
+                "de películas o series MUY similares en atmósfera, ritmo, psicología y temática (NO incluyas secuelas de la misma saga). "
+                "Cada elemento debe tener exactamente: "
+                '{"title": "Título oficial", "year": "YYYY", "match": 94, "tag": "2-3 palabras clave", "reason": "Por qué se siente igual (máx 115 chars en español)"}'
+            )
+            usr_cur = (
+                f"Obra base: {ctx['title']} ({ctx['year']}), Dir: {ctx['director']}, "
+                f"Géneros: {ctx['genres']}, Temas: {kw_txt}. Sinopsis: {ctx['overview'][:260]}.{extra_mood}"
+            )
+            raw_ai = _ask_jarvis_free_ai(sys_cur, usr_cur, history=[])
+            picks = []
+            if raw_ai:
+                m_json = re.search(r"\[[\s\S]*\]", raw_ai)
+                if m_json:
+                    try:
+                        arr = json.loads(m_json.group(0))
+                        if isinstance(arr, list):
+                            picks = arr[:5]
+                    except Exception:
+                        picks = []
+
+            def _resolve_pick(p):
+                if not isinstance(p, dict) or not p.get("title"):
+                    return None
+                pt = str(p.get("title")).strip()
+                py = str(p.get("year") or "").strip()[:4]
+                pm = int(max(84, min(99, int(p.get("match") or 92))))
+                pr = str(p.get("reason") or "Recomendada por afinidad de atmósfera y guion.").strip()[:150]
+                ptag = str(p.get("tag") or "🤖 Selección IA").strip()[:26]
+                out = {
+                    "tmdb_id": "", "media_type": ctx.get("media_type", "movie"),
+                    "title": pt, "year": py or "Cine", "rating": 0, "poster": "",
+                    "match": pm, "reason": pr, "tags": [f"🤖 {ptag}"], "is_ai": True
+                }
+                try:
+                    sr = SESSION.get(
+                        f"https://api.themoviedb.org/3/search/multi?api_key={TMDB_API_KEY}&language=es-MX&query={urllib.parse.quote(pt)}",
+                        headers=HEADERS, timeout=2.8
+                    )
+                    if sr.status_code == 200:
+                        res_l = [x for x in (sr.json().get("results") or []) if x.get("media_type") in ("movie", "tv")]
+                        if res_l:
+                            hit = res_l[0]
+                            out["tmdb_id"] = str(hit.get("id") or "")
+                            out["media_type"] = hit.get("media_type") or out["media_type"]
+                            out["title"] = hit.get("title") or hit.get("name") or pt
+                            hy = (hit.get("release_date") or hit.get("first_air_date") or "")[:4]
+                            if hy:
+                                out["year"] = hy
+                            out["rating"] = round(float(hit.get("vote_average") or 0), 1)
+                            if hit.get("poster_path"):
+                                out["poster"] = f"https://image.tmdb.org/t/p/w185{hit['poster_path']}"
+                except Exception:
+                    pass
+                return out
+
+            resolved = []
+            if picks:
+                futs = [GLOBAL_EXECUTOR.submit(_resolve_pick, p) for p in picks]
+                for f in futs:
+                    try:
+                        item = f.result(timeout=3.5)
+                        if item and item["tmdb_id"] != ctx.get("tmdb_id"):
+                            resolved.append(item)
+                    except Exception:
+                        pass
+
+            if resolved:
+                kop_cache_set(ck_ai, resolved)
+                return jsonify({"ok": True, "similar": resolved, "from_ai": True})
+            return jsonify({"ok": True, "similar": ctx["similar"][:6], "from_ai": False})
 
         saga_txt = (" -> ".join(ctx["saga"])) if ctx["saga"] else "Película independiente o saga en curso."
         sys_prompt = (
@@ -1311,10 +1751,10 @@ def _execute_search(q, req_type="", req_id="", picked=""):
     cached = None
     with SEARCH_CACHE_LOCK:
         c_mem = SEARCH_CACHE.get(cache_key)
-        if c_mem and (now - c_mem.get("time", 0) < 300):
+        if c_mem and (now - c_mem.get("time", 0) < 1200):
             cached = c_mem
     if cached is None:
-        c_disk = disk_cache_get("search", cache_key, max_age=300)
+        c_disk = disk_cache_get("search", cache_key, max_age=1200)
         if c_disk:
             cached = c_disk
             with SEARCH_CACHE_LOCK:
@@ -1559,6 +1999,9 @@ def api_search():
 
 @app.route("/")
 def home():
+    ua = (request.headers.get("User-Agent") or "").lower()
+    if ("smart-tv" in ua or "tizen" in ua) and request.args.get("mobile") != "1":
+        return kop_samsung_tv_page()
     q = request.args.get("q", "").strip()
     req_type = request.args.get("type", "").strip().lower()
     req_id = request.args.get("tmdb_id", "").strip()
@@ -1771,13 +2214,13 @@ def serve_tudum_mp3():
 @app.route('/sw.js')
 def service_worker_js():
     sw_code = r"""
-const KOP_CACHE = 'kop-static-v42';
+const KOP_CACHE = 'kop-static-v50';
 const KOP_ASSETS = [
-  '/static/kop.css?v=42',
-  '/static/kop.js?v=42',
-  '/kop_series.css?v=42',
-  '/kop_series.js?v=42',
-  '/kop_player_pro.js?v=42',
+  '/static/kop.css?v=50',
+  '/static/kop.js?v=50',
+  '/kop_series.css?v=50',
+  '/kop_series.js?v=50',
+  '/kop_player_pro.js?v=50',
   '/tudum.mp3',
   '/manifest.json'
 ];
@@ -1976,6 +2419,16 @@ def tv_remux():
     return _tv_remux_handler()
 
 
+@app.route("/tv_hls/start")
+def tv_hls_start():
+    return _tv_hls_start_handler()
+
+
+@app.route("/tv_hls/<hid>/<fname>")
+def tv_hls_file(hid, fname):
+    return _tv_hls_file_handler(hid, fname)
+
+
 @app.route("/tv_stop", methods=["GET", "POST"])
 def tv_stop():
     from rd_stream import _get_tv_session, _req_sid, _kill_proc
@@ -1984,6 +2437,7 @@ def tv_stop():
         for k in ("ff_proc", "aud_proc", "dir_sub_proc"):
             _kill_proc(sess.get(k))
             sess[k] = None
+        _tv_hls_cleanup(sess)
         sess["vtt_lines"].clear()
         sess["vtt_lines"].append("WEBVTT\n\n")
     return jsonify({"ok": True, "sid": sess["sid"]})
@@ -2344,6 +2798,2503 @@ def kop_series_js():
     })();
     """
     return js, 200, {'Content-Type': 'application/javascript', 'Cache-Control': 'public, max-age=86400'}
+
+
+# ---------------------------------------------------------------------------
+# Isolated Samsung Smart TV Environment (/tv — Tizen 4.0 / Chromium M56 ES5)
+# Zero impact on mobile UI (/). Uses independent session sid=samsung_tv.
+# ---------------------------------------------------------------------------
+TV_CAST_LOCK = threading.Lock()
+TV_CAST_STATE = {
+    "seq": 0,
+    "cmd_seq": 0,
+    "cmd": None,
+    "cast": None,
+    "tv_last_seen": 0.0,
+    "report": {},
+}
+_LAN_IP_CACHE = {"ts": 0.0, "ip": "127.0.0.1"}
+
+
+def _get_lan_ip():
+    now = time.time()
+    if now - _LAN_IP_CACHE["ts"] < 15.0 and _LAN_IP_CACHE["ip"] != "127.0.0.1":
+        return _LAN_IP_CACHE["ip"]
+    ip = "127.0.0.1"
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.settimeout(0.35)
+        try:
+            s.connect(("8.8.8.8", 80))
+            cand = s.getsockname()[0]
+            if cand and not cand.startswith("127."):
+                ip = cand
+        finally:
+            s.close()
+    except Exception:
+        pass
+    if ip == "127.0.0.1":
+        try:
+            cand = socket.gethostbyname(socket.gethostname())
+            if cand and not cand.startswith("127."):
+                ip = cand
+        except Exception:
+            pass
+    _LAN_IP_CACHE["ts"] = now
+    _LAN_IP_CACHE["ip"] = ip
+    return ip
+
+
+def _normalize_tv_cast_url(raw_u):
+    u = str(raw_u or "").strip()
+    if not u:
+        return ""
+    # Convert phone-local Flask URLs to relative paths so TV fetches from phone's LAN origin
+    u = re.sub(r"^https?://(?:127\.0\.0\.1|localhost):5000(?=/|$)", "", u, flags=re.I)
+    return u
+
+
+def _format_tv_stream_items(raw_list, use_rd_default=False):
+    out = []
+    seen = set()
+    for it in (raw_list or []):
+        if not isinstance(it, dict):
+            continue
+        mag = str(it.get("detail_url") or it.get("magnet") or it.get("url") or "").strip()
+        if not mag and it.get("hash"):
+            mag = f"magnet:?xt=urn:btih:{str(it.get('hash')).strip()}"
+        if not mag:
+            continue
+        if mag in seen:
+            continue
+        seen.add(mag)
+        title = str(it.get("title") or "Stream").strip()
+        low = (title + " " + str(it.get("codec") or "") + " " + str(it.get("quality") or "") + " " + str(it.get("audio") or "")).lower()
+        is_http = bool(it.get("is_direct_http")) or mag.lower().startswith("http://") or mag.lower().startswith("https://")
+        is_portal = is_http and (not bool(it.get("is_direct_http"))) and bool(re.search(r"dontorrent|grantorrent|mejortorrent|cinecalidad|mega-mkv", mag, re.I)) and not bool(re.search(r"\.(mkv|mp4|avi|m3u8)($|\?)|/rd_proxy/|addonlatam|lzid\.me|lat-add|real-debrid|debrid|pixeldrain|workers\.dev|cloudflare|:5000/|webstreamr", mag, re.I))
+        if is_portal:
+            continue
+        is_hevc = bool(re.search(r"hevc|h\.?265|x265|10bit|10-bit|av1|vp9", low))
+        is_h264 = bool(re.search(r"h\.?264|x264|avc", low)) or (not is_hevc)
+        is_4k = bool(it.get("is_4k_hdr") or re.search(r"2160p|\b4k\b|uhd", low))
+        is_lat = bool(it.get("is_latino") or re.search(r"latino|lat\b|dual|espa[ñn]ol|castellano|🇲🇽|🇪🇸", low))
+        inst_rd = bool(it.get("instant_rd") or it.get("is_torbox"))
+        qual = str(it.get("quality") or ("1080p" if "1080" in low else ("720p" if "720" in low else "HD"))).strip()
+        size = str(it.get("size") or "").strip()
+        src = str(it.get("source") or "Fuente").strip()
+        try:
+            seeds = int(str(it.get("seeds_int") or it.get("seeds") or 0).replace(",", "").strip())
+        except Exception:
+            seeds = 0
+        # TV playability score: strongly prefer Direct HTTP / Instant RD + H.264 + Latino + 1080p/720p
+        is_p2p = (not is_http) and (not inst_rd)
+        tv_score = 0
+        if is_http:
+            tv_score += 110
+        elif inst_rd:
+            tv_score += 95
+        else:
+            tv_score -= 60
+        if is_h264 and not is_hevc:
+            tv_score += 36
+        elif is_hevc:
+            tv_score -= 16
+        if is_lat:
+            tv_score += 24
+        if not is_4k:
+            tv_score += 14
+        else:
+            tv_score -= 14
+        if "1080" in qual:
+            tv_score += 12
+        elif "720" in qual:
+            tv_score += 8
+        tv_score += min(15, seeds // 10)
+        out.append({
+            "title": title[:140],
+            "url": mag,
+            "is_http": is_http,
+            "is_p2p": is_p2p,
+            "use_rd": bool((not is_http) and (use_rd_default or inst_rd or bool(REAL_DEBRID_API_KEY))),
+            "quality": qual[:18],
+            "size": size[:20],
+            "source": src[:34],
+            "is_latino": is_lat,
+            "is_hevc": is_hevc,
+            "is_h264": is_h264,
+            "is_4k": is_4k,
+            "instant_rd": inst_rd,
+            "seeds": seeds,
+            "tv_score": tv_score,
+        })
+    out.sort(key=lambda x: x["tv_score"], reverse=True)
+    return out
+
+
+@app.route("/api/tv/cast", methods=["POST"])
+def api_tv_cast():
+    d = request.get_json(silent=True) or {}
+    raw_url = _normalize_tv_cast_url(d.get("url") or "")
+    if not raw_url:
+        return jsonify({"ok": False, "error": "Falta URL de video"}), 400
+    sub_url = _normalize_tv_cast_url(d.get("sub_url") or "")
+    title = str(d.get("title") or "The Kop Cinema").strip()[:160]
+    offset = 0
+    try:
+        offset = max(0, int(float(d.get("offset") or 0)))
+    except Exception:
+        offset = 0
+    audio_idx = -1
+    try:
+        if d.get("audio_idx") is not None:
+            audio_idx = int(d.get("audio_idx"))
+    except Exception:
+        audio_idx = -1
+    payload = {
+        "url": raw_url,
+        "title": title,
+        "poster": str(d.get("poster") or "").strip(),
+        "sub_url": sub_url,
+        "tmdb_id": str(d.get("tmdb_id") or "").strip(),
+        "media_type": str(d.get("media_type") or "movie").strip(),
+        "season": int(d.get("season") or 0) if str(d.get("season") or "").isdigit() else 0,
+        "episode": int(d.get("episode") or 0) if str(d.get("episode") or "").isdigit() else 0,
+        "offset": offset,
+        "audio_idx": audio_idx,
+        "ts": time.time(),
+    }
+    with TV_CAST_LOCK:
+        TV_CAST_STATE["seq"] = int(TV_CAST_STATE.get("seq") or 0) + 1
+        TV_CAST_STATE["cast"] = payload
+        seq = TV_CAST_STATE["seq"]
+        tv_connected = (time.time() - float(TV_CAST_STATE.get("tv_last_seen") or 0)) < 12.0
+    lan_ip = _get_lan_ip()
+    return jsonify({
+        "ok": True,
+        "seq": seq,
+        "tv_connected": tv_connected,
+        "tv_url": f"http://{lan_ip}:5000/tv",
+    })
+
+
+@app.route("/api/tv/poll")
+def api_tv_poll():
+    now = time.time()
+    with TV_CAST_LOCK:
+        TV_CAST_STATE["tv_last_seen"] = now
+        out = {
+            "ok": True,
+            "seq": int(TV_CAST_STATE.get("seq") or 0),
+            "cmd_seq": int(TV_CAST_STATE.get("cmd_seq") or 0),
+            "cmd": TV_CAST_STATE.get("cmd"),
+            "cast": TV_CAST_STATE.get("cast"),
+            "server_now": now,
+            "lan_ip": _get_lan_ip(),
+            "tv_url": f"http://{_get_lan_ip()}:5000/tv",
+        }
+    return jsonify(out)
+
+
+@app.route("/api/tv/cmd", methods=["POST"])
+def api_tv_cmd():
+    d = request.get_json(silent=True) or {}
+    action = str(d.get("action") or "").strip().lower()
+    if not action:
+        return jsonify({"ok": False, "error": "Falta acción"}), 400
+    with TV_CAST_LOCK:
+        TV_CAST_STATE["cmd_seq"] = int(TV_CAST_STATE.get("cmd_seq") or 0) + 1
+        TV_CAST_STATE["cmd"] = {"action": action, "value": d.get("value"), "ts": time.time()}
+        cseq = TV_CAST_STATE["cmd_seq"]
+    return jsonify({"ok": True, "cmd_seq": cseq})
+
+
+@app.route("/api/tv/report", methods=["POST"])
+def api_tv_report():
+    d = request.get_json(silent=True) or {}
+    with TV_CAST_LOCK:
+        TV_CAST_STATE["tv_last_seen"] = time.time()
+        TV_CAST_STATE["report"] = {
+            "state": str(d.get("state") or "idle")[:24],
+            "title": str(d.get("title") or "")[:120],
+            "pos": int(d.get("pos") or 0),
+            "dur": int(d.get("dur") or 0),
+            "vcodec": str(d.get("vcodec") or "")[:20],
+            "vtrans": bool(d.get("vtrans", False)),
+            "ts": time.time(),
+        }
+    return jsonify({"ok": True})
+
+
+@app.route("/api/tv/streams")
+def api_tv_streams():
+    q = request.args.get("q", "").strip()
+    req_type = request.args.get("type", "").strip().lower()
+    req_id = request.args.get("tmdb_id", "").strip()
+    picked = request.args.get("picked", "1")
+    if not q:
+        return jsonify({"ok": False, "streams": [], "error": "Falta búsqueda"})
+    res = _execute_search(q, req_type, req_id, picked)
+    if res.get("redirect_url"):
+        return jsonify({"ok": True, "streams": [], "redirect": res["redirect_url"]})
+
+    # Combine DMM, Direct, Nyaa and sort for Samsung TV compatibility
+    combined = (res.get("dmm_results") or []) + (res.get("direct_results") or []) + (res.get("nyaa_results") or [])
+    streams = _format_tv_stream_items(combined, use_rd_default=bool(REAL_DEBRID_API_KEY))
+    subs_out = []
+    for sb in (res.get("subtitles") or [])[:12]:
+        if isinstance(sb, dict) and (sb.get("link") or sb.get("url")):
+            raw_sl = str(sb.get("link") or sb.get("url"))
+            sub_u = raw_sl if raw_sl.startswith("/sub_dl") else ("/sub_dl?url=" + urllib.parse.quote(raw_sl, safe=""))
+            subs_out.append({
+                "label": str(sb.get("uploader") or sb.get("title") or sb.get("lang") or "Español")[:65],
+                "url": sub_u,
+            })
+    m = res.get("meta") or {}
+    return jsonify({
+        "ok": True,
+        "query": q,
+        "title": m.get("title_latino") or res.get("target_es") or q,
+        "year": m.get("year") or "",
+        "rating": m.get("rating") or "",
+        "poster": m.get("poster_url") or m.get("poster") or "",
+        "overview": m.get("overview") or "",
+        "genres": m.get("genres") or [],
+        "media_type": m.get("media_type") or req_type or "movie",
+        "tmdb_id": str(m.get("tmdb_id") or req_id or ""),
+        "imdb_id": str(m.get("imdb_id") or ""),
+        "pending_id": res.get("pending_search_id") or "",
+        "streams": streams[:40],
+        "subtitles": subs_out,
+    })
+
+
+@app.route("/api/tv/streams_poll")
+def api_tv_streams_poll():
+    s_id = request.args.get("id", "").strip()
+    if not s_id:
+        return jsonify({"ok": True, "done": True, "streams": []})
+    with pending_searches_lock:
+        entry = PENDING_SEARCHES.get(s_id)
+    if not entry:
+        return jsonify({"ok": True, "done": True, "streams": []})
+
+    still_running = []
+    for kind, f in entry.get("futures", []):
+        if f.done():
+            try:
+                r = f.result() or []
+            except Exception:
+                r = []
+            if kind == "dmm":
+                entry["dmm_results"].extend(r)
+            elif kind == "latam_shared":
+                for it in r:
+                    c_it = dict(it)
+                    c_it["instant_rd"] = True
+                    entry["dmm_results"].append(c_it)
+            elif kind == "nyaa":
+                entry["nyaa_results"].extend(r)
+            else:
+                entry["direct_results"].extend(r)
+        else:
+            still_running.append((kind, f))
+    entry["futures"] = still_running
+    done = (len(still_running) == 0) or ((time.time() - entry.get("start_time", time.time())) > 18)
+    combined = (entry.get("dmm_results") or []) + (entry.get("direct_results") or []) + (entry.get("nyaa_results") or [])
+    streams = _format_tv_stream_items(combined, use_rd_default=bool(REAL_DEBRID_API_KEY))
+    subs_out = []
+    fut_subs = entry.get("fut_subs")
+    if fut_subs is not None and fut_subs.done():
+        try:
+            sr = fut_subs.result() or []
+            if sr:
+                entry["subtitles"] = sr
+        except Exception:
+            pass
+        entry["fut_subs"] = None
+    for sb in (entry.get("subtitles") or [])[:12]:
+        if isinstance(sb, dict) and (sb.get("link") or sb.get("url")):
+            raw_sl = str(sb.get("link") or sb.get("url"))
+            sub_u = raw_sl if raw_sl.startswith("/sub_dl") else ("/sub_dl?url=" + urllib.parse.quote(raw_sl, safe=""))
+            subs_out.append({
+                "label": str(sb.get("uploader") or sb.get("title") or sb.get("lang") or "Español")[:65],
+                "url": sub_u,
+            })
+    if done:
+        with pending_searches_lock:
+            PENDING_SEARCHES.pop(s_id, None)
+    return jsonify({"ok": True, "done": done, "streams": streams[:45], "subtitles": subs_out})
+
+
+@app.route("/tv")
+def kop_samsung_tv_page():
+    """100% Isolated Samsung Smart TV (Tizen 4.0 / Chromium M56 / ES5) Cinema UI."""
+    lan_ip = _get_lan_ip()
+    tv_url = f"http://{lan_ip}:5000/tv"
+    html = r"""<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>The Kop Cinema · Modo Samsung TV</title>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@0.14.17/dist/hls.min.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  width: 100%;
+  height: 100%;
+  background: #0B0A08;
+  color: #F5F2EB;
+  font-family: Arial, Helvetica, sans-serif;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+button, input {
+  font-family: Arial, Helvetica, sans-serif;
+  outline: none;
+}
+.tv-focusable:focus,
+.tv-focusable:hover {
+  border-color: #E5B828 !important;
+  box-shadow: 0 0 0 3px rgba(229, 184, 40, 0.45) !important;
+}
+
+/* Header */
+.tv-header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 74px;
+  background: #141210;
+  border-bottom: 2px solid rgba(229, 184, 40, 0.25);
+  z-index: 50;
+  padding: 0 28px;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+}
+.tv-brand {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+}
+.tv-logo {
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: #E5B828;
+}
+.tv-badge {
+  margin-left: 10px;
+  background: #1C1A16;
+  border: 1px solid #E5B828;
+  color: #FDE68A;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 99px;
+}
+.tv-nav {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+}
+.tv-tab {
+  background: #1C1A16;
+  border: 2px solid rgba(245, 242, 235, 0.14);
+  color: #D6D0C4;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 9px 18px;
+  border-radius: 10px;
+  cursor: pointer;
+  margin-right: 10px;
+}
+.tv-tab.active {
+  background: #E5B828;
+  border-color: #F5C542;
+  color: #0B0A08;
+  font-weight: 900;
+}
+.tv-cast-status {
+  background: #1C1A16;
+  border: 1px solid rgba(16, 185, 129, 0.55);
+  color: #A7F3D0;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 7px 13px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+.tv-cast-status.is-casting {
+  background: #E5B828;
+  border-color: #FDE68A;
+  color: #0B0A08;
+}
+
+/* Main Content */
+.tv-main {
+  padding: 92px 30px 44px 30px;
+  min-height: 100vh;
+}
+.tv-banner {
+  background: #141210;
+  border: 1px solid rgba(229, 184, 40, 0.24);
+  border-radius: 14px;
+  padding: 14px 20px;
+  margin-bottom: 22px;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+}
+.tv-banner-txt {
+  font-size: 15px;
+  color: #D6D0C4;
+  line-height: 1.4;
+}
+.tv-banner-txt b { color: #FDE68A; }
+.tv-banner-url {
+  font-size: 14px;
+  font-weight: 800;
+  color: #E5B828;
+  background: #0B0A08;
+  border: 1px solid rgba(229, 184, 40, 0.35);
+  padding: 6px 12px;
+  border-radius: 8px;
+  margin-left: 14px;
+  white-space: nowrap;
+}
+.tv-sec-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #FDE68A;
+  margin: 0 0 14px 0;
+  letter-spacing: 0.5px;
+}
+
+/* Search Panel */
+.tv-search-panel {
+  display: none;
+  margin-bottom: 24px;
+  background: #141210;
+  border: 1px solid rgba(229, 184, 40, 0.25);
+  border-radius: 14px;
+  padding: 18px;
+}
+.tv-search-row {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+}
+.tv-search-inp {
+  -webkit-flex: 1;
+  flex: 1;
+  height: 52px;
+  background: #0B0A08;
+  border: 2px solid rgba(229, 184, 40, 0.35);
+  border-radius: 10px;
+  color: #F5F2EB;
+  font-size: 20px;
+  padding: 0 16px;
+  margin-right: 12px;
+}
+.tv-search-btn {
+  height: 52px;
+  padding: 0 28px;
+  border-radius: 10px;
+  border: 2px solid #F5C542;
+  background: #E5B828;
+  color: #0B0A08;
+  font-size: 18px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.tv-quick-row {
+  margin-top: 12px;
+}
+.tv-qchip {
+  display: inline-block;
+  background: #1C1A16;
+  border: 2px solid rgba(245, 242, 235, 0.14);
+  color: #F5F2EB;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 7px 14px;
+  border-radius: 99px;
+  cursor: pointer;
+  margin: 0 8px 8px 0;
+}
+
+/* Poster Grid (Classic Flexbox / Inline-block safe for Chromium M56) */
+.tv-grid {
+  font-size: 0;
+  margin-right: -16px;
+}
+.tv-card {
+  display: inline-block;
+  vertical-align: top;
+  width: 18.6%;
+  margin: 0 1.4% 18px 0;
+  background: #141210;
+  border: 2px solid rgba(245, 242, 235, 0.10);
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: pointer;
+  text-align: left;
+  position: relative;
+}
+.tv-card-img-box {
+  width: 100%;
+  height: 270px;
+  background: #1C1A16;
+  position: relative;
+  overflow: hidden;
+}
+.tv-card-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.tv-card-rate {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: rgba(11, 10, 8, 0.88);
+  border: 1px solid #E5B828;
+  color: #FDE68A;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 3px 7px;
+  border-radius: 7px;
+}
+.tv-card-type {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: rgba(11, 10, 8, 0.85);
+  color: #F5F2EB;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 7px;
+  border-radius: 7px;
+}
+.tv-card-info {
+  padding: 10px 12px 12px 12px;
+}
+.tv-card-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: #F5F2EB;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 4px;
+}
+.tv-card-year {
+  font-size: 13px;
+  color: #B8B0A0;
+}
+.tv-empty {
+  background: #141210;
+  border: 1px solid rgba(245, 242, 235, 0.1);
+  border-radius: 12px;
+  padding: 34px 20px;
+  text-align: center;
+  font-size: 17px;
+  color: #FDE68A;
+}
+
+/* Detail & Sources Modal */
+.tv-detail-ov {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: #0B0A08;
+  z-index: 120;
+  overflow-y: auto;
+  padding: 24px 44px;
+}
+.tv-detail-top {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(229, 184, 40, 0.22);
+}
+.tv-back-btn {
+  background: #1C1A16;
+  border: 2px solid rgba(229, 184, 40, 0.4);
+  color: #FDE68A;
+  font-size: 16px;
+  font-weight: 800;
+  padding: 10px 20px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.tv-detail-cols {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: flex-start;
+  align-items: flex-start;
+}
+.tv-detail-left {
+  width: 320px;
+  margin-right: 28px;
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
+}
+.tv-detail-poster {
+  width: 100%;
+  height: 440px;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #1C1A16;
+  border: 1px solid rgba(245, 242, 235, 0.14);
+  display: block;
+  margin-bottom: 14px;
+}
+.tv-detail-title {
+  font-size: 26px;
+  font-weight: 900;
+  color: #F5F2EB;
+  margin-bottom: 6px;
+}
+.tv-detail-meta {
+  font-size: 15px;
+  color: #FDE68A;
+  margin-bottom: 12px;
+}
+.tv-detail-ovw {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #C9C2B4;
+  margin-bottom: 16px;
+}
+.tv-play-best {
+  width: 100%;
+  padding: 15px 18px;
+  border-radius: 12px;
+  border: 2px solid #34D399;
+  background: #10B981;
+  color: #04150E;
+  font-size: 18px;
+  font-weight: 900;
+  cursor: pointer;
+  margin-bottom: 10px;
+}
+.tv-detail-right {
+  -webkit-flex: 1;
+  flex: 1;
+  min-width: 0;
+}
+.tv-ep-bar {
+  margin-bottom: 16px;
+  background: #141210;
+  border: 1px solid rgba(245, 242, 235, 0.1);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.tv-ep-lbl {
+  font-size: 14px;
+  font-weight: 800;
+  color: #E5B828;
+  margin-bottom: 8px;
+}
+.tv-chip-row {
+  max-height: 150px;
+  overflow-y: auto;
+}
+.tv-ep-chip {
+  display: inline-block;
+  background: #1C1A16;
+  border: 2px solid rgba(245, 242, 235, 0.14);
+  color: #F5F2EB;
+  font-size: 14px;
+  font-weight: 700;
+  padding: 7px 13px;
+  border-radius: 8px;
+  cursor: pointer;
+  margin: 0 8px 8px 0;
+}
+.tv-ep-chip.active {
+  background: #E5B828;
+  border-color: #F5C542;
+  color: #0B0A08;
+  font-weight: 900;
+}
+.tv-stream-row {
+  width: 100%;
+  background: #141210;
+  border: 2px solid rgba(245, 242, 235, 0.12);
+  border-radius: 12px;
+  padding: 13px 16px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  text-align: left;
+  color: #F5F2EB;
+}
+.tv-st-info {
+  -webkit-flex: 1;
+  flex: 1;
+  min-width: 0;
+  margin-right: 14px;
+}
+.tv-st-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: #F5F2EB;
+  margin-bottom: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tv-st-tags {
+  font-size: 13px;
+  color: #B8B0A0;
+}
+.tv-st-tag {
+  display: inline-block;
+  background: #1C1A16;
+  border: 1px solid rgba(245, 242, 235, 0.14);
+  padding: 2px 7px;
+  border-radius: 6px;
+  margin-right: 6px;
+  font-weight: 700;
+  font-size: 12px;
+}
+.tv-st-tag.gold { border-color: #E5B828; color: #FDE68A; }
+.tv-st-tag.green { border-color: #10B981; color: #6EE7B7; }
+.tv-st-play-pill {
+  background: #10B981;
+  color: #04150E;
+  font-size: 14px;
+  font-weight: 900;
+  padding: 8px 16px;
+  border-radius: 9px;
+  white-space: nowrap;
+}
+
+/* Fullscreen TV Player */
+.tv-player-ov {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  width: 100%;
+  height: 100vh;
+  background: #000000;
+  z-index: 300;
+  overflow: hidden;
+}
+.tv-video {
+  width: 100%;
+  height: 100%;
+  background: #000000;
+  object-fit: contain;
+  display: block;
+}
+.tv-sub-box {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: 112px;
+  text-align: center;
+  z-index: 310;
+  pointer-events: none;
+}
+.tv-sub-text {
+  display: inline-block;
+  background: rgba(0, 0, 0, 0.72);
+  color: #FDE68A;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.32;
+  padding: 6px 16px;
+  border-radius: 8px;
+  text-shadow: 0 2px 6px #000000;
+}
+.tv-sub-box.sz-lg .tv-sub-text { font-size: 38px; }
+.tv-sub-box.sz-xl .tv-sub-text { font-size: 46px; }
+.tv-player-hud {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  z-index: 320;
+  pointer-events: none;
+}
+.tv-player-hud.is-hidden .tv-p-top,
+.tv-player-hud.is-hidden .tv-p-bot {
+  display: none;
+}
+.tv-p-top {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  padding: 20px 28px;
+  background: linear-gradient(to bottom, rgba(0,0,0,0.88), rgba(0,0,0,0));
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+  pointer-events: auto;
+}
+.tv-p-title {
+  font-size: 22px;
+  font-weight: 900;
+  color: #F5F2EB;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-right: 16px;
+}
+.tv-p-meta {
+  font-size: 14px;
+  color: #FDE68A;
+  font-weight: 700;
+}
+.tv-p-bot {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  padding: 18px 28px 24px 28px;
+  background: linear-gradient(to top, rgba(0,0,0,0.92), rgba(0,0,0,0));
+  pointer-events: auto;
+}
+.tv-prog-wrap {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  margin-bottom: 14px;
+}
+.tv-time {
+  font-size: 16px;
+  font-weight: 800;
+  color: #FDE68A;
+  min-width: 82px;
+}
+.tv-time.right { text-align: right; }
+.tv-prog-track {
+  -webkit-flex: 1;
+  flex: 1;
+  height: 12px;
+  background: rgba(245, 242, 235, 0.22);
+  border-radius: 6px;
+  margin: 0 14px;
+  position: relative;
+  cursor: pointer;
+}
+.tv-prog-fill {
+  height: 100%;
+  width: 0%;
+  background: #E5B828;
+  border-radius: 6px;
+}
+.tv-p-btns {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-justify-content: space-between;
+  justify-content: space-between;
+}
+.tv-p-group {
+  display: -webkit-flex;
+  display: flex;
+  -webkit-align-items: center;
+  align-items: center;
+}
+.tv-p-btn {
+  background: #1C1A16;
+  border: 2px solid rgba(245, 242, 235, 0.2);
+  color: #F5F2EB;
+  font-size: 15px;
+  font-weight: 800;
+  padding: 10px 16px;
+  border-radius: 10px;
+  cursor: pointer;
+  margin-right: 10px;
+}
+.tv-p-btn.play {
+  background: #10B981;
+  border-color: #34D399;
+  color: #04150E;
+  padding: 10px 22px;
+  font-size: 16px;
+}
+.tv-p-btn.gold {
+  border-color: #E5B828;
+  color: #FDE68A;
+}
+.tv-p-loader {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  -webkit-transform: translate(-50%, -50%);
+  transform: translate(-50%, -50%);
+  background: rgba(20, 18, 16, 0.94);
+  border: 2px solid #E5B828;
+  color: #FDE68A;
+  font-size: 20px;
+  font-weight: 800;
+  padding: 18px 30px;
+  border-radius: 14px;
+  z-index: 330;
+  display: none;
+}
+.tv-toast {
+  position: fixed;
+  top: 86px;
+  left: 50%;
+  -webkit-transform: translateX(-50%);
+  transform: translateX(-50%);
+  background: #141210;
+  border: 2px solid #E5B828;
+  color: #FDE68A;
+  font-size: 17px;
+  font-weight: 800;
+  padding: 11px 24px;
+  border-radius: 99px;
+  z-index: 400;
+  display: none;
+}
+</style>
+</head>
+<body>
+
+<div class="tv-header">
+  <div class="tv-brand">
+    <div class="tv-logo">THE KOP CINEMA</div>
+    <div class="tv-badge">SAMSUNG TV · v50.10</div>
+  </div>
+  <div class="tv-nav">
+    <button type="button" id="nav-home" class="tv-tab tv-focusable active" onclick="tvSelectTab('home')">🏠 Inicio</button>
+    <button type="button" id="nav-movie" class="tv-tab tv-focusable" onclick="tvSelectTab('movie')">🎬 Películas</button>
+    <button type="button" id="nav-tv" class="tv-tab tv-focusable" onclick="tvSelectTab('tv')">📺 Series</button>
+    <button type="button" id="nav-anime" class="tv-tab tv-focusable" onclick="tvSelectTab('anime')">🎌 Anime</button>
+    <button type="button" id="nav-continue" class="tv-tab tv-focusable" onclick="tvSelectTab('continue')">🕒 Continuar</button>
+    <button type="button" id="nav-search" class="tv-tab tv-focusable" onclick="tvSelectTab('search')">🔍 Buscar</button>
+  </div>
+  <div id="tv-cast-pill" class="tv-cast-status">🟢 Listo · Esperando celular</div>
+</div>
+
+<div class="tv-main">
+  <div class="tv-banner">
+    <div class="tv-banner-txt">
+      <b>Modo Samsung TV aislado:</b> Envía cualquier película o serie desde tu celular tocando <b>«📺 Enviar a Samsung TV»</b>, o navega aquí con tu control remoto.
+    </div>
+    <div class="tv-banner-url" id="tv-lan-url">__TV_URL__</div>
+  </div>
+
+  <div id="tv-search-panel" class="tv-search-panel">
+    <div class="tv-search-row">
+      <input type="text" id="tv-search-inp" class="tv-search-inp tv-focusable" placeholder="Escribe película o serie (ej: Matrix, Breaking Bad)..." onkeydown="if(event.keyCode===13){tvDoSearch();}" />
+      <button type="button" class="tv-search-btn tv-focusable" onclick="tvDoSearch()">🔍 Buscar</button>
+    </div>
+    <div class="tv-quick-row">
+      <button type="button" class="tv-qchip tv-focusable" onclick="tvQuickGenre('movie','28','Acción')">💥 Acción</button>
+      <button type="button" class="tv-qchip tv-focusable" onclick="tvQuickGenre('movie','878','Ciencia Ficción')">🚀 Sci-Fi</button>
+      <button type="button" class="tv-qchip tv-focusable" onclick="tvQuickGenre('movie','27','Terror')">👻 Terror</button>
+      <button type="button" class="tv-qchip tv-focusable" onclick="tvQuickGenre('movie','35','Comedia')">😂 Comedia</button>
+      <button type="button" class="tv-qchip tv-focusable" onclick="tvQuickGenre('movie','53','Suspenso')">🔪 Suspenso</button>
+      <button type="button" class="tv-qchip tv-focusable" onclick="tvQuickGenre('movie','16','Animación')">🎨 Animación</button>
+    </div>
+  </div>
+
+  <h2 id="tv-sec-title" class="tv-sec-title">🔥 Tendencias</h2>
+  <div id="tv-grid" class="tv-grid">
+    <div class="tv-empty">Cargando catálogo para Samsung TV...</div>
+  </div>
+</div>
+
+<!-- Detail & Stream Picker Overlay -->
+<div id="tv-detail-ov" class="tv-detail-ov">
+  <div class="tv-detail-top">
+    <button type="button" class="tv-back-btn tv-focusable" onclick="tvCloseDetail()">← Volver al catálogo</button>
+    <div id="tv-detail-status" style="font-size:15px;color:#FDE68A;font-weight:700;"></div>
+  </div>
+  <div class="tv-detail-cols">
+    <div class="tv-detail-left">
+      <img id="tv-det-poster" class="tv-detail-poster" src="" alt="" />
+      <div id="tv-det-title" class="tv-detail-title">Título</div>
+      <div id="tv-det-meta" class="tv-detail-meta"></div>
+      <div id="tv-det-ovw" class="tv-detail-ovw"></div>
+      <button type="button" id="tv-play-best-btn" class="tv-play-best tv-focusable" onclick="tvPlayBestStream()" style="display:none;">⚡ Reproducir Mejor Opción</button>
+    </div>
+    <div class="tv-detail-right">
+      <div id="tv-series-box" class="tv-ep-bar" style="display:none;">
+        <div class="tv-ep-lbl">📺 Temporadas</div>
+        <div id="tv-seasons-row" class="tv-chip-row"></div>
+        <div class="tv-ep-lbl" style="margin-top:10px;">🎬 Episodios</div>
+        <div id="tv-episodes-row" class="tv-chip-row"></div>
+      </div>
+      <div id="tv-subs-box" class="tv-ep-bar" style="display:none;">
+        <div class="tv-ep-lbl">💬 Subtítulos en Español disponibles</div>
+        <div id="tv-subs-row" class="tv-chip-row"></div>
+      </div>
+      <div class="tv-ep-lbl" id="tv-streams-hdr">⚡ Enlaces compatibles con Samsung TV</div>
+      <div id="tv-streams-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Fullscreen TV Video Player -->
+<div id="tv-player-ov" class="tv-player-ov" onclick="tvShowHud(true)" onmousemove="tvShowHud(true)">
+  <video id="tv-video" class="tv-video" autoplay playsinline></video>
+  <audio id="tv-aud-aux" preload="none" style="display:none;"></audio>
+  <div id="tv-sub-box" class="tv-sub-box"><span id="tv-sub-text" class="tv-sub-text" style="display:none;"></span></div>
+  <div id="tv-p-loader" class="tv-p-loader">⏳ Conectando video...</div>
+  <div id="tv-player-hud" class="tv-player-hud" onmousemove="tvShowHud(true)">
+    <div class="tv-p-top">
+      <div style="min-width:0;-webkit-flex:1;flex:1;">
+        <div id="tv-p-title" class="tv-p-title">Reproduciendo...</div>
+        <div id="tv-p-meta" class="tv-p-meta">Samsung TV · Audio MKV</div>
+      </div>
+      <button type="button" class="tv-p-btn tv-focusable" onclick="tvStopPlayer(event)">✕ Salir</button>
+    </div>
+    <div class="tv-p-bot" onclick="event.stopPropagation()">
+      <div class="tv-prog-wrap">
+        <span id="tv-t-cur" class="tv-time">0:00:00</span>
+        <div id="tv-prog-track" class="tv-prog-track" onclick="tvSeekByClick(event)">
+          <div id="tv-prog-fill" class="tv-prog-fill"></div>
+        </div>
+        <span id="tv-t-dur" class="tv-time right">--:--:--</span>
+      </div>
+      <div class="tv-p-btns">
+        <div class="tv-p-group">
+          <button type="button" class="tv-p-btn tv-focusable" onclick="tvSeek(-60)">« 1m</button>
+          <button type="button" class="tv-p-btn tv-focusable" onclick="tvSeek(-15)">↺ 15s</button>
+          <button type="button" id="tv-p-play" class="tv-p-btn play tv-focusable" onclick="tvTogglePlay()">⏸ Pausa</button>
+          <button type="button" class="tv-p-btn tv-focusable" onclick="tvSeek(15)">15s ↻</button>
+          <button type="button" class="tv-p-btn tv-focusable" onclick="tvSeek(60)">1m »</button>
+        </div>
+        <div class="tv-p-group">
+          <button type="button" id="tv-p-aud" class="tv-p-btn gold tv-focusable" onclick="tvCycleAudio()">🔊 Audio 1</button>
+          <button type="button" id="tv-p-snd" class="tv-p-btn gold tv-focusable" onclick="tvCycleSoundMode()">🎵 MKV+AAC</button>
+          <button type="button" id="tv-p-sub" class="tv-p-btn tv-focusable" onclick="tvCycleSub()">💬 Sub: OFF</button>
+          <button type="button" id="tv-p-subsz" class="tv-p-btn tv-focusable" onclick="tvCycleSubSize()">🔤 M</button>
+          <button type="button" id="tv-p-vmode" class="tv-p-btn tv-focusable" onclick="tvToggleVtrans()">🔧 Copia</button>
+          <button type="button" class="tv-p-btn tv-focusable" onclick="tvToggleFull()">⛶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="tv-toast" class="tv-toast"></div>
+
+<script>
+/* Pure ES5 for Samsung Tizen 4.0 (Chromium M56 / TizenBrowser 2.1.3) */
+(function () {
+  var TV_SID = 'samsung_tv';
+  var castSeq = 0;
+  var cmdSeq = 0;
+  var pollTimer = null;
+  var streamPollTimer = null;
+  var toastTimer = null;
+  var hudTimer = null;
+  var subPollTimer = null;
+  var reportTimer = null;
+
+  var curTab = 'home';
+  var curDetail = null;
+  var curStreams = [];
+  var curExtSubs = [];
+  var selectedExtSubUrl = '';
+
+  /* Player state */
+  var pState = {
+    open: false,
+    rawUrl: '',
+    title: '',
+    offset: 0,
+    dur: 0,
+    audioIdx: 0,
+    tracks: [],
+    mkvSubs: [],
+    subMode: 'none', /* 'none' | 'mkv' | 'ext' */
+    subMkvIdx: -1,
+    subExtUrl: '',
+    subCues: [],
+    subSizeIdx: 0,
+    vcodec: '',
+    vtrans: false,
+    loadSeq: 0,
+    seekTimer: null,
+    pendingSeek: null,
+    remuxBase: 0,
+    wantPlay: true,
+    stallTimer: null,
+    seekRetried: false,
+    resolveSeq: 0,
+    soundMode: (function () {
+      try {
+        var sm = localStorage.getItem('kop_tv_sound_mode');
+        if (sm === 'hls' || sm === 'ts' || sm === 'mp3' || sm === 'direct') return sm;
+      } catch (e) {}
+      return 'hls';
+    })()
+  };
+
+  function byId(id) { return document.getElementById(id); }
+
+  function escHtml(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function xhrJson(method, url, bodyObj, cb, timeoutMs) {
+    var xhr = new XMLHttpRequest();
+    xhr.open(method, url, true);
+    xhr.timeout = timeoutMs || 15000;
+    if (bodyObj !== null && bodyObj !== undefined) {
+      xhr.setRequestHeader('Content-Type', 'application/json');
+    }
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) return;
+      if (xhr.status >= 200 && xhr.status < 300) {
+        try {
+          cb(null, JSON.parse(xhr.responseText || '{}'));
+        } catch (e) {
+          cb(e, null);
+        }
+      } else {
+        cb(new Error('HTTP ' + xhr.status), null);
+      }
+    };
+    xhr.onerror = function () { cb(new Error('Network error'), null); };
+    xhr.ontimeout = function () { cb(new Error('Timeout'), null); };
+    xhr.send(bodyObj !== null && bodyObj !== undefined ? JSON.stringify(bodyObj) : null);
+  }
+
+  function xhrText(url, cb) {
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', url, true);
+    xhr.timeout = 10000;
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4) return;
+      if (xhr.status >= 200 && xhr.status < 300) cb(null, xhr.responseText || '');
+      else cb(new Error('HTTP ' + xhr.status), '');
+    };
+    xhr.onerror = function () { cb(new Error('Network'), ''); };
+    xhr.ontimeout = function () { cb(new Error('Timeout'), ''); };
+    xhr.send(null);
+  }
+
+  function showToast(msg, ms) {
+    var el = byId('tv-toast');
+    if (!el) return;
+    el.innerHTML = escHtml(msg);
+    el.style.display = 'block';
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { el.style.display = 'none'; }, ms || 2800);
+  }
+
+  function fmtTime(sec) {
+    var s = Math.max(0, Math.floor(sec || 0));
+    var h = Math.floor(s / 3600);
+    var m = Math.floor((s % 3600) / 60);
+    var r = s % 60;
+    return h + ':' + (m < 10 ? '0' + m : m) + ':' + (r < 10 ? '0' + r : r);
+  }
+
+  /* ===== Catalog & Navigation ===== */
+  function setActiveNav(tab) {
+    var ids = ['home', 'movie', 'tv', 'anime', 'continue', 'search'];
+    var i;
+    for (i = 0; i < ids.length; i++) {
+      var b = byId('nav-' + ids[i]);
+      if (b) {
+        b.className = 'tv-tab tv-focusable' + (ids[i] === tab ? ' active' : '');
+      }
+    }
+  }
+
+  function renderGrid(items, emptyMsg) {
+    var grid = byId('tv-grid');
+    if (!grid) return;
+    if (!items || !items.length) {
+      grid.innerHTML = '<div class="tv-empty">' + escHtml(emptyMsg || 'Sin resultados') + '</div>';
+      return;
+    }
+    var html = '';
+    var i;
+    for (i = 0; i < items.length; i++) {
+      var it = items[i];
+      var tid = String(it.id || it.tmdb_id || '');
+      var mt = (it.type === 'tv' || it.type === 'anime' || it.media_type === 'tv') ? 'tv' : 'movie';
+      var title = it.title || it.name || 'Sin título';
+      var year = it.year || '';
+      var rating = it.rating ? ('★ ' + it.rating) : '';
+      var poster = (it.poster || '').replace('/w500/', '/w342/');
+      if (!poster) poster = 'https://placehold.co/300x450/1C1A16/FDE68A?text=Sin+Poster';
+      var typeLbl = mt === 'tv' ? 'SERIE' : 'PELÍCULA';
+      html += '<button type="button" class="tv-card tv-focusable" data-idx="' + i + '" onclick="window._tvOpenCard(' + i + ')">'
+        + '<div class="tv-card-img-box">'
+        + '<img class="tv-card-img" src="' + escHtml(poster) + '" alt="" />'
+        + '<span class="tv-card-type">' + typeLbl + '</span>'
+        + (rating ? '<span class="tv-card-rate">' + escHtml(rating) + '</span>' : '')
+        + '</div>'
+        + '<div class="tv-card-info">'
+        + '<div class="tv-card-title">' + escHtml(title) + '</div>'
+        + '<div class="tv-card-year">' + escHtml(year || typeLbl) + '</div>'
+        + '</div>'
+        + '</button>';
+    }
+    window._tvGridItems = items;
+    grid.innerHTML = html;
+  }
+
+  window._tvOpenCard = function (idx) {
+    var items = window._tvGridItems || [];
+    var it = items[idx];
+    if (!it) return;
+    openDetail(it);
+  };
+
+  function loadDiscover(type, catalog, genre, heading) {
+    var sec = byId('tv-sec-title');
+    if (sec) sec.innerHTML = escHtml(heading);
+    var grid = byId('tv-grid');
+    if (grid) grid.innerHTML = '<div class="tv-empty">⏳ Cargando...</div>';
+    var url = '/api/kop/discover?type=' + encodeURIComponent(type) + '&catalog=' + encodeURIComponent(catalog) + '&page=1';
+    if (genre) url += '&genre=' + encodeURIComponent(genre);
+    xhrJson('GET', url, null, function (err, d) {
+      var list = (d && (d.results || d.items)) ? (d.results || d.items) : [];
+      if (err || !list.length) {
+        renderGrid([], 'No se pudo cargar el catálogo. Revisa tu conexión.');
+        return;
+      }
+      renderGrid(list.slice(0, 20), 'Sin títulos disponibles');
+    });
+  }
+
+  function loadContinueWatching() {
+    var sec = byId('tv-sec-title');
+    if (sec) sec.innerHTML = '🕒 Continuar Viendo';
+    var grid = byId('tv-grid');
+    if (grid) grid.innerHTML = '<div class="tv-empty">⏳ Cargando tu historial...</div>';
+    xhrJson('GET', '/api/kop/history', null, function (err, d) {
+      var list = (d && d.items) ? d.items : [];
+      if (!list.length) {
+        renderGrid([], 'Aún no tienes películas en Continuar Viendo.');
+        return;
+      }
+      var mapped = [];
+      var i;
+      for (i = 0; i < list.length && i < 20; i++) {
+        var h = list[i];
+        mapped.push({
+          id: h.tmdb_id || h.id || '',
+          type: h.media_type || h.type || 'movie',
+          title: h.title || h.query || '',
+          poster: h.poster || '',
+          year: h.episode_code || h.year || '',
+          rating: h.rating || ''
+        });
+      }
+      renderGrid(mapped, 'Sin historial');
+    });
+  }
+
+  window.tvSelectTab = function (tab) {
+    curTab = tab;
+    setActiveNav(tab);
+    var sp = byId('tv-search-panel');
+    if (sp) sp.style.display = (tab === 'search') ? 'block' : 'none';
+    if (tab === 'home') {
+      loadDiscover('movie', 'trending_day', '', '🔥 Tendencias Hoy');
+    } else if (tab === 'movie') {
+      loadDiscover('movie', 'popular', '', '🎬 Películas Populares');
+    } else if (tab === 'tv') {
+      loadDiscover('tv', 'popular', '', '📺 Series Populares');
+    } else if (tab === 'anime') {
+      loadDiscover('anime', 'popular', '', '🎌 Anime Popular');
+    } else if (tab === 'continue') {
+      loadContinueWatching();
+    } else if (tab === 'search') {
+      var sec = byId('tv-sec-title');
+      if (sec) sec.innerHTML = '🔍 Buscar Películas y Series';
+      var inp = byId('tv-search-inp');
+      if (inp) inp.focus();
+    }
+  };
+
+  window.tvQuickGenre = function (type, genreId, label) {
+    loadDiscover(type, 'popular', genreId, '🎬 ' + label);
+  };
+
+  window.tvDoSearch = function () {
+    var inp = byId('tv-search-inp');
+    var q = inp ? String(inp.value || '').replace(/^\s+|\s+$/g, '') : '';
+    if (q.length < 2) {
+      showToast('Escribe al menos 2 letras para buscar');
+      return;
+    }
+    var sec = byId('tv-sec-title');
+    if (sec) sec.innerHTML = '🔍 Resultados para: ' + escHtml(q);
+    var grid = byId('tv-grid');
+    if (grid) grid.innerHTML = '<div class="tv-empty">⏳ Buscando «' + escHtml(q) + '»...</div>';
+    xhrJson('GET', '/api/suggest?q=' + encodeURIComponent(q), null, function (err, d) {
+      var list = (d && d.suggestions) ? d.suggestions : [];
+      var mapped = [];
+      var i;
+      for (i = 0; i < list.length; i++) {
+        var s = list[i];
+        if (s.media_type === 'Actor') continue;
+        mapped.push({
+          id: s.tmdb_id || '',
+          type: (s.raw_type === 'tv' || s.media_type === 'Serie') ? 'tv' : 'movie',
+          title: s.title_es || s.title_orig || q,
+          year: s.year || '',
+          poster: s.poster || '',
+          rating: s.rating || ''
+        });
+      }
+      if (!mapped.length) {
+        openDetail({ id: '', type: 'movie', title: q, year: '', poster: '' });
+      } else {
+        renderGrid(mapped, 'Sin resultados');
+      }
+    });
+  };
+
+  /* ===== Detail & Streams ===== */
+  function openDetail(item) {
+    if (streamPollTimer) { clearTimeout(streamPollTimer); streamPollTimer = null; }
+    curDetail = {
+      id: String(item.id || item.tmdb_id || ''),
+      type: (item.type === 'tv' || item.type === 'anime' || item.media_type === 'tv') ? 'tv' : 'movie',
+      title: item.title || 'Título',
+      year: item.year || '',
+      poster: item.poster || '',
+      rating: item.rating || '',
+      season: 1,
+      episode: 1
+    };
+    curStreams = [];
+    curExtSubs = [];
+    selectedExtSubUrl = '';
+
+    var ov = byId('tv-detail-ov');
+    if (ov) ov.style.display = 'block';
+    if (byId('tv-det-title')) byId('tv-det-title').innerHTML = escHtml(curDetail.title);
+    if (byId('tv-det-meta')) byId('tv-det-meta').innerHTML = escHtml((curDetail.year || '') + (curDetail.rating ? (' · ★ ' + curDetail.rating) : ''));
+    if (byId('tv-det-ovw')) byId('tv-det-ovw').innerHTML = 'Cargando ficha...';
+    if (byId('tv-det-poster')) byId('tv-det-poster').src = curDetail.poster || 'https://placehold.co/300x450/1C1A16/FDE68A?text=Sin+Poster';
+    if (byId('tv-play-best-btn')) byId('tv-play-best-btn').style.display = 'none';
+    if (byId('tv-subs-box')) byId('tv-subs-box').style.display = 'none';
+    if (byId('tv-streams-list')) byId('tv-streams-list').innerHTML = '<div class="tv-empty">⏳ Buscando los mejores enlaces H.264 / Latino...</div>';
+
+    var sBox = byId('tv-series-box');
+    if (curDetail.type === 'tv') {
+      if (sBox) sBox.style.display = 'block';
+      loadTvSeasons(curDetail.id, curDetail.title);
+    } else {
+      if (sBox) sBox.style.display = 'none';
+      fetchTvStreams(curDetail.title, 'movie', curDetail.id);
+    }
+  }
+
+  window.tvCloseDetail = function () {
+    if (streamPollTimer) { clearTimeout(streamPollTimer); streamPollTimer = null; }
+    var ov = byId('tv-detail-ov');
+    if (ov) ov.style.display = 'none';
+  };
+
+  function loadTvSeasons(tmdbId, title) {
+    var sr = byId('tv-seasons-row');
+    var er = byId('tv-episodes-row');
+    if (sr) sr.innerHTML = 'Cargando temporadas...';
+    if (er) er.innerHTML = '';
+    xhrJson('GET', '/api/kop/tv_seasons?tmdb_id=' + encodeURIComponent(tmdbId) + '&q=' + encodeURIComponent(title), null, function (err, d) {
+      var seasons = (d && d.seasons) ? d.seasons : [];
+      if (!seasons.length) {
+        fetchTvStreams(title + ' S01E01', 'tv', tmdbId);
+        return;
+      }
+      if (d.tmdb_id) curDetail.id = String(d.tmdb_id);
+      if (d.series_name) curDetail.title = d.series_name;
+      var html = '';
+      var i;
+      for (i = 0; i < seasons.length; i++) {
+        var sn = seasons[i].season;
+        html += '<button type="button" id="tv-sn-' + sn + '" class="tv-ep-chip tv-focusable' + (i === 0 ? ' active' : '') + '" onclick="window._tvPickSeason(' + sn + ')">Temp ' + sn + '</button>';
+      }
+      if (sr) sr.innerHTML = html;
+      window._tvPickSeason(seasons[0].season);
+    });
+  }
+
+  window._tvPickSeason = function (sNum) {
+    curDetail.season = sNum;
+    var sr = byId('tv-seasons-row');
+    if (sr) {
+      var btns = sr.getElementsByTagName('button');
+      var i;
+      for (i = 0; i < btns.length; i++) {
+        btns[i].className = 'tv-ep-chip tv-focusable' + (btns[i].id === ('tv-sn-' + sNum) ? ' active' : '');
+      }
+    }
+    var er = byId('tv-episodes-row');
+    if (er) er.innerHTML = 'Cargando episodios...';
+    xhrJson('GET', '/api/kop/tv_episodes?tmdb_id=' + encodeURIComponent(curDetail.id) + '&season=' + sNum, null, function (err, d) {
+      var eps = (d && d.episodes) ? d.episodes : [];
+      if (!eps.length) {
+        var code0 = 'S' + (sNum < 10 ? '0' + sNum : sNum) + 'E01';
+        fetchTvStreams(curDetail.title + ' ' + code0, 'tv', curDetail.id);
+        return;
+      }
+      var html = '';
+      var i;
+      for (i = 0; i < eps.length; i++) {
+        var epn = eps[i].episode;
+        var label = 'E' + (epn < 10 ? '0' + epn : epn) + (eps[i].title ? (' · ' + eps[i].title.slice(0, 20)) : '');
+        html += '<button type="button" id="tv-ep-' + epn + '" class="tv-ep-chip tv-focusable' + (i === 0 ? ' active' : '') + '" onclick="window._tvPickEpisode(' + sNum + ',' + epn + ')">' + escHtml(label) + '</button>';
+      }
+      if (er) er.innerHTML = html;
+      window._tvPickEpisode(sNum, eps[0].episode);
+    });
+  };
+
+  window._tvPickEpisode = function (sNum, eNum) {
+    curDetail.season = sNum;
+    curDetail.episode = eNum;
+    var er = byId('tv-episodes-row');
+    if (er) {
+      var btns = er.getElementsByTagName('button');
+      var i;
+      for (i = 0; i < btns.length; i++) {
+        btns[i].className = 'tv-ep-chip tv-focusable' + (btns[i].id === ('tv-ep-' + eNum) ? ' active' : '');
+      }
+    }
+    var code = 'S' + (sNum < 10 ? '0' + sNum : sNum) + 'E' + (eNum < 10 ? '0' + eNum : eNum);
+    fetchTvStreams(curDetail.title + ' ' + code, 'tv', curDetail.id);
+  };
+
+  function renderStreamsList(streams, subs) {
+    curStreams = streams || [];
+    if (subs && subs.length) {
+      curExtSubs = subs;
+      var sBox = byId('tv-subs-box');
+      var sRow = byId('tv-subs-row');
+      if (sBox && sRow) {
+        sBox.style.display = 'block';
+        var sh = '<button type="button" class="tv-ep-chip tv-focusable' + (!selectedExtSubUrl ? ' active' : '') + '" onclick="window._tvPickSub(-1)">Sin externo</button>';
+        var j;
+        for (j = 0; j < subs.length && j < 8; j++) {
+          var isAct = (selectedExtSubUrl === subs[j].url);
+          sh += '<button type="button" class="tv-ep-chip tv-focusable' + (isAct ? ' active' : '') + '" onclick="window._tvPickSub(' + j + ')">💬 ' + escHtml(subs[j].label.slice(0, 32)) + '</button>';
+        }
+        sRow.innerHTML = sh;
+      }
+    }
+    var bestBtn = byId('tv-play-best-btn');
+    if (bestBtn) bestBtn.style.display = curStreams.length ? 'block' : 'none';
+    var box = byId('tv-streams-list');
+    if (!box) return;
+    if (!curStreams.length) {
+      box.innerHTML = '<div class="tv-empty">Buscando más fuentes... (o envía un enlace desde tu celular)</div>';
+      return;
+    }
+    var html = '';
+    var i;
+    for (i = 0; i < curStreams.length && i < 25; i++) {
+      var s = curStreams[i];
+      var tags = '';
+      if (s.is_latino) tags += '<span class="tv-st-tag gold">🇲🇽 LAT</span>';
+      if (s.is_http) tags += '<span class="tv-st-tag green">⚡ Directo</span>';
+      else if (s.instant_rd) tags += '<span class="tv-st-tag green">⚡ RD</span>';
+      else tags += '<span class="tv-st-tag">🐢 P2P</span>';
+      tags += '<span class="tv-st-tag">' + escHtml(s.quality) + '</span>';
+      if (s.is_hevc) tags += '<span class="tv-st-tag">HEVC→H264</span>';
+      else tags += '<span class="tv-st-tag green">H.264 ✓</span>';
+      if (s.size) tags += '<span class="tv-st-tag">' + escHtml(s.size) + '</span>';
+      tags += '<span class="tv-st-tag">' + escHtml(s.source) + '</span>';
+      html += '<button type="button" class="tv-stream-row tv-focusable" onclick="window._tvPlayIdx(' + i + ')">'
+        + '<div class="tv-st-info">'
+        + '<div class="tv-st-title">' + escHtml(s.title) + '</div>'
+        + '<div class="tv-st-tags">' + tags + '</div>'
+        + '</div>'
+        + '<span class="tv-st-play-pill">▶ Ver</span>'
+        + '</button>';
+    }
+    box.innerHTML = html;
+  }
+
+  window._tvPickSub = function (idx) {
+    if (idx < 0 || !curExtSubs[idx]) {
+      selectedExtSubUrl = '';
+      showToast('Subtítulo externo desactivado');
+    } else {
+      selectedExtSubUrl = curExtSubs[idx].url;
+      showToast('💬 Subtítulo listo: ' + curExtSubs[idx].label.slice(0, 30));
+    }
+    renderStreamsList(curStreams, curExtSubs);
+  };
+
+  function fetchTvStreams(q, type, tmdbId) {
+    if (streamPollTimer) { clearTimeout(streamPollTimer); streamPollTimer = null; }
+    var st = byId('tv-detail-status');
+    if (st) st.innerHTML = '⏳ Consultando tus addons...';
+    if (byId('tv-streams-list')) byId('tv-streams-list').innerHTML = '<div class="tv-empty">⏳ Buscando enlaces para Samsung TV...</div>';
+    var url = '/api/tv/streams?q=' + encodeURIComponent(q) + '&type=' + encodeURIComponent(type || 'movie') + '&picked=1';
+    if (tmdbId) url += '&tmdb_id=' + encodeURIComponent(tmdbId);
+    xhrJson('GET', url, null, function (err, d) {
+      if (err || !d) {
+        if (st) st.innerHTML = 'Error al buscar fuentes';
+        if (byId('tv-streams-list')) byId('tv-streams-list').innerHTML = '<div class="tv-empty">⚠️ Tardó demasiado en responder. Intenta abrir la película de nuevo.</div>';
+        return;
+      }
+      if (d.title && byId('tv-det-title')) byId('tv-det-title').innerHTML = escHtml(d.title);
+      if (d.overview && byId('tv-det-ovw')) byId('tv-det-ovw').innerHTML = escHtml(d.overview);
+      if (d.poster && byId('tv-det-poster')) byId('tv-det-poster').src = d.poster;
+      if (byId('tv-det-meta')) {
+        var metaP = [];
+        if (d.year) metaP.push(d.year);
+        if (d.rating) metaP.push('★ ' + d.rating);
+        if (d.genres && d.genres.length) metaP.push(d.genres.slice(0, 3).join(' · '));
+        byId('tv-det-meta').innerHTML = escHtml(metaP.join(' · '));
+      }
+      renderStreamsList(d.streams || [], d.subtitles || []);
+      if (d.pending_id) {
+        if (st) st.innerHTML = '⏳ ' + (d.streams || []).length + ' enlaces · cargando más addons...';
+        pollPendingStreams(d.pending_id, 0);
+      } else {
+        if (st) st.innerHTML = '✓ ' + (d.streams || []).length + ' enlaces listos';
+      }
+    }, 26000);
+  }
+
+  function pollPendingStreams(pid, tries) {
+    if (tries > 18) return;
+    streamPollTimer = setTimeout(function () {
+      xhrJson('GET', '/api/tv/streams_poll?id=' + encodeURIComponent(pid), null, function (err, d) {
+        if (err || !d) return;
+        renderStreamsList(d.streams || [], d.subtitles || []);
+        var st = byId('tv-detail-status');
+        if (d.done) {
+          if (st) st.innerHTML = '✓ ' + (d.streams || []).length + ' enlaces listos';
+        } else {
+          if (st) st.innerHTML = '⏳ ' + (d.streams || []).length + ' enlaces · cargando más...';
+          pollPendingStreams(pid, tries + 1);
+        }
+      }, 10000);
+    }, 1000);
+  }
+
+  window.tvPlayBestStream = function () {
+    if (curStreams && curStreams.length) window._tvPlayIdx(0);
+  };
+
+  window._tvPlayIdx = function (idx) {
+    var s = curStreams[idx];
+    if (!s) return;
+    var myResSeq = ++pState.resolveSeq;
+    var playTitle = (curDetail ? curDetail.title : s.title);
+    if (curDetail && curDetail.type === 'tv') {
+      var sn = curDetail.season < 10 ? ('0' + curDetail.season) : curDetail.season;
+      var en = curDetail.episode < 10 ? ('0' + curDetail.episode) : curDetail.episode;
+      playTitle += ' S' + sn + 'E' + en;
+    }
+    if (s.is_http) {
+      openTvPlayer({ url: s.url, title: playTitle, sub_url: selectedExtSubUrl, offset: 0, force_hevc: s.is_hevc });
+      return;
+    }
+    var stEl = byId('tv-detail-status');
+    var msgRes = s.instant_rd ? '⚡ Abriendo enlace instantáneo RD...' : '⏳ Resolviendo torrent (elige ⚡ Directo / ⚡ RD para carga rápida)...';
+    if (stEl) stEl.innerHTML = msgRes;
+    showToast(msgRes, 6000);
+    var epP = '';
+    if (curDetail && curDetail.type === 'tv') {
+      var s2 = curDetail.season < 10 ? ('0' + curDetail.season) : curDetail.season;
+      var e2 = curDetail.episode < 10 ? ('0' + curDetail.episode) : curDetail.episode;
+      epP = '&ep=S' + s2 + 'E' + e2;
+    }
+    var endpoint = s.use_rd ? '/rd_stream?magnet=' : '/stream/start?magnet=';
+    xhrJson('GET', endpoint + encodeURIComponent(s.url) + epP, null, function (err, d) {
+      if (myResSeq !== pState.resolveSeq) return;
+      if (err || !d || d.error || !d.url) {
+        var errMsg = (d && d.error) ? d.error : 'tardó demasiado — prueba otro enlace ⚡ Directo o ⚡ RD';
+        if (stEl) stEl.innerHTML = '⚠️ ' + escHtml(errMsg);
+        showToast('⚠️ ' + errMsg, 4500);
+        return;
+      }
+      if (stEl) stEl.innerHTML = '✓ Enlace listo';
+      openTvPlayer({ url: d.url, title: playTitle, sub_url: selectedExtSubUrl, offset: 0, force_hevc: s.is_hevc });
+    }, 38000);
+  };
+
+  /* ===== Subtitle VTT Parser (ES5) ===== */
+  function parseVttTime(str) {
+    var parts = String(str || '').replace(',', '.').split(':');
+    if (parts.length === 3) {
+      return parseFloat(parts[0]) * 3600 + parseFloat(parts[1]) * 60 + parseFloat(parts[2]);
+    }
+    if (parts.length === 2) {
+      return parseFloat(parts[0]) * 60 + parseFloat(parts[1]);
+    }
+    return 0;
+  }
+
+  function parseVtt(raw) {
+    var cues = [];
+    if (!raw) return cues;
+    var blocks = String(raw).replace(/\r\n/g, '\n').replace(/\r/g, '\n').split(/\n\n+/);
+    var i;
+    for (i = 0; i < blocks.length; i++) {
+      var lines = blocks[i].split('\n');
+      var timeIdx = -1;
+      var j;
+      for (j = 0; j < lines.length; j++) {
+        if (lines[j].indexOf('-->') !== -1) { timeIdx = j; break; }
+      }
+      if (timeIdx === -1) continue;
+      var m = lines[timeIdx].split('-->');
+      var st = parseVttTime(m[0].replace(/^\s+|\s+$/g, ''));
+      var en = parseVttTime(m[1].replace(/^\s+|\s+$/g, '').split(' ')[0]);
+      var txt = lines.slice(timeIdx + 1).join('\n').replace(/<[^>]+>/g, '').replace(/^\s+|\s+$/g, '');
+      if (txt && en > st) {
+        cues.push({ s: st, e: en, t: txt });
+      }
+    }
+    return cues;
+  }
+
+  function renderActiveSub(realSec) {
+    var el = byId('tv-sub-text');
+    if (!el) return;
+    if (pState.subMode === 'none' || !pState.subCues.length) {
+      el.style.display = 'none';
+      return;
+    }
+    var found = '';
+    var i;
+    for (i = 0; i < pState.subCues.length; i++) {
+      var c = pState.subCues[i];
+      if (realSec >= c.s && realSec <= c.e) {
+        found = c.t;
+        break;
+      }
+    }
+    if (found) {
+      el.innerHTML = escHtml(found).replace(/\n/g, '<br>');
+      el.style.display = 'inline-block';
+    } else {
+      el.style.display = 'none';
+    }
+  }
+
+  function loadExtSubVtt(url) {
+    pState.subCues = [];
+    if (!url) return;
+    xhrText('/sub_vtt?url=' + encodeURIComponent(url), function (err, txt) {
+      if (!err && txt) {
+        pState.subCues = parseVtt(txt);
+      }
+    });
+  }
+
+  function startMkvSubPoll() {
+    if (subPollTimer) clearInterval(subPollTimer);
+    subPollTimer = setInterval(function () {
+      if (!pState.open || pState.subMode !== 'mkv') return;
+      xhrJson('GET', '/tv_live_state?sid=' + encodeURIComponent(TV_SID), null, function (err, d) {
+        if (!err && d && d.vtt) {
+          pState.subCues = parseVtt(d.vtt);
+        }
+        if (!err && d && typeof d.remux_ss === 'number' && d.remux_ss >= 0) {
+          pState.remuxBase = d.remux_ss;
+        }
+      });
+    }, 1500);
+  }
+
+  /* ===== Isolated Samsung TV Player (sid=samsung_tv) ===== */
+  function updatePlayerBadges() {
+    var audBtn = byId('tv-p-aud');
+    if (audBtn) {
+      var tr = pState.tracks[pState.audioIdx];
+      audBtn.innerHTML = '🔊 ' + escHtml(tr ? tr.lang.slice(0, 18) : ('Audio ' + (pState.audioIdx + 1)));
+    }
+    var subBtn = byId('tv-p-sub');
+    if (subBtn) {
+      if (pState.subMode === 'ext') subBtn.innerHTML = '💬 Sub: Externo';
+      else if (pState.subMode === 'mkv' && pState.subMkvIdx >= 0) subBtn.innerHTML = '💬 Sub MKV #' + (pState.subMkvIdx + 1);
+      else subBtn.innerHTML = '💬 Sub: OFF';
+    }
+    var sndBtn = byId('tv-p-snd');
+    var sndNames = { hls: '🎵 HLS TV', ts: '🎵 MPEG-TS', mp3: '🎵 MP4+MP3', direct: '🎵 Directo' };
+    if (sndBtn) {
+      sndBtn.innerHTML = sndNames[pState.soundMode] || '🎵 HLS TV';
+    }
+    var vmBtn = byId('tv-p-vmode');
+    if (vmBtn) {
+      vmBtn.innerHTML = pState.vtrans ? '🔧 H.264 TV' : '🔧 Copia';
+    }
+    var metaEl = byId('tv-p-meta');
+    if (metaEl) {
+      var vc = pState.vcodec ? pState.vcodec.toUpperCase() : 'AUTO';
+      var smLbl = sndNames[pState.soundMode] || 'HLS TV';
+      metaEl.innerHTML = 'Samsung TV · ' + smLbl + ' · ' + (pState.vtrans ? 'H.264 TV' : vc);
+    }
+  }
+
+  function showLoader(show, txt) {
+    var el = byId('tv-p-loader');
+    if (!el) return;
+    if (txt) el.innerHTML = escHtml(txt);
+    el.style.display = show ? 'block' : 'none';
+  }
+
+  window.tvShowHud = function (autoHide) {
+    var hud = byId('tv-player-hud');
+    if (!hud) return;
+    hud.className = 'tv-player-hud';
+    if (hudTimer) clearTimeout(hudTimer);
+    if (autoHide !== false) {
+      hudTimer = setTimeout(function () {
+        var v = byId('tv-video');
+        if (pState.open && v && !v.paused && pState.pendingSeek === null) {
+          hud.className = 'tv-player-hud is-hidden';
+        }
+      }, 12000);
+    }
+  };
+
+  var hlsInst = null;
+  function destroyHls() {
+    if (!hlsInst) return;
+    try { hlsInst.stopLoad(); } catch (e1) {}
+    try { hlsInst.detachMedia(); } catch (e2) {}
+    try { hlsInst.destroy(); } catch (e3) {}
+    hlsInst = null;
+  }
+
+  function stopAuxAudio() {
+    var ax = byId('tv-aud-aux');
+    if (!ax) return;
+    try {
+      ax.pause();
+      ax.removeAttribute('src');
+      ax.load();
+    } catch (e) {}
+  }
+
+  function reloadTvVideo(msg, isRetry) {
+    var v = byId('tv-video');
+    var ax = byId('tv-aud-aux');
+    if (!v || !pState.rawUrl) return;
+    var seq = ++pState.loadSeq;
+    pState.wantPlay = true;
+    pState.seekRetried = !!isRetry;
+    if (pState.stallTimer) { clearTimeout(pState.stallTimer); pState.stallTimer = null; }
+    updatePlayerBadges();
+    showLoader(true, msg || ('⏳ Cargando en ' + fmtTime(pState.offset) + '...'));
+    tvShowHud(true);
+
+    var sParam = '';
+    if (pState.subMode === 'mkv' && pState.subMkvIdx >= 0) {
+      sParam = '&s=' + pState.subMkvIdx;
+      pState.subCues = [];
+      startMkvSubPoll();
+    } else if (pState.subMode === 'ext' && pState.subExtUrl) {
+      if (!pState.subCues.length) loadExtSubVtt(pState.subExtUrl);
+    }
+    var vtParam = pState.vtrans ? '&vtrans=h264' : '';
+    var ssInt = Math.floor(pState.offset);
+    var tsNow = new Date().getTime();
+    var sm = pState.soundMode || 'hls';
+
+    /* Detach HLS.js & pause BEFORE stopping FFmpeg so Tizen 4.0 never freezes */
+    destroyHls();
+    try { v.pause(); } catch (e0) {}
+    if (ax) { try { ax.pause(); } catch (eA) {} }
+
+    xhrJson('POST', '/tv_stop?sid=' + encodeURIComponent(TV_SID), {}, function () {
+      if (seq !== pState.loadSeq || !pState.open) return;
+      if (sm === 'hls') {
+        pState.remuxBase = ssInt;
+        var hlsUrl = '/tv_hls/start?sid=' + encodeURIComponent(TV_SID)
+          + '&u=' + encodeURIComponent(pState.rawUrl)
+          + '&a=' + pState.audioIdx
+          + sParam
+          + vtParam
+          + '&ss=' + ssInt
+          + '&t=' + tsNow;
+        showLoader(true, msg || '⏳ Preparando HLS.js (audio + video)...');
+        xhrJson('GET', hlsUrl, null, function (errH, dh) {
+          if (seq !== pState.loadSeq || !pState.open) return;
+          if (errH || !dh || !dh.ok || !dh.m3u8) {
+            pState.soundMode = 'mp3';
+            showToast('🎵 HLS no disponible — cambiando a MP4+MP3...');
+            reloadTvVideo('🎵 Cargando MP4+MP3...', true);
+            return;
+          }
+          setTimeout(function () {
+            if (seq !== pState.loadSeq || !pState.open) return;
+            stopAuxAudio();
+            v.muted = false;
+            v.volume = 1.0;
+            if (window.Hls && window.Hls.isSupported()) {
+              destroyHls();
+              hlsInst = new window.Hls({
+                enableWorker: false,
+                lowLatencyMode: false,
+                liveSyncDurationCount: 2,
+                liveMaxLatencyDurationCount: 10,
+                maxBufferLength: 24,
+                maxMaxBufferLength: 40,
+                startPosition: 0
+              });
+              hlsInst.loadSource(dh.m3u8);
+              hlsInst.attachMedia(v);
+              hlsInst.on(window.Hls.Events.MANIFEST_PARSED, function () {
+                if (seq !== pState.loadSeq || !pState.open) return;
+                v.muted = false;
+                v.volume = 1.0;
+                var mEl = byId('tv-p-meta');
+                if (mEl) mEl.innerHTML = 'Samsung TV · HLS.js MSE ✓ · AAC Estéreo';
+                try {
+                  var prH = v.play();
+                  if (prH && prH.catch) prH.catch(function () {});
+                } catch (eH) {}
+              });
+              hlsInst.on(window.Hls.Events.ERROR, function (_ev, data) {
+                if (!data || !data.fatal || seq !== pState.loadSeq || !pState.open) return;
+                if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR) {
+                  try { hlsInst.startLoad(); } catch (eN) {}
+                } else if (data.type === window.Hls.ErrorTypes.MEDIA_ERROR) {
+                  try { hlsInst.recoverMediaError(); } catch (eM) {}
+                } else {
+                  destroyHls();
+                  pState.soundMode = 'mp3';
+                  showToast('🎵 Reintentando en MP4+MP3...');
+                  reloadTvVideo('🎵 Cargando MP4+MP3...', true);
+                }
+              });
+            } else {
+              v.src = dh.m3u8 + '?t=' + (new Date().getTime());
+              v.load();
+              try {
+                var prN = v.play();
+                if (prN && prN.catch) prN.catch(function () {});
+              } catch (eN2) {}
+            }
+          }, 160);
+        }, 18000);
+        return;
+      }
+
+      var src = '';
+      if (sm === 'direct') {
+        pState.remuxBase = 0;
+        src = '/tv_direct?sid=' + encodeURIComponent(TV_SID)
+          + '&u=' + encodeURIComponent(pState.rawUrl)
+          + '&t=' + tsNow;
+      } else {
+        pState.remuxBase = ssInt;
+        var extraMode = (sm === 'ts') ? '&fmt=mpegts' : '&acodec=mp3';
+        src = '/tv_remux?tv_profile=1&sid=' + encodeURIComponent(TV_SID)
+          + '&u=' + encodeURIComponent(pState.rawUrl)
+          + '&a=' + pState.audioIdx
+          + sParam
+          + vtParam
+          + extraMode
+          + '&ss=' + ssInt
+          + '&t=' + tsNow;
+      }
+      setTimeout(function () {
+        if (seq !== pState.loadSeq || !pState.open) return;
+        stopAuxAudio();
+        v.muted = false;
+        v.volume = 1.0;
+        v.src = src;
+        v.load();
+        try {
+          var pr = v.play();
+          if (pr && pr.catch) pr.catch(function () {});
+        } catch (e1) {}
+      }, 280);
+    }, 3000);
+
+    /* Auto-recovery if seek stalls in Tizen M56 */
+    pState.stallTimer = setTimeout(function () {
+      if (!pState.open || seq !== pState.loadSeq || !pState.wantPlay) return;
+      if (v.readyState >= 2 && v.paused) {
+        try { v.play(); } catch (e2) {}
+        return;
+      }
+      if (v.readyState < 2 && !pState.seekRetried) {
+        showToast('🔄 Reintentando salto a ' + fmtTime(pState.offset) + '...');
+        reloadTvVideo('🔄 Reintentando en ' + fmtTime(pState.offset) + '...', true);
+      }
+    }, 15000);
+  }
+
+  function openTvPlayer(opts) {
+    var url = opts.url || '';
+    if (!url) return;
+    pState.open = true;
+    pState.wantPlay = true;
+    pState.seekRetried = false;
+    pState.rawUrl = url;
+    pState.title = opts.title || 'The Kop Cinema';
+    pState.offset = Math.max(0, parseInt(opts.offset || 0, 10) || 0);
+    pState.dur = 0;
+    pState.audioIdx = (typeof opts.audio_idx === 'number' && opts.audio_idx >= 0) ? opts.audio_idx : 0;
+    pState.tracks = [];
+    pState.mkvSubs = [];
+    pState.subCues = [];
+    pState.subExtUrl = opts.sub_url || '';
+    pState.subMode = pState.subExtUrl ? 'ext' : 'none';
+    pState.subMkvIdx = -1;
+    pState.vcodec = '';
+    pState.vtrans = !!opts.force_hevc;
+    pState.pendingSeek = null;
+
+    var ov = byId('tv-player-ov');
+    if (ov) ov.style.display = 'block';
+    if (byId('tv-p-title')) byId('tv-p-title').innerHTML = escHtml(pState.title);
+    if (byId('tv-t-cur')) byId('tv-t-cur').innerHTML = fmtTime(pState.offset);
+    if (byId('tv-t-dur')) byId('tv-t-dur').innerHTML = '--:--:--';
+    if (byId('tv-prog-fill')) byId('tv-prog-fill').style.width = '0%';
+    tvShowHud(true);
+    showLoader(true, '⏳ Analizando audio y video para Samsung TV...');
+
+    if (pState.subMode === 'ext') loadExtSubVtt(pState.subExtUrl);
+
+    var launched = false;
+    var mySeq = pState.loadSeq;
+    function launchOnce() {
+      if (launched || !pState.open || mySeq !== pState.loadSeq) return;
+      launched = true;
+      reloadTvVideo('⏳ Iniciando reproducción...');
+    }
+    var tmr = setTimeout(launchOnce, 2200);
+
+    xhrJson('GET', '/tv_probe?sid=' + encodeURIComponent(TV_SID) + '&u=' + encodeURIComponent(url), null, function (err, d) {
+      clearTimeout(tmr);
+      if (!pState.open || err || !d) { launchOnce(); return; }
+      if (d.duration && d.duration > 0) {
+        pState.dur = d.duration;
+        if (byId('tv-t-dur')) byId('tv-t-dur').innerHTML = fmtTime(pState.dur);
+      }
+      var needLateH264 = false;
+      if (d.vcodec) {
+        pState.vcodec = String(d.vcodec).toLowerCase();
+        if (pState.vcodec === 'hevc' || pState.vcodec === 'h265' || pState.vcodec === 'av1' || pState.vcodec === 'vp9') {
+          if (!pState.vtrans) needLateH264 = true;
+          pState.vtrans = true;
+        }
+      }
+      if (d.tracks && d.tracks.length) {
+        pState.tracks = d.tracks;
+        /* Auto-pick Español Latino track if caller didn't force an audio index */
+        if (!(typeof opts.audio_idx === 'number' && opts.audio_idx >= 0)) {
+          var bestIdx = 0;
+          var bestPrio = 99;
+          var i;
+          for (i = 0; i < d.tracks.length; i++) {
+            var pr = (typeof d.tracks[i].prio === 'number') ? d.tracks[i].prio : 9;
+            if (pr < bestPrio) { bestPrio = pr; bestIdx = d.tracks[i].idx; }
+          }
+          pState.audioIdx = bestIdx;
+        }
+      }
+      if (d.mkv_subs && d.mkv_subs.length) {
+        pState.mkvSubs = [];
+        var k;
+        for (k = 0; k < d.mkv_subs.length; k++) {
+          if (!d.mkv_subs[k].is_image) pState.mkvSubs.push(d.mkv_subs[k]);
+        }
+        /* If audio is NOT Spanish and no external sub selected, auto-enable first Spanish MKV sub */
+        var actTr = pState.tracks[pState.audioIdx];
+        var isSpa = actTr && (actTr.is_latino || (actTr.prio !== undefined && actTr.prio <= 1));
+        if (!isSpa && pState.subMode === 'none' && pState.mkvSubs.length) {
+          pState.subMode = 'mkv';
+          pState.subMkvIdx = pState.mkvSubs[0].idx;
+        }
+      }
+      updatePlayerBadges();
+      if (!launched) {
+        launchOnce();
+      } else if (needLateH264) {
+        showToast('🔧 Video HEVC detectado — activando modo H.264 TV...');
+        reloadTvVideo('🔧 Convirtiendo video a H.264 para Samsung TV...');
+      }
+    });
+  }
+
+  window.tvTogglePlay = function () {
+    var v = byId('tv-video');
+    if (!v) return;
+    if (v.paused) {
+      pState.wantPlay = true;
+      try {
+        var pr = v.play();
+        if (pr && pr.catch) pr.catch(function () {});
+      } catch (e) {}
+      tvShowHud(true);
+    } else {
+      pState.wantPlay = false;
+      v.pause();
+      tvShowHud(false);
+    }
+  };
+
+  window.tvSeek = function (delta) {
+    var v = byId('tv-video');
+    if (!v || !pState.open) return;
+    var cur = (pState.pendingSeek !== null) ? pState.pendingSeek : (pState.remuxBase + Math.floor(v.currentTime || 0));
+    var target = Math.max(0, cur + delta);
+    if (pState.dur > 0 && target > pState.dur - 2) target = Math.max(0, pState.dur - 2);
+    pState.pendingSeek = target;
+    if (byId('tv-t-cur')) byId('tv-t-cur').innerHTML = fmtTime(target);
+    if (pState.dur > 0 && byId('tv-prog-fill')) {
+      byId('tv-prog-fill').style.width = Math.min(100, Math.round((target / pState.dur) * 100)) + '%';
+    }
+    tvShowHud(true);
+    showLoader(true, '⏩ Saltando a ' + fmtTime(target) + '...');
+    if (pState.seekTimer) clearTimeout(pState.seekTimer);
+    pState.seekTimer = setTimeout(function () {
+      var fin = pState.pendingSeek;
+      pState.pendingSeek = null;
+      if (fin === null) return;
+      pState.offset = fin;
+      reloadTvVideo('⏳ Cargando en ' + fmtTime(fin) + '...');
+    }, 800);
+  };
+
+  window.tvSeekByClick = function (ev) {
+    var tr = byId('tv-prog-track');
+    if (!tr || pState.dur <= 0) return;
+    var rect = tr.getBoundingClientRect();
+    var pct = (ev.clientX - rect.left) / (rect.width || 1);
+    if (pct < 0) pct = 0;
+    if (pct > 1) pct = 1;
+    var target = Math.floor(pct * pState.dur);
+    pState.offset = target;
+    pState.pendingSeek = null;
+    reloadTvVideo('⏳ Saltando a ' + fmtTime(target) + '...');
+  };
+
+  var _tvAudBusyUntil = 0;
+  window.tvCycleSoundMode = function () {
+    var now = new Date().getTime();
+    if (now < _tvAudBusyUntil) return;
+    _tvAudBusyUntil = now + 1800;
+    var order = ['hls', 'ts', 'mp3', 'direct'];
+    var idx = order.indexOf(pState.soundMode);
+    var nextMode = order[(idx + 1) % order.length];
+    pState.soundMode = nextMode;
+    try { localStorage.setItem('kop_tv_sound_mode', nextMode); } catch (e) {}
+    var v = byId('tv-video');
+    if (v) pState.offset = pState.remuxBase + Math.floor(v.currentTime || 0);
+    var names = {
+      hls: 'HLS TV (.m3u8 nativo Samsung)',
+      ts: 'MPEG-TS (Streaming TV)',
+      mp3: 'MP4 + MP3',
+      direct: 'Directo (Decodificador TV)'
+    };
+    showToast('🎵 Modo Sonido: ' + names[nextMode], 3500);
+    reloadTvVideo('🎵 Cambiando a ' + names[nextMode] + '...');
+  };
+
+  window.tvCycleAudio = function () {
+    var now = new Date().getTime();
+    if (now < _tvAudBusyUntil) return;
+    _tvAudBusyUntil = now + 1800;
+    function doSwitch() {
+      if (!pState.tracks.length || pState.tracks.length < 2) {
+        showToast('Solo hay 1 pista de audio en este enlace');
+        return;
+      }
+      var curPos = 0;
+      var i;
+      for (i = 0; i < pState.tracks.length; i++) {
+        if (pState.tracks[i].idx === pState.audioIdx) { curPos = i; break; }
+      }
+      var nextTr = pState.tracks[(curPos + 1) % pState.tracks.length];
+      var v = byId('tv-video');
+      if (v) pState.offset = pState.remuxBase + Math.floor(v.currentTime || 0);
+      pState.audioIdx = nextTr.idx;
+      showToast('🔊 Audio: ' + nextTr.lang);
+      reloadTvVideo('🔊 Cambiando a ' + nextTr.lang + '...');
+    }
+    if (pState.tracks.length >= 2) {
+      doSwitch();
+      return;
+    }
+    xhrJson('GET', '/tv_live_state?sid=' + encodeURIComponent(TV_SID), null, function (e, st) {
+      if (!e && st && st.tracks && st.tracks.length) {
+        pState.tracks = st.tracks;
+        updatePlayerBadges();
+      }
+      doSwitch();
+    }, 4000);
+  };
+
+  window.tvCycleSub = function () {
+    var v = byId('tv-video');
+    if (v) pState.offset = pState.remuxBase + Math.floor(v.currentTime || 0);
+    if (pState.subMode === 'none') {
+      if (pState.mkvSubs.length) {
+        pState.subMode = 'mkv';
+        pState.subMkvIdx = pState.mkvSubs[0].idx;
+        showToast('💬 Subtítulo MKV: ' + pState.mkvSubs[0].label);
+        reloadTvVideo('💬 Activando subtítulo MKV...');
+      } else if (pState.subExtUrl) {
+        pState.subMode = 'ext';
+        loadExtSubVtt(pState.subExtUrl);
+        updatePlayerBadges();
+        showToast('💬 Subtítulo externo activado');
+      } else {
+        showToast('No hay subtítulos disponibles en este archivo');
+      }
+      return;
+    }
+    if (pState.subMode === 'mkv') {
+      var curI = -1;
+      var i;
+      for (i = 0; i < pState.mkvSubs.length; i++) {
+        if (pState.mkvSubs[i].idx === pState.subMkvIdx) { curI = i; break; }
+      }
+      if (curI >= 0 && curI + 1 < pState.mkvSubs.length) {
+        pState.subMkvIdx = pState.mkvSubs[curI + 1].idx;
+        showToast('💬 Subtítulo MKV: ' + pState.mkvSubs[curI + 1].label);
+        reloadTvVideo('💬 Cambiando subtítulo...');
+        return;
+      }
+      if (pState.subExtUrl) {
+        pState.subMode = 'ext';
+        pState.subMkvIdx = -1;
+        loadExtSubVtt(pState.subExtUrl);
+        updatePlayerBadges();
+        showToast('💬 Subtítulo externo activado');
+        return;
+      }
+      pState.subMode = 'none';
+      pState.subMkvIdx = -1;
+      pState.subCues = [];
+      updatePlayerBadges();
+      showToast('💬 Subtítulos desactivados');
+      return;
+    }
+    pState.subMode = 'none';
+    pState.subCues = [];
+    updatePlayerBadges();
+    showToast('💬 Subtítulos desactivados');
+  };
+
+  window.tvCycleSubSize = function () {
+    pState.subSizeIdx = (pState.subSizeIdx + 1) % 3;
+    var box = byId('tv-sub-box');
+    var btn = byId('tv-p-subsz');
+    var cls = ['tv-sub-box', 'tv-sub-box sz-lg', 'tv-sub-box sz-xl'][pState.subSizeIdx];
+    var lbl = ['🔤 M', '🔤 G', '🔤 XL'][pState.subSizeIdx];
+    if (box) box.className = cls;
+    if (btn) btn.innerHTML = lbl;
+    showToast('Tamaño de subtítulos: ' + lbl);
+  };
+
+  window.tvToggleVtrans = function () {
+    var v = byId('tv-video');
+    if (v) pState.offset = pState.remuxBase + Math.floor(v.currentTime || 0);
+    pState.vtrans = !pState.vtrans;
+    showToast(pState.vtrans ? '🔧 Activando modo H.264 compatible Samsung TV...' : '⚡ Cambiando a copia directa de video...');
+    reloadTvVideo(pState.vtrans ? '🔧 Convirtiendo video a H.264...' : '⚡ Cargando video directo...');
+  };
+
+  window.tvToggleFull = function () {
+    var ov = byId('tv-player-ov');
+    if (!ov) return;
+    if (document.fullscreenElement || document.webkitFullscreenElement) {
+      if (document.exitFullscreen) document.exitFullscreen();
+      else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+    } else {
+      if (ov.requestFullscreen) ov.requestFullscreen();
+      else if (ov.webkitRequestFullscreen) ov.webkitRequestFullscreen();
+    }
+  };
+
+  window.tvStopPlayer = function (ev) {
+    if (ev && ev.stopPropagation) ev.stopPropagation();
+    pState.open = false;
+    pState.wantPlay = false;
+    pState.loadSeq++;
+    if (pState.seekTimer) { clearTimeout(pState.seekTimer); pState.seekTimer = null; }
+    if (pState.stallTimer) { clearTimeout(pState.stallTimer); pState.stallTimer = null; }
+    if (subPollTimer) { clearInterval(subPollTimer); subPollTimer = null; }
+    destroyHls();
+    /* Hide player immediately so UI stays responsive on Tizen 4.0 */
+    var st = byId('tv-sub-text');
+    if (st) st.style.display = 'none';
+    showLoader(false);
+    var ov = byId('tv-player-ov');
+    if (ov) ov.style.display = 'none';
+    try {
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        if (document.exitFullscreen) document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      }
+    } catch (eFs) {}
+    var v = byId('tv-video');
+    var ax = byId('tv-aud-aux');
+    if (v) { try { v.pause(); } catch (eV) {} }
+    if (ax) { try { ax.pause(); } catch (eA) {} }
+    /* Kill FFmpeg on server FIRST, then clear src after socket closes (avoids Tizen v.load() freeze) */
+    xhrJson('POST', '/tv_stop?sid=' + encodeURIComponent(TV_SID), {}, function () {
+      setTimeout(function () {
+        if (pState.open) return;
+        stopAuxAudio();
+        if (v) {
+          try { v.removeAttribute('src'); } catch (e1) {}
+        }
+      }, 150);
+    }, 2500);
+    xhrJson('POST', '/api/tv/report', { state: 'idle', title: '', pos: 0, dur: 0 }, function () {}, 2500);
+  };
+
+  /* Bind video events once */
+  function bindVideo() {
+    var v = byId('tv-video');
+    if (!v) return;
+    function syncAux(wantPlay) {
+      if (pState.soundMode !== 'split') return;
+      var ax = byId('tv-aud-aux');
+      if (!ax || !ax.src) return;
+      if (wantPlay) {
+        ax.muted = false;
+        ax.volume = 1.0;
+        if (ax.paused) {
+          try {
+            var pa = ax.play();
+            if (pa && pa.catch) pa.catch(function () {});
+          } catch (e) {}
+        }
+      } else {
+        try { ax.pause(); } catch (e2) {}
+      }
+    }
+    function ensureAutoResume() {
+      if (pState.open && pState.wantPlay && v.paused) {
+        try {
+          var pr = v.play();
+          if (pr && pr.catch) pr.catch(function () {});
+        } catch (e) {}
+      }
+    }
+    v.addEventListener('loadedmetadata', function () {
+      if (pState.soundMode === 'direct' && pState.offset > 2) {
+        try { v.currentTime = pState.offset; } catch (e) {}
+      }
+      ensureAutoResume();
+    });
+    v.addEventListener('loadeddata', ensureAutoResume);
+    v.addEventListener('canplay', ensureAutoResume);
+    v.addEventListener('playing', function () {
+      if (pState.stallTimer) { clearTimeout(pState.stallTimer); pState.stallTimer = null; }
+      pState.seekRetried = false;
+      showLoader(false);
+      var pb = byId('tv-p-play');
+      if (pb) pb.innerHTML = '⏸ Pausa';
+      tvShowHud(true);
+      syncAux(true);
+      var mySeq = pState.loadSeq;
+      /* Sync exact keyframe remux_ss for frame-accurate subtitles (MKV & external) */
+      setTimeout(function () {
+        if (!pState.open || mySeq !== pState.loadSeq) return;
+        xhrJson('GET', '/tv_live_state?sid=' + encodeURIComponent(TV_SID), null, function (e, st) {
+          if (!e && st && typeof st.remux_ss === 'number' && st.remux_ss >= 0 && pState.soundMode !== 'direct') {
+            pState.remuxBase = st.remux_ss;
+          }
+          if (!e && st && st.duration && st.duration > 0 && pState.dur <= 0) {
+            pState.dur = st.duration;
+            if (byId('tv-t-dur')) byId('tv-t-dur').innerHTML = fmtTime(pState.dur);
+          }
+        });
+      }, 700);
+      /* Black-screen watchdog for Tizen M56 when HEVC plays audio without video */
+      if (!pState.vtrans && pState.soundMode !== 'direct') {
+        setTimeout(function () {
+          if (!pState.open || mySeq !== pState.loadSeq || pState.vtrans) return;
+          if (!v.paused && (v.currentTime || 0) > 1.2 && (!v.videoWidth || v.videoWidth === 0)) {
+            pState.offset = pState.remuxBase + Math.floor(v.currentTime || 0);
+            pState.vtrans = true;
+            showToast('🔧 Video sin imagen (HEVC) — cambiando a H.264 TV...');
+            reloadTvVideo('🔧 Convirtiendo video a H.264 para Samsung TV...');
+          }
+        }, 2400);
+      }
+    });
+    v.addEventListener('pause', function () {
+      var pb = byId('tv-p-play');
+      if (pb) pb.innerHTML = '▶ Play';
+      syncAux(false);
+      if (!pState.wantPlay) tvShowHud(false);
+    });
+    v.addEventListener('waiting', function () {
+      syncAux(false);
+      if (pState.open) showLoader(true, '⏳ Cargando...');
+    });
+    v.addEventListener('timeupdate', function () {
+      if (!pState.open) return;
+      if (pState.soundMode === 'split' && !v.paused && pState.wantPlay) {
+        var ax2 = byId('tv-aud-aux');
+        if (ax2 && ax2.src && ax2.paused && ax2.readyState >= 2) {
+          syncAux(true);
+        }
+      }
+      var realSec = pState.remuxBase + (v.currentTime || 0);
+      if (pState.pendingSeek === null) {
+        if (byId('tv-t-cur')) byId('tv-t-cur').innerHTML = fmtTime(realSec);
+        if (pState.dur > 0 && byId('tv-prog-fill')) {
+          byId('tv-prog-fill').style.width = Math.min(100, (realSec / pState.dur) * 100) + '%';
+        }
+      }
+      renderActiveSub(realSec);
+    });
+    v.addEventListener('error', function () {
+      if (!pState.open) return;
+      if (pState.soundMode === 'hls') {
+        pState.soundMode = 'ts';
+        showToast('🎵 Cambiando a MPEG-TS...');
+        reloadTvVideo('🎵 Cargando en formato MPEG-TS...');
+      } else if (pState.soundMode === 'ts') {
+        pState.soundMode = 'mp3';
+        showToast('🎵 Cambiando a MP4 + MP3...');
+        reloadTvVideo('🎵 Cargando en formato MP4 + MP3...');
+      } else if (!pState.vtrans) {
+        pState.vtrans = true;
+        showToast('🔧 Reintentando con video H.264 compatible...');
+        reloadTvVideo('🔧 Convirtiendo video a H.264 para Samsung TV...');
+      } else {
+        showLoader(true, '⚠️ No se pudo reproducir este enlace. Prueba otro.');
+      }
+    });
+  }
+
+  /* ===== Poll Mobile Cast & Remote Commands ===== */
+  function startCastPoll() {
+    xhrJson('GET', '/api/tv/poll', null, function (err, d) {
+      if (!err && d && d.ok) {
+        castSeq = d.seq || 0;
+        cmdSeq = d.cmd_seq || 0;
+        if (d.tv_url && byId('tv-lan-url')) byId('tv-lan-url').innerHTML = escHtml(d.tv_url);
+        /* Auto-play if user sent a video from phone within the last 120s before opening /tv */
+        if (d.cast && d.cast.url && d.server_now && d.cast.ts && (d.server_now - d.cast.ts) < 120) {
+          showToast('📲 Reproduciendo lo enviado desde tu celular: ' + (d.cast.title || 'Video'), 3500);
+          openTvPlayer(d.cast);
+        }
+      }
+      pollTimer = setInterval(function () {
+        xhrJson('GET', '/api/tv/poll', null, function (e2, d2) {
+          if (e2 || !d2 || !d2.ok) return;
+          if (d2.seq && d2.seq > castSeq && d2.cast && d2.cast.url) {
+            castSeq = d2.seq;
+            var pill = byId('tv-cast-pill');
+            if (pill) {
+              pill.className = 'tv-cast-status is-casting';
+              pill.innerHTML = '📺 Recibiendo: ' + escHtml((d2.cast.title || '').slice(0, 22));
+              setTimeout(function () {
+                pill.className = 'tv-cast-status';
+                pill.innerHTML = '🟢 Conectado · Listo para celular';
+              }, 4500);
+            }
+            showToast('📲 Recibido desde tu celular: ' + (d2.cast.title || 'Video'), 3200);
+            openTvPlayer(d2.cast);
+          }
+          if (d2.cmd_seq && d2.cmd_seq > cmdSeq && d2.cmd) {
+            cmdSeq = d2.cmd_seq;
+            var act = d2.cmd.action;
+            if (act === 'toggle') tvTogglePlay();
+            else if (act === 'pause') { var vp = byId('tv-video'); if (vp) vp.pause(); }
+            else if (act === 'play') { var vpl = byId('tv-video'); if (vpl) try { vpl.play(); } catch (ex) {} }
+            else if (act === 'seek') tvSeek(parseInt(d2.cmd.value || 0, 10));
+            else if (act === 'stop') tvStopPlayer();
+          }
+        });
+      }, 2000);
+    });
+
+    reportTimer = setInterval(function () {
+      if (!pState.open) return;
+      var v = byId('tv-video');
+      var realPos = v ? Math.floor(pState.remuxBase + (v.currentTime || 0)) : 0;
+      xhrJson('POST', '/api/tv/report', {
+        state: (v && !v.paused) ? 'playing' : 'paused',
+        title: pState.title,
+        pos: realPos,
+        dur: Math.floor(pState.dur || 0),
+        vcodec: pState.vcodec,
+        vtrans: pState.vtrans
+      }, function () {});
+    }, 5000);
+  }
+
+  /* ===== Samsung TV Remote Key Handling ===== */
+  document.addEventListener('keydown', function (ev) {
+    var k = ev.keyCode || ev.which;
+    if (pState.open) {
+      if (k === 13 || k === 32 || k === 415 || k === 19 || k === 10252) {
+        if (!document.activeElement || document.activeElement.tagName !== 'BUTTON') {
+          ev.preventDefault();
+          tvTogglePlay();
+        }
+      } else if (k === 37 || k === 412) {
+        ev.preventDefault();
+        tvSeek(-15);
+      } else if (k === 39 || k === 417) {
+        ev.preventDefault();
+        tvSeek(15);
+      } else if (k === 38 || k === 40) {
+        tvShowHud(true);
+      } else if (k === 10009 || k === 27 || k === 413) {
+        ev.preventDefault();
+        tvStopPlayer();
+      }
+      return;
+    }
+    var detOv = byId('tv-detail-ov');
+    if (detOv && detOv.style.display === 'block' && (k === 10009 || k === 27)) {
+      ev.preventDefault();
+      tvCloseDetail();
+    }
+  });
+
+  bindVideo();
+  startCastPoll();
+  tvSelectTab('home');
+})();
+</script>
+</body>
+</html>
+""".replace("__TV_URL__", tv_url)
+    return html, 200, {'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store'}
 
 
 if __name__ == "__main__":
