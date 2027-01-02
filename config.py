@@ -161,14 +161,36 @@ socket.getaddrinfo = _kop_doh_getaddrinfo
 # ---------------------------------------------------------------------------
 DISK_CACHE_DB = os.path.join(BASE_DIR, "kop_cache.db")
 _DISK_CACHE_LOCK = threading.Lock()
+_DISK_CACHE_CONN = None
+_DISK_KV_WRITES = {}
+_DISK_BLOB_WRITES = 0
+
+
+def _get_disk_conn():
+    global _DISK_CACHE_CONN
+    if _DISK_CACHE_CONN is None:
+        conn = sqlite3.connect(DISK_CACHE_DB, timeout=5, check_same_thread=False)
+        conn.execute("PRAGMA journal_mode=WAL;")
+        conn.execute("PRAGMA synchronous=NORMAL;")
+        conn.execute("PRAGMA temp_store=MEMORY;")
+        _DISK_CACHE_CONN = conn
+    return _DISK_CACHE_CONN
+
+
+def _reset_disk_conn():
+    global _DISK_CACHE_CONN
+    if _DISK_CACHE_CONN is not None:
+        try:
+            _DISK_CACHE_CONN.close()
+        except Exception:
+            pass
+        _DISK_CACHE_CONN = None
 
 
 def _init_disk_cache():
     try:
         with _DISK_CACHE_LOCK:
-            conn = sqlite3.connect(DISK_CACHE_DB, timeout=5)
-            conn.execute("PRAGMA journal_mode=WAL;")
-            conn.execute("PRAGMA synchronous=NORMAL;")
+            conn = _get_disk_conn()
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS kv_cache (
@@ -189,10 +211,11 @@ def _init_disk_cache():
                 )
                 """
             )
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_kv_cache_ns_ts ON kv_cache(ns, ts DESC)")
+            conn.execute("CREATE INDEX IF NOT EXISTS idx_blob_cache_ts ON blob_cache(ts DESC)")
             conn.commit()
-            conn.close()
     except Exception:
-        pass
+        _reset_disk_conn()
 
 
 _init_disk_cache()
@@ -202,15 +225,15 @@ def disk_cache_get(ns, key, max_age=600):
     now = time.time()
     try:
         with _DISK_CACHE_LOCK:
-            conn = sqlite3.connect(DISK_CACHE_DB, timeout=3)
+            conn = _get_disk_conn()
             row = conn.execute(
                 "SELECT val, ts FROM kv_cache WHERE ns=? AND k=?", (ns, key)
             ).fetchone()
-            conn.close()
         if row and (now - row[1]) < max_age:
             return json.loads(row[0])
     except Exception:
-        pass
+        with _DISK_CACHE_LOCK:
+            _reset_disk_conn()
     return None
 
 
@@ -219,62 +242,71 @@ def disk_cache_set(ns, key, value, max_entries=300):
     try:
         payload = json.dumps(value, ensure_ascii=False)
         with _DISK_CACHE_LOCK:
-            conn = sqlite3.connect(DISK_CACHE_DB, timeout=3)
+            conn = _get_disk_conn()
             conn.execute(
                 "INSERT OR REPLACE INTO kv_cache (ns, k, val, ts) VALUES (?, ?, ?, ?)",
                 (ns, key, payload, now),
             )
-            conn.execute(
-                """
-                DELETE FROM kv_cache WHERE ns=? AND k NOT IN (
-                    SELECT k FROM kv_cache WHERE ns=? ORDER BY ts DESC LIMIT ?
+            cnt = _DISK_KV_WRITES.get(ns, 0) + 1
+            if cnt >= 20:
+                _DISK_KV_WRITES[ns] = 0
+                conn.execute(
+                    """
+                    DELETE FROM kv_cache WHERE ns=? AND k NOT IN (
+                        SELECT k FROM kv_cache WHERE ns=? ORDER BY ts DESC LIMIT ?
+                    )
+                    """,
+                    (ns, ns, max_entries),
                 )
-                """,
-                (ns, ns, max_entries),
-            )
+            else:
+                _DISK_KV_WRITES[ns] = cnt
             conn.commit()
-            conn.close()
     except Exception:
-        pass
+        with _DISK_CACHE_LOCK:
+            _reset_disk_conn()
 
 
 def blob_cache_get(key, max_age=86400):
     now = time.time()
     try:
         with _DISK_CACHE_LOCK:
-            conn = sqlite3.connect(DISK_CACHE_DB, timeout=3)
+            conn = _get_disk_conn()
             row = conn.execute(
                 "SELECT val, ts FROM blob_cache WHERE k=?", (key,)
             ).fetchone()
-            conn.close()
         if row and (now - row[1]) < max_age:
             return row[0]
     except Exception:
-        pass
+        with _DISK_CACHE_LOCK:
+            _reset_disk_conn()
     return None
 
 
 def blob_cache_set(key, raw_bytes, max_entries=80):
+    global _DISK_BLOB_WRITES
     now = time.time()
     try:
         with _DISK_CACHE_LOCK:
-            conn = sqlite3.connect(DISK_CACHE_DB, timeout=3)
+            conn = _get_disk_conn()
             conn.execute(
                 "INSERT OR REPLACE INTO blob_cache (k, val, ts) VALUES (?, ?, ?)",
                 (key, sqlite3.Binary(raw_bytes), now),
             )
-            conn.execute(
-                """
-                DELETE FROM blob_cache WHERE k NOT IN (
-                    SELECT k FROM blob_cache ORDER BY ts DESC LIMIT ?
+            _DISK_BLOB_WRITES += 1
+            if _DISK_BLOB_WRITES >= 20:
+                _DISK_BLOB_WRITES = 0
+                conn.execute(
+                    """
+                    DELETE FROM blob_cache WHERE k NOT IN (
+                        SELECT k FROM blob_cache ORDER BY ts DESC LIMIT ?
+                    )
+                    """,
+                    (max_entries,),
                 )
-                """,
-                (max_entries,),
-            )
             conn.commit()
-            conn.close()
     except Exception:
-        pass
+        with _DISK_CACHE_LOCK:
+            _reset_disk_conn()
 
 
 # Thread-safe in-memory + SQLite hybrid caches

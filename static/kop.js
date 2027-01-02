@@ -289,57 +289,6 @@ function handleKopMagnetOrSearch(e) {
 }
 
 window.kopLoadingMeta = { poster: '', year: '', rating: '' };
-function triggerSearchLoading(targetText) {
-  const _mCheck = (targetText || document.getElementById('search-inp')?.value || '').trim();
-  if (/^magnet:[?]/i.test(_mCheck)) return false;
-  const qVal = _mCheck || 'Película';
-  const meta = window.kopLoadingMeta || {};
-  const tEl = document.getElementById('vip-load-title');
-  if (tEl) tEl.textContent = qVal;
-  const pBox = document.getElementById('vip-load-poster-box');
-  const heroPoster = document.querySelector('.movie-hero img')?.src || '';
-  const posterUrl = meta.poster || heroPoster || '';
-  if (pBox) {
-    pBox.innerHTML = posterUrl
-      ? '<img src="' + posterUrl + '" alt="Poster" />'
-      : '<div class="kop-vip-poster-fallback">🎬</div>';
-  }
-  const yEl = document.getElementById('vip-load-year');
-  if (yEl) {
-    if (meta.year) { yEl.textContent = meta.year; yEl.style.display = 'inline-block'; }
-    else { yEl.style.display = 'none'; }
-  }
-  const rEl = document.getElementById('vip-load-rating');
-  if (rEl) {
-    if (meta.rating) { rEl.textContent = meta.rating; rEl.style.display = 'inline-block'; }
-    else { rEl.style.display = 'none'; }
-  }
-  const vBar = document.getElementById('vip-load-bar');
-  if (vBar) vBar.style.width = '22%';
-  const setStep = (idx, state) => {
-    const s = document.getElementById('vip-step-' + idx);
-    const ic = document.getElementById('vip-ico-' + idx);
-    if (!s || !ic) return;
-    s.className = 'kop-vip-step ' + state;
-    if (state === 'active') ic.innerHTML = '<span class="kop-step-spinner"></span>';
-    else if (state === 'done') ic.innerHTML = '<span style="color:#fbbf24;">✓</span>';
-    else ic.textContent = '⏳';
-  };
-  setStep(1, 'active'); setStep(2, ''); setStep(3, ''); setStep(4, '');
-  setTimeout(() => { setStep(1, 'done'); setStep(2, 'active'); if (vBar) vBar.style.width = '52%'; }, 550);
-  setTimeout(() => { setStep(2, 'done'); setStep(3, 'active'); if (vBar) vBar.style.width = '78%'; }, 1200);
-  setTimeout(() => { setStep(3, 'done'); setStep(4, 'active'); if (vBar) vBar.style.width = '94%'; }, 1950);
-
-  const aiBar = document.querySelector('.search-view-ai-bar');
-  if (aiBar) aiBar.style.display = 'none';
-  const mainCont = document.getElementById('main-search-content');
-  if (mainCont) mainCont.style.display = 'none';
-  const skel = document.getElementById('search-skeleton-container');
-  if (skel) skel.style.display = 'flex';
-  const stBtn = document.getElementById('kop-scroll-top');
-  if (stBtn) stBtn.classList.remove('visible');
-  window.scrollTo({ top: 0, behavior: 'instant' });
-}
 
 function selectSuggestion(idx) {
   const item = currentSuggestions[idx];
@@ -1298,22 +1247,6 @@ function initKopGridInteractions() {
   });
 }
 
-function executeKopSearch(title) {
-  if (!title || !title.trim()) return;
-  title = title.replace(/\[([sS]\d+[eE]\d+)\]/g, "$1").trim();
-
-  try { closeKopPreview(); } catch(e) {}
-  try { closeKopSheet(); } catch(e) {}
-  try { closeKopModal(); } catch(e) {}
-
-  var searchInp = document.getElementById("search-inp");
-  if (searchInp) searchInp.value = title;
-
-  try { triggerSearchLoading(title); } catch(e) {}
-
-  var u="/?q="+encodeURIComponent(title); if(window.kopTargetType==="tv"||window.kopTargetType==="anime"||window.kopTargetType==="kdrama")u+="&type=tv"; else if(window.kopTargetType==="movie")u+="&type=movie"; if(window.kopTargetId)u+="&tmdb_id="+encodeURIComponent(window.kopTargetId); window.location.href=u;
-}
-
 function openKopPreview(id, type, title) {
   if (kopPressTimer) clearTimeout(kopPressTimer);
   kopPressTimer = null;
@@ -1982,7 +1915,7 @@ function openStreamMenu(m, t, useRD, forceMenu) {
 var kopTvRawUrl = '', kopTvExtUrl = '', kopTvHdrType = '', kopTvHdrDismissed = false, kopTvRemux = true, kopTvAudio = 0, kopTvOffset = 0, kopTvTotalDur = 0, kopTvDragging = false, kopTvAudioCount = 1, kopTvTracks = [], kopTvHistoryPushed = false;
 var kopTvVcodec = '', kopTvFormatName = '', kopTvDirectCompat = true, kopTvLoadSeq = 0, kopTvSeekTimer = null, kopTvPendingSeek = null, kopTvTriedMkvFallback = false, kopTvProbeDone = false;
 var kopTvRemuxGen = 0, kopTvSyncedGen = 0;
-var kopDirectAuxAudio = null, kopDirectAudioBase = 0, kopDirectAudioStartSs = 0, kopDirectSyncLock = false, kopDirectAuxSeq = 0, kopDirectSeeking = false, kopLastSyncCheck = 0, kopNextEpPrefetched = false;
+var kopDirectAuxAudio = null, kopDirectAudioBase = 0, kopDirectAudioStartSs = 0, kopDirectSyncLock = false, kopDirectAuxSeq = 0, kopDirectSeeking = false, kopLastSyncCheck = 0, kopNextEpPrefetched = false, kopLastSavedSec = -1;
 var KOP_TV_SID = 'tab_' + Math.random().toString(36).slice(2, 10);
 window.KOP_TV_SID = KOP_TV_SID;
 window._kopRemuxHasSub = false;
@@ -2044,33 +1977,39 @@ function kopEnsureHlsLib(cb) {
   };
   tryLoad(0);
 }
-/* === v50.18: PRIORIDAD ESTRICTA DE AUDIO (1. Latino -> 2. Castellano -> 3. Inglés) === */
+/* === v50.23: PRIORIDAD ESTRICTA DE AUDIO (1. Latino -> 2. Castellano -> 3. Inglés) === */
 window.kopScoreAudioTrack = function(tr) {
   if (!tr) return 99;
   if (typeof tr.prio === 'number' && isFinite(tr.prio)) return tr.prio;
   var raw = String((tr.lang || '') + ' ' + (tr.name || '') + ' ' + (tr.title || '')).toLowerCase();
   var norm = raw.replace(/[\-_./()\[\],:|]+/g, ' ');
   var isCom = /\b(commentary|comentarios?|director'?s?\s+commentary|audio\s+description|descripci[oó]n\s+de\s+audio|visually\s+impaired|descriptive)\b/.test(norm);
-  var pen = isCom ? 5 : 0;
-  var isCast = /\b(castellano|castilian|espa[nñ]a|spain|ib[eé]rico|european\s+spanish|es\s+es)\b/.test(norm);
-  var isLat = !isCast && /\b(lat|latino|latam|latinoam[eé]rica|latinoamericano|latin\s+america|latin|419|mx|mex|m[eé]xico|mexico|es\s+419|es\s+mx|es\s+la|es\s+lat)\b/.test(norm);
-  var isSpa = isCast || /\b(spa|esn|esp|es|spanish|espa[nñ]ol)\b/.test(norm);
-  var isEng = /\b(eng|en|english|ingl[eé]s|en\s+us|en\s+gb)\b/.test(norm);
+  var pen = isCom ? 10 : 0;
+  var isCast = /\b(castellano|castilian|cast|espa[nñ]a|spain|ib[eé]rico|european\s+spanish|es\s+es|spa\s+es)\b/.test(norm);
+  var isLat = !isCast && /\b(lat|latino|latam|latinoam[eé]rica|latinoamericano|latin\s+america|latin|419|mx|mex|m[eé]xico|mexico|es\s+419|es\s+mx|es\s+la|es\s+lat|es\s+ar|es\s+co|es\s+cl|es\s+pe|es\s+us|spa\s+lat|spa\s+mx|spa\s+419|hispano)\b/.test(norm);
+  var isSpa = !isCast && /\b(spa|esn|esp|es|spanish|espa[nñ]ol)\b/.test(norm);
+  var isEng = /\b(eng|en|english|ingl[eé]s|en\s+us|en\s+gb|us\s+english|uk\s+english)\b/.test(norm);
   if (isLat) return 0 + pen;
-  if (isSpa) return 1 + pen;
-  if (isEng) return 2 + pen;
+  if (isCast) return 1 + pen;
+  if (isSpa) return 2 + pen;
+  if (isEng) return 3 + pen;
   return 4 + pen;
 };
 
 window.kopPickPreferredAudioIdx = function(tracks) {
-  if (!Array.isArray(tracks) || tracks.length <= 1) return 0;
-  var bestIdx = 0;
+  if (!Array.isArray(tracks) || tracks.length === 0) return 0;
+  if (tracks.length === 1) return (typeof tracks[0].idx === 'number') ? tracks[0].idx : 0;
+  var bestIdx = (typeof tracks[0].idx === 'number') ? tracks[0].idx : 0;
   var bestPrio = window.kopScoreAudioTrack(tracks[0]);
   for (var i = 0; i < tracks.length; i++) {
     var pr = window.kopScoreAudioTrack(tracks[i]);
-    if (pr <= 2 && pr < bestPrio) {
+    var trIdx = (typeof tracks[i].idx === 'number') ? tracks[i].idx : i;
+    if (pr <= 3 && pr < bestPrio) {
       bestPrio = pr;
-      bestIdx = i;
+      bestIdx = trIdx;
+    } else if (bestPrio >= 10 && pr < bestPrio) {
+      bestPrio = pr;
+      bestIdx = trIdx;
     }
   }
   return bestIdx;
@@ -2084,7 +2023,7 @@ function kopSyncHlsAudioTracks(hls) {
       ? (tr.name + ' (' + tr.lang.toUpperCase() + ')')
       : nm;
     var pr = window.kopScoreAudioTrack({ lang: lg, name: tr.name || '', title: tr.lang || '' });
-    return { idx: idx, lang: lg, native_ok: true, prio: pr, is_latino: pr <= 1 };
+    return { idx: idx, lang: lg, native_ok: true, prio: pr, is_latino: pr <= 2 };
   });
   kopTvAudioCount = kopTvTracks.length;
   if (!window._kopRestoreAudioLock && kopTvTracks.length > 1) {
@@ -2218,7 +2157,20 @@ function kopFetchRemuxSync() {
   fetch('/tv_live_state?sid=' + encodeURIComponent(KOP_TV_SID))
     .then(function(r){ return r.json(); })
     .then(function(d){
-      if (d && typeof window.kopApplyProbeData === 'function') window.kopApplyProbeData(d, false);
+      if (!d || typeof window.kopApplyProbeData !== 'function') return;
+      var prevAudio = kopTvAudio;
+      var v = document.getElementById('kop-tv-video');
+      var canAuto = !window._kopAutoAudioApplied && !window._kopRestoreAudioLock
+        && Array.isArray(d.tracks) && d.tracks.length > 1
+        && (!v || (v.currentTime || 0) < 20);
+      window.kopApplyProbeData(d, canAuto);
+      if (canAuto) {
+        window._kopAutoAudioApplied = true;
+        if (kopTvAudio !== prevAudio) {
+          var audLbl = (kopTvTracks[kopTvAudio] && kopTvTracks[kopTvAudio].lang) || 'Audio preferido';
+          kopTvReloadVideo('Cambiando a ' + audLbl + '...');
+        }
+      }
     })
     .catch(function(){});
 }
@@ -2244,7 +2196,10 @@ window.kopShowHdrPill = function(hdrLabel) {
   var pill = document.getElementById('kop-hdr-pill');
   var txt = document.getElementById('kop-hdr-pill-txt');
   if (!pill) return;
-  if (txt) txt.textContent = (hdrLabel === 'DV' ? 'Dolby Vision' : hdrLabel) + ' detectado';
+  if (txt) {
+    if (hdrLabel === 'DV') txt.textContent = 'Dolby Vision · Si ves colores raros usa VLC/Just';
+    else txt.textContent = hdrLabel + ' Nativo (HW)';
+  }
   pill.classList.add('show');
 };
 window.kopDismissHdrPill = function(ev) {
@@ -2275,7 +2230,9 @@ window.kopApplyProbeData = function(d, allowAutoAudio) {
   if (d.vcodec) kopTvVcodec = d.vcodec;
   if (d.hdr_type && !kopTvHdrType) {
     kopTvHdrType = d.hdr_type;
+    window.kopTvHdrType = kopTvHdrType;
     window.kopShowHdrPill(kopTvHdrType);
+    if (typeof window.kopFxRefresh === 'function') window.kopFxRefresh(false);
   }
   if (d.format_name) kopTvFormatName = d.format_name;
   if (typeof d.direct_compat === 'boolean') kopTvDirectCompat = d.direct_compat;
@@ -2326,13 +2283,81 @@ window.kopApplyProbeData = function(d, allowAutoAudio) {
 
 var kopResumeKey = '';
 function kopGetResumeMap() { try { return JSON.parse(localStorage.getItem('kop_resume_times') || '{}'); } catch(e) { return {}; } }
+function kopGetCanonicalResumeKey(title, rawUrl) {
+  var pbKey = (typeof kopBuildPlaybackKey === 'function') ? kopBuildPlaybackKey() : '';
+  if (pbKey) return pbKey;
+  return String(title || rawUrl || '').trim().toLowerCase().slice(0, 120);
+}
+function kopIsCompletedPos(sec, dur) {
+  return (dur > 120 && (sec / dur) >= 0.95 && (dur - sec) < 90);
+}
+function kopLookupCrossTorrentResume(canonKey, rawFallbackKey) {
+  var bestSec = 0;
+  var bestTs = -1;
+  var consider = function(sec, dur, ts) {
+    sec = Math.floor(Number(sec) || 0);
+    dur = Math.floor(Number(dur) || 0);
+    ts = Number(ts) || 0;
+    if (sec <= 15 || kopIsCompletedPos(sec, dur)) return;
+    if (ts > bestTs || (ts === bestTs && sec > bestSec)) {
+      bestTs = ts;
+      bestSec = sec;
+    }
+  };
+  try {
+    // 1. Active in-memory saved playback for this movie/episode
+    var sp = window._kopSavedPlayback;
+    if (sp && canonKey && sp.item_key === canonKey) {
+      consider(sp.position_sec, sp.duration_sec, (sp.updated_at || 0) * 1000);
+    }
+    // 2. Local playback sessions map keyed by movie/episode (shared across all addons/torrents)
+    if (canonKey && typeof kopGetLocalPlaybackMap === 'function') {
+      var lp = kopGetLocalPlaybackMap()[canonKey];
+      if (lp) consider(lp.position_sec, lp.duration_sec, (lp.updated_at || 0) * 1000);
+    }
+    // 3. Resume times map (canonical key + raw torrent fallback)
+    var rmap = kopGetResumeMap();
+    if (canonKey && rmap[canonKey]) {
+      consider(rmap[canonKey].sec, rmap[canonKey].dur || 0, rmap[canonKey].ts || 0);
+    }
+    if (rawFallbackKey && rawFallbackKey !== canonKey && rmap[rawFallbackKey]) {
+      consider(rmap[rawFallbackKey].sec, rmap[rawFallbackKey].dur || 0, rmap[rawFallbackKey].ts || 0);
+    }
+    // 4. Synced SQLite continue-watching cache in localStorage
+    var pg = window.__KOP_PAGE__ || {};
+    var pgTmdb = String((kopTvSourceMeta && kopTvSourceMeta.tmdbId) || pg.tmdb_id || '').trim();
+    var pgType = String((kopTvSourceMeta && kopTvSourceMeta.mediaType) || pg.media_type || 'movie').toLowerCase();
+    var pgS = parseInt((kopTvSourceMeta && kopTvSourceMeta.season) || pg.season || 0, 10) || 0;
+    var pgE = parseInt((kopTvSourceMeta && kopTvSourceMeta.episode) || pg.episode || 0, 10) || 0;
+    var contKey = (typeof kopProfileStorageKey === 'function') ? kopProfileStorageKey('kop_continue') : 'kop_continue';
+    var contList = JSON.parse(localStorage.getItem(contKey) || '[]');
+    if (Array.isArray(contList)) {
+      for (var i = 0; i < contList.length; i++) {
+        var it = contList[i];
+        if (!it) continue;
+        var matchKey = canonKey && it.item_key && it.item_key === canonKey;
+        var matchTmdb = pgTmdb && pgTmdb !== '0' && String(it.tmdb_id || '') === pgTmdb
+          && String(it.type || 'movie').toLowerCase() === pgType
+          && (parseInt(it.season || 0, 10) || 0) === pgS
+          && (parseInt(it.episode || 0, 10) || 0) === pgE;
+        if (matchKey || matchTmdb) {
+          consider(it.pos || it.position_sec, it.dur || it.duration_sec, (it.updated_at || 0) * 1000);
+        }
+      }
+    }
+  } catch(e) {}
+  return bestSec;
+}
 function kopSaveResumePos(sec) {
   if (!kopResumeKey || sec < 15) return;
   try {
     var m = kopGetResumeMap();
-    m[kopResumeKey] = { sec: Math.floor(sec), ts: Date.now() };
+    m[kopResumeKey] = { sec: Math.floor(sec), dur: Math.floor(kopTvTotalDur || 0), ts: Date.now() };
     var keys = Object.keys(m);
-    if (keys.length > 80) delete m[keys[0]];
+    if (keys.length > 80) {
+      keys.sort(function(a, b){ return ((m[a] && m[a].ts) || 0) - ((m[b] && m[b].ts) || 0); });
+      delete m[keys[0]];
+    }
     localStorage.setItem('kop_resume_times', JSON.stringify(m));
   } catch(e) {}
 }
@@ -2360,10 +2385,12 @@ function kopOpenTvPlayer(rawUrl, title, extUrl, restoreState) {
   window._kopRemuxHasSub = false;
   window._kopRestoreSubActive = false;
   window._kopRestoreAudioLock = false;
-  window._kopSuppressAutoSub = false;
+  window._kopAutoAudioApplied = false;
+  window._kopSuppressAutoSub = true;
   if (window.kopMarkCurrentEpisodeWatched) window.kopMarkCurrentEpisodeWatched();
-  kopResumeKey = String(title || rawUrl || '').trim().toLowerCase().slice(0, 120);
-  var savedResume = (kopGetResumeMap()[kopResumeKey] || {}).sec || 0;
+  var rawFallbackKey = String(title || rawUrl || '').trim().toLowerCase().slice(0, 120);
+  kopResumeKey = kopGetCanonicalResumeKey(title, rawUrl);
+  var savedResume = kopLookupCrossTorrentResume(kopResumeKey, rawFallbackKey);
   var rs = (restoreState && typeof restoreState === 'object') ? restoreState : null;
   kopTvRawUrl = rawUrl;
   kopTvExtUrl = extUrl || rawUrl || '';
@@ -2375,9 +2402,10 @@ function kopOpenTvPlayer(rawUrl, title, extUrl, restoreState) {
   if (/(?:^|[\s.\-_\[\(])(dv|dovi)(?:$|[\s.\-_\]\)])|dolby[\s.\-_]*vision/i.test(titleStr)) kopTvHdrType = 'DV';
   else if (/hdr10\+|hdr10plus/i.test(titleStr)) kopTvHdrType = 'HDR10+';
   else if (/(?:^|[\s.\-_\[\(])(hdr10|hdr|hlg)(?:$|[\s.\-_\]\)])/i.test(titleStr)) kopTvHdrType = 'HDR';
+  window.kopTvHdrType = kopTvHdrType;
 
   kopTvAudio = (rs && typeof rs.audio_idx === 'number' && rs.audio_idx >= 0) ? rs.audio_idx : 0;
-  if (rs) window._kopRestoreAudioLock = true;
+  if (rs && typeof rs.audio_idx === 'number' && rs.audio_idx > 0) window._kopRestoreAudioLock = true;
   var rsPos = (rs && typeof rs.position_sec === 'number' && rs.position_sec > 5) ? Math.floor(rs.position_sec) : 0;
   kopTvOffset = rsPos > 0 ? rsPos : (savedResume > 15 ? savedResume : 0);
   kopTvTotalDur = (rs && rs.duration_sec > 0) ? Math.floor(rs.duration_sec) : 0;
@@ -2392,20 +2420,29 @@ function kopOpenTvPlayer(rawUrl, title, extUrl, restoreState) {
   window.kopActiveExtUrl = '';
   window.kopSubCues = [];
 
+  kopLastSavedSec = -1;
   var vEl = document.getElementById('kop-tv-video');
   var rsRate = (rs && rs.playback_rate && rs.playback_rate >= 0.5 && rs.playback_rate <= 2.5) ? rs.playback_rate : 1.0;
-  if (vEl) vEl.playbackRate = rsRate;
+  if (vEl) {
+    vEl.playbackRate = rsRate;
+    vEl.classList.remove('kop-bright-adj');
+    vEl.style.removeProperty('--kop-vid-bright');
+  }
   var spBtn = document.getElementById('kop-tv-speed-btn');
   if (spBtn) spBtn.textContent = '⏩ ' + rsRate + 'x';
+  var sbDefaultBtn = document.getElementById('kop-tv-sub-btn');
+  if (sbDefaultBtn) sbDefaultBtn.textContent = '💬 Sub: OFF';
 
   if (rs) {
     if (typeof window.kopSetSubDelay === 'function') window.kopSetSubDelay(rs.sub_delay || 0);
     if (typeof window.kopSetSubStyle === 'function') window.kopSetSubStyle(rs.sub_style_idx || 0);
     if (rs.sub_mode === 'ext' && rs.sub_ext_url && typeof window.kopActivateExtSub === 'function') {
       window._kopRestoreSubActive = true;
+      window._kopSuppressAutoSub = false;
       window.kopActivateExtSub(rs.sub_ext_url);
     } else if (rs.sub_mode === 'mkv' && typeof rs.sub_mkv_idx === 'number' && rs.sub_mkv_idx >= 0) {
       window._kopRestoreSubActive = true;
+      window._kopSuppressAutoSub = false;
       window.kopActiveSubMode = 'mkv';
       window.kopActiveMkvIdx = rs.sub_mkv_idx;
       var sbBtn = document.getElementById('kop-tv-sub-btn');
@@ -2421,9 +2458,10 @@ function kopOpenTvPlayer(rawUrl, title, extUrl, restoreState) {
     kopTvToast('⏪ Reanudando en ' + kopFmtTime(kopTvOffset), 2800);
   }
   var isHls = kopIsHlsUrl(rawUrl);
+  var isLocalP2p = (/:\d{4,5}\//.test(rawUrl) && rawUrl.indexOf(':5000/') === -1);
   kopTvRemux = (rs && (rs.remux_mode === 0 || rs.remux_mode === 1))
     ? (rs.remux_mode === 1)
-    : (isHls ? false : (!(/\.mp4($|\?)/i.test(rawUrl)) || (/:\d{4,5}\//.test(rawUrl) && rawUrl.indexOf(':5000/') === -1)));
+    : (isHls ? false : (!(/\.mp4($|\?)/i.test(rawUrl)) || isLocalP2p));
   var m = document.getElementById('kop-tv-modal'), t = document.getElementById('kop-tv-title');
   if (t) t.textContent = title || 'The Kop Cinema';
   if (m) m.style.display = 'flex';
@@ -2465,7 +2503,7 @@ function kopOpenTvPlayer(rawUrl, title, extUrl, restoreState) {
     return;
   }
 
-  var probeTimer = setTimeout(launchOnce, 1200);
+  var probeTimer = setTimeout(launchOnce, 2200);
   fetch('/tv_probe?sid=' + encodeURIComponent(KOP_TV_SID) + '&u=' + encodeURIComponent(rawUrl))
     .then(function(r){ return r.json(); })
     .then(function(d){
@@ -2474,9 +2512,18 @@ function kopOpenTvPlayer(rawUrl, title, extUrl, restoreState) {
       if (openSeq !== kopTvLoadSeq) return;
       var prevAudio = kopTvAudio;
       var v = document.getElementById('kop-tv-video');
-      var canAutoSwitch = !started || (v && (v.currentTime || 0) < 3 && kopTvAudio === 0);
+      var canAutoSwitch = !window._kopRestoreAudioLock && (!started || !v || (v.currentTime || 0) < 20);
       window.kopApplyProbeData(d, canAutoSwitch);
+      if (canAutoSwitch && d && Array.isArray(d.tracks) && d.tracks.length > 0) {
+        window._kopAutoAudioApplied = true;
+      }
       if (!started) {
+        // Auto-promote to zero-CPU Direct mode when container+vcodec+selected track 0 are 100% browser-native
+        var forcedRemux = !!(rs && rs.remux_mode === 1);
+        var tr0 = (kopTvTracks && kopTvTracks[0]) ? kopTvTracks[0] : null;
+        if (kopTvRemux && !forcedRemux && !isLocalP2p && d && d.direct_compat === true && kopTvAudio === 0 && tr0 && tr0.native_ok === true) {
+          kopTvRemux = false;
+        }
         launchOnce();
       } else if (canAutoSwitch && kopTvAudio !== prevAudio) {
         var audLbl = (kopTvTracks[kopTvAudio] && kopTvTracks[kopTvAudio].lang) || 'Audio preferido';
@@ -2578,27 +2625,51 @@ function kopTvBindVideoEvents() {
       kopTvReloadVideo('Cambiando a FFmpeg...');
     } else if (!kopTvTriedMkvFallback) {
       kopTvTriedMkvFallback = true;
+      var uaStr = navigator.userAgent || '';
+      var prefersMkv = /Chrome|Chromium|Edg|SamsungBrowser/i.test(uaStr) && !/iPhone|iPad|iPod|CriOS|Firefox/i.test(uaStr);
       kopTvToast('🔄 Reintentando stream en formato alternativo...', 2400);
-      kopTvReloadVideo('Reintentando...', 'mkv');
+      kopTvReloadVideo('Reintentando...', prefersMkv ? 'mp4' : 'mkv');
     } else {
       kopTvSetLoading(false);
       kopTvToast('⚠️ Error cargando video. Prueba otro enlace o abrir en VLC/Just.', 3800);
     }
   });
+  window.kopSyncHudClock = function() {
+    var vid = document.getElementById('kop-tv-video');
+    if (!vid || kopTvDragging || kopTvPendingSeek !== null) return;
+    var realPos = kopTvRemux ? (kopTvOffset + (vid.currentTime || 0)) : (vid.currentTime || 0);
+    var secNow = Math.floor(realPos);
+    var cl = document.getElementById('kop-tv-cur-lbl'), sl = document.getElementById('kop-tv-slider');
+    if (cl) cl.textContent = kopFmtTime(realPos);
+    if (sl && kopTvTotalDur > 0) {
+      var clampedPos = Math.min(kopTvTotalDur, secNow);
+      if (Number(sl.value) !== clampedPos) {
+        sl.value = clampedPos;
+        window.kopUpdateSliderFill(clampedPos, kopTvTotalDur);
+      }
+    }
+  };
   v.addEventListener('timeupdate', function() {
     if (!v.paused && v.currentTime > 0.1 && !kopDirectSyncLock) kopTvSetLoading(false);
     if (kopTvDragging || kopTvPendingSeek !== null) return;
     var realPos = kopTvRemux ? (kopTvOffset + (v.currentTime || 0)) : (v.currentTime || 0);
-    if (!v.paused && Math.floor(realPos) % 4 === 0) {
+    var secNow = Math.floor(realPos);
+    if (!v.paused && secNow >= 5 && secNow !== kopLastSavedSec && secNow % 5 === 0) {
+      kopLastSavedSec = secNow;
       kopSaveResumePos(realPos);
       if (typeof window.kopSavePlaybackState === 'function') window.kopSavePlaybackState(false);
     }
-    var cl = document.getElementById('kop-tv-cur-lbl'), sl = document.getElementById('kop-tv-slider');
-    if (cl) cl.textContent = kopFmtTime(realPos);
-    if (sl && kopTvTotalDur > 0) {
-      var clampedPos = Math.min(kopTvTotalDur, Math.floor(realPos));
-      sl.value = clampedPos;
-      window.kopUpdateSliderFill(clampedPos, kopTvTotalDur);
+    var mModal = document.getElementById('kop-tv-modal');
+    if (!mModal || !mModal.classList.contains('kop-fs-idle')) {
+      var cl = document.getElementById('kop-tv-cur-lbl'), sl = document.getElementById('kop-tv-slider');
+      if (cl) cl.textContent = kopFmtTime(realPos);
+      if (sl && kopTvTotalDur > 0) {
+        var clampedPos = Math.min(kopTvTotalDur, secNow);
+        if (Number(sl.value) !== clampedPos) {
+          sl.value = clampedPos;
+          window.kopUpdateSliderFill(clampedPos, kopTvTotalDur);
+        }
+      }
     }
 
     if (!kopNextEpPrefetched && kopTvTotalDur > 120 && (realPos / kopTvTotalDur) >= 0.85) {
@@ -2613,17 +2684,16 @@ function kopTvBindVideoEvents() {
 
     // Precision Direct-mode aux audio drift correction (smooth micro-rate catch-up, zero restarts)
     var now = Date.now();
-    if (!kopTvRemux && !kopDirectSeeking && !kopDirectSyncLock && kopDirectAuxAudio && !v.paused && !kopDirectAuxAudio.paused && (now - kopLastSyncCheck > 450) && kopNeedsAuxAudioInDirect()) {
+    if (!kopTvRemux && !kopDirectSeeking && !kopDirectSyncLock && kopDirectAuxAudio && !v.paused && !kopDirectAuxAudio.paused && (now - kopLastSyncCheck > 1200) && kopNeedsAuxAudioInDirect()) {
       kopLastSyncCheck = now;
       var aPos = kopDirectAudioStartSs + (kopDirectAuxAudio.currentTime || 0);
       var drift = (v.currentTime || 0) - aPos;
       var baseRate = v.playbackRate || 1.0;
-      if (Math.abs(drift) > 0.80) {
-        // Snap video cleanly to exact audio position (instant in Direct mode)
+      if (Math.abs(drift) > 1.35) {
         try { v.currentTime = aPos; } catch(e){}
         kopDirectAuxAudio.playbackRate = baseRate;
-      } else if (Math.abs(drift) > 0.09) {
-        kopDirectAuxAudio.playbackRate = +(baseRate * (drift > 0 ? 1.04 : 0.96)).toFixed(3);
+      } else if (Math.abs(drift) > 0.22) {
+        kopDirectAuxAudio.playbackRate = +(baseRate * (drift > 0 ? 1.015 : 0.985)).toFixed(3);
       } else {
         if (kopDirectAuxAudio.playbackRate !== baseRate) kopDirectAuxAudio.playbackRate = baseRate;
       }
@@ -2961,6 +3031,11 @@ function kopTvPiP() { var v = document.getElementById('kop-tv-video'); if (v && 
 function kopTvFull() { var m = document.getElementById('kop-tv-modal'); if (!m) return; if (document.fullscreenElement || document.webkitFullscreenElement) { if (document.exitFullscreen) document.exitFullscreen(); else if (document.webkitExitFullscreen) document.webkitExitFullscreen(); } else { if (m.requestFullscreen) m.requestFullscreen(); else if (m.webkitRequestFullscreen) m.webkitRequestFullscreen(); } }
 
 function kopTvClose(fromPop) {
+  var vClose = document.getElementById('kop-tv-video');
+  if (vClose) {
+    var closePos = kopTvRemux ? (kopTvOffset + (vClose.currentTime || 0)) : (vClose.currentTime || 0);
+    if (closePos >= 15) kopSaveResumePos(closePos);
+  }
   if (typeof window.kopSavePlaybackState === 'function') {
     try { window.kopSavePlaybackState(true); } catch(e){}
   }
@@ -4158,6 +4233,22 @@ if (document.readyState === 'loading') {
   renderVaultList();
  };
 
+ window.kopReloadVaultList = function(items){
+  var applyItems = function(arr){
+   vaultData = Array.isArray(arr) ? arr : [];
+   var tEl = document.getElementById('kv-main-title');
+   if(tEl) tEl.textContent = '🎥 PELÍCULAS PARA VER (' + vaultData.length + ')';
+   renderVaultList();
+  };
+  if(Array.isArray(items)){
+   applyItems(items);
+   return;
+  }
+  fetch('/api/kop/vault').then(function(r){ return r.json(); }).then(function(d){
+   applyItems((d && d.items) ? d.items : []);
+  }).catch(function(){});
+ };
+
  document.addEventListener('click', function(e){
   var dBtn = e.target.closest('.kv-btn-del');
   if(dBtn){
@@ -4338,6 +4429,7 @@ if (document.readyState === 'loading') {
   title = title.replace(/\[([sS]\d+[eE]\d+)\]/g, "$1").trim();
   try { closeKopPreview(); } catch(e){}
   try { closeKopSheet(); } catch(e){}
+  try { closeKopModal(); } catch(e){}
   var searchInp = document.getElementById('search-inp');
   if(searchInp) searchInp.value = title;
   window.triggerSearchLoading(title);
@@ -4563,15 +4655,15 @@ if (document.readyState === 'loading') {
         const f = document.getElementById('kv-add-form');
         if (f) f.style.display = 'none';
         showKopToast('✅ Guardado en Para Ver: ' + title);
-        // Reload vault list cleanly
-        const listEl = document.getElementById('kop-vault-list');
-        if (listEl) listEl.innerHTML = '';
+        // Reload vault list cleanly in-place without full page reload
         fetch('/api/kop/vault').then(r => r.json()).then(vd => {
-          const cnt = (vd.items || []).length;
-          const tEl = document.getElementById('kv-main-title');
-          if (tEl) tEl.textContent = '🎥 PELÍCULAS PARA VER (' + cnt + ')';
-          window.closeKopVault();
-          setTimeout(function() { location.reload(); }, 250);
+          const items = (vd && vd.items) ? vd.items : [];
+          if (typeof window.kopReloadVaultList === 'function') {
+            window.kopReloadVaultList(items);
+          } else {
+            const tEl = document.getElementById('kv-main-title');
+            if (tEl) tEl.textContent = '🎥 PELÍCULAS PARA VER (' + items.length + ')';
+          }
         }).catch(() => {});
       }
     }).catch(() => showKopToast('⚠️ Error guardando título'));
@@ -5350,7 +5442,13 @@ if (document.readyState === 'loading') {
       if (touchMode === 'bright') {
         ev.preventDefault();
         brightness = Math.max(0.35, Math.min(1.65, startVal + dy / 220));
-        video.style.setProperty('--kop-vid-bright', brightness.toFixed(2));
+        if (Math.abs(brightness - 1.0) > 0.02) {
+          video.style.setProperty('--kop-vid-bright', brightness.toFixed(2));
+          video.classList.add('kop-bright-adj');
+        } else {
+          video.classList.remove('kop-bright-adj');
+          video.style.removeProperty('--kop-vid-bright');
+        }
         if (typeof window.kopFxSyncBrightness === 'function') window.kopFxSyncBrightness(brightness);
         showHud('☀️ Brillo ' + Math.round(brightness * 100) + '%');
       } else if (touchMode === 'vol') {

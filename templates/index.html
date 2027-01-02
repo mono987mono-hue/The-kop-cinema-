@@ -10,15 +10,15 @@
 <link rel="manifest" href="/manifest.json?v=lfc_gold_hd">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Permanent+Marker&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
 
 <link id="kop-google-fonts" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700;900&family=Plus+Jakarta+Sans:wght@700;800&display=swap">
 
     
     
 
-<link rel="stylesheet" href="/kop_series.css?v=50.19">
-<link rel="stylesheet" href="/static/kop.css?v=50.19">
+<link rel="stylesheet" href="/kop_series.css?v=50.27">
+<link rel="stylesheet" href="/static/kop.css?v=50.27">
 </head><body>
 <div id="toast"></div>
 <!-- === KOP NETFLIX INTRO START === -->
@@ -39,7 +39,7 @@
     <div class="knf-sub-cin"><i>CINEMA</i></div>
   </div>
   <div class="knf-beams-box" id="knf-beams-box"></div>
-  <button type="button" onclick="endKopIntro(event)" style="position:absolute;bottom:26px;right:22px;z-index:30;background:rgba(20,16,10,0.8);border:1px solid rgba(253,230,138,0.35);color:#fde68a;font-size:0.74rem;font-weight:700;padding:7px 15px;border-radius:20px;">SALTAR ✕</button>
+  <button type="button" onclick="endKopIntro(event)" style="position:absolute;bottom:26px;right:22px;z-index:30;background:rgba(11,10,8,0.78);border:1px solid rgba(245,242,235,0.16);color:#F5F2EB;font-size:0.74rem;font-weight:700;letter-spacing:0.05em;padding:7px 15px;border-radius:999px;">SALTAR ✕</button>
 </div>
 
 <!-- === KOP NETFLIX INTRO END === -->
@@ -1068,7 +1068,7 @@
    <div id="kv-add-form" class="kv-add-form" style="display:none;">
     <input type="text" id="kv-add-title" placeholder="Título (ej: Dune 2, Breaking Bad)..." />
     <div style="display:flex;gap:6px;">
-     <select id="kv-add-cat" style="flex:1;padding:8px;border-radius:8px;background:#14100a;border:1px solid rgba(253,230,138,0.3);color:#fde68a;font-size:0.78rem;">
+     <select id="kv-add-cat" style="flex:1;padding:8px;border-radius:8px;background:#141210;border:1px solid rgba(245,242,235,0.10);color:#F5F2EB;font-size:0.78rem;">
       <option value="peliculas">🎬 Película</option>
       <option value="series">📺 Serie</option>
       <option value="novelas">🌹 Novela</option>
@@ -1077,7 +1077,7 @@
      <button type="button" class="kv-btn-search" style="flex:1;" onclick="submitKopVaultAdd()">Guardar</button>
     </div>
    </div>
-   <input type="text" id="kv-search-inp" placeholder="🔍 Buscar título en tu nota..." oninput="window.filterKopVaultSearch()" style="width:100%;margin-bottom:9px;padding:8px 12px;border-radius:10px;border:1px solid rgba(253,230,138,0.28);background:#18120b;color:#fffbeb;font-size:0.8rem;outline:none;" />
+   <input type="text" id="kv-search-inp" placeholder="🔍 Buscar título en tu nota..." oninput="window.filterKopVaultSearch()" style="width:100%;margin-bottom:9px;padding:8px 12px;border-radius:10px;border:1px solid rgba(245,242,235,0.10);background:#141210;color:#F5F2EB;font-size:0.8rem;outline:none;" />
    <div class="kv-tabs">
     <button type="button" class="kv-tab active" onclick="filterKopVault('all', this)">✨ Todo</button>
     <button type="button" class="kv-tab" onclick="filterKopVault('peliculas', this)">🎬 Películas</button>
@@ -1094,7 +1094,7 @@
 <div id="kop-status-modal" class="kop-status-backdrop" style="display:none;" onclick="if(event.target===this)closeKopStatusModal()">
  <div class="kop-status-dialog">
   <div class="kv-hdr-top" style="margin-bottom:12px;">
-   <div class="kv-title">📡 ESTADO DE FUENTES (v50)</div>
+   <div class="kv-title">📡 ESTADO DE FUENTES (v50.27)</div>
    <button type="button" class="kv-close" onclick="closeKopStatusModal()">✕</button>
   </div>
   <div id="kop-status-body" class="kop-status-body">Cargando diagnóstico...</div>
@@ -1185,7 +1185,7 @@ window.__KOP_PAGE__ = {
   prevEpLabel: {{ (prev_ep_label or '')|tojson }}
 };
 </script>
-<script src="/static/kop.js?v=50.19"></script>
-<script src="/kop_player_pro.js?v=50.19"></script>
-<script src="/kop_series.js?v=50.19"></script>
+<script src="/static/kop.js?v=50.27"></script>
+<script src="/kop_player_pro.js?v=50.27"></script>
+<script src="/kop_series.js?v=50.27"></script>
 </body></html>

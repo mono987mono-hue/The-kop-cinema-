@@ -2195,8 +2195,9 @@ body::before, #kop-modal, .kop-modal-backdrop {
 /* --- section --- */
 
 
-#kop-tv-video { filter: brightness(var(--kop-vid-bright, 1)); }
-#kop-tv-video.kop-sharp-on { filter: brightness(var(--kop-vid-bright, 1)) url(#kop-stremio-upscale) contrast(1.06) saturate(1.12); }
+#kop-tv-video { filter: none; }
+#kop-tv-video.kop-bright-adj { filter: brightness(var(--kop-vid-bright, 1)); }
+#kop-tv-video.kop-sharp-on { filter: brightness(var(--kop-vid-bright, 1)) contrast(1.06) saturate(1.12); }
 
 
 /* === KOP STREAM v20 MODULAR TOUCH & PERFORMANCE EXTENSIONS === */
@@ -2273,7 +2274,6 @@ body::before, #kop-modal, .kop-modal-backdrop {
   gap: 10px;
   min-width: 140px;
   justify-content: center;
-  backdrop-filter: blur(8px);
 }
 .kop-gesture-hud.show {
   display: inline-flex;
@@ -3647,9 +3647,7 @@ body.kop-blocked-page .btn {
   width: min(92vw, 370px) !important;
   max-height: 55dvh !important;
   overflow-y: auto !important;
-  background: rgba(20, 18, 16, 0.96) !important;
-  backdrop-filter: blur(18px) !important;
-  -webkit-backdrop-filter: blur(18px) !important;
+  background: rgba(20, 18, 16, 0.97) !important;
   border: 1px solid rgba(255, 255, 255, 0.13) !important;
   border-radius: 18px !important;
   padding: 12px !important;
@@ -3704,9 +3702,7 @@ body.kop-blocked-page .btn {
   padding: 0 11px;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  background: rgba(20, 18, 15, 0.65);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(20, 18, 15, 0.86);
   color: #f4f4f5;
   font-size: 0.76rem;
   font-weight: 700;
@@ -3727,8 +3723,7 @@ body.kop-blocked-page .btn {
   padding: 0 !important;
   border-radius: 999px !important;
   border: 1px solid rgba(239, 68, 68, 0.45) !important;
-  background: rgba(153, 27, 27, 0.72) !important;
-  backdrop-filter: blur(10px);
+  background: rgba(153, 27, 27, 0.88) !important;
   color: #fee2e2 !important;
   font-size: 0.9rem !important;
   font-weight: 800;
@@ -3884,9 +3879,7 @@ body.kop-blocked-page .btn {
   padding: 0 10px;
   border-radius: 11px;
   border: 1px solid rgba(255, 255, 255, 0.13);
-  background: rgba(20, 18, 16, 0.86);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(20, 18, 16, 0.92);
   color: #f5f2eb;
   font-size: 0.73rem;
   font-weight: 700;
@@ -3937,9 +3930,7 @@ body.kop-blocked-page .btn {
   width: min(92vw, 370px) !important;
   max-height: 55dvh !important;
   overflow-y: auto !important;
-  background: rgba(20, 18, 16, 0.96) !important;
-  backdrop-filter: blur(18px) !important;
-  -webkit-backdrop-filter: blur(18px) !important;
+  background: rgba(20, 18, 16, 0.97) !important;
   border: 1px solid rgba(255, 255, 255, 0.13) !important;
   border-radius: 18px !important;
   padding: 13px !important;
@@ -4651,7 +4642,7 @@ form.kop-magnet-bar button.kop-magnet-paste:active {
   filter: brightness(calc(var(--kop-vid-bright, 1) * 1.12)) contrast(1.14) saturate(1.22);
 }
 #kop-tv-video.kop-fx-anime {
-  filter: brightness(var(--kop-vid-bright, 1)) url(#kop-stremio-upscale) contrast(1.08) saturate(1.20);
+  filter: brightness(var(--kop-vid-bright, 1)) contrast(1.08) saturate(1.20);
 }
 
 /* Aviso sutil de HDR / Dolby Vision dentro del reproductor web */
@@ -4667,9 +4658,7 @@ form.kop-magnet-bar button.kop-magnet-paste:active {
   max-width: calc(100vw - 24px);
   padding: 5px 8px 5px 11px;
   border-radius: 999px;
-  background: rgba(20, 18, 16, 0.90);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(20, 18, 16, 0.94);
   border: 1px solid rgba(229, 184, 40, 0.42);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
   font-size: 0.71rem;
@@ -4806,7 +4795,7 @@ form.kop-magnet-bar button.kop-magnet-paste:active {
   transform-origin: center center !important;
 }
 #kop-tv-video.kop-fx-ultra {
-  filter: brightness(calc(var(--kop-vid-bright, 1) * 1.03)) url(#kop-stremio-upscale) contrast(1.16) saturate(1.18);
+  filter: brightness(calc(var(--kop-vid-bright, 1) * 1.03)) contrast(1.14) saturate(1.16);
 }
 .kop-asp-chips {
   display: grid;
@@ -5196,8 +5185,6 @@ form.kop-magnet-bar button.kop-magnet-paste:active {
   letter-spacing: 0.01em;
   cursor: pointer;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.68);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
   transition: transform 0.14s ease, background 0.14s ease, color 0.14s ease;
 }
 .kop-skip-intro-btn:active {
@@ -5981,4 +5968,355 @@ form.kop-magnet-bar button.kop-magnet-paste:active {
   transition: none !important;
   will-change: transform !important;
 }
+
+/* === v50.25: UNIFICACIÓN ESTÉTICA OBSIDIANA + DORADO IMPERIAL (ZERO BORDES DORADOS LEGACY) === */
+
+/* 1. Home Header: Para Ver, Buscador, Botón Buscar y Continuar Viendo */
+.kop-vault-trigger-btn {
+  background: #1C1A16 !important;
+  border: 1px solid rgba(245, 242, 235, 0.10) !important;
+  color: #F5F2EB !important;
+  -webkit-text-fill-color: #F5F2EB !important;
+  box-shadow: none !important;
+  transition: background 0.16s ease, border-color 0.16s ease, color 0.16s ease !important;
+}
+.kop-vault-trigger-btn:active {
+  background: #25221C !important;
+  border-color: rgba(229, 184, 40, 0.45) !important;
+  color: #FDE68A !important;
+  -webkit-text-fill-color: #FDE68A !important;
+}
+.kop-vault-edge-tab {
+  background: #141210 !important;
+  border: 1px solid rgba(245, 242, 235, 0.12) !important;
+  border-right: none !important;
+  color: #F5F2EB !important;
+  box-shadow: -4px 0 18px rgba(0, 0, 0, 0.55) !important;
+}
+.kop-modal-search-bar .search-inp,
+form.search-bar .search-inp {
+  background: #141210 !important;
+  border: 1px solid rgba(245, 242, 235, 0.10) !important;
+  color: #F5F2EB !important;
+  box-shadow: none !important;
+}
+.kop-modal-search-bar .search-inp:focus,
+form.search-bar .search-inp:focus {
+  border-color: rgba(229, 184, 40, 0.55) !important;
+  box-shadow: 0 0 0 2px rgba(229, 184, 40, 0.10) !important;
+}
+.kop-modal-search-bar button.s,
+form.search-bar button.s,
+.kop-magnet-bar button.s,
+.kop-magnet-bar .s,
+.kop-gold-btn {
+  background: linear-gradient(135deg, #F5C542 0%, #E5B828 100%) !important;
+  border: none !important;
+  color: #0B0A08 !important;
+  -webkit-text-fill-color: #0B0A08 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35) !important;
+}
+.kop-filter-chip-cw {
+  background: #141210 !important;
+  border: 1px solid rgba(245, 242, 235, 0.09) !important;
+  color: #F5F2EB !important;
+  box-shadow: none !important;
+}
+.kop-filter-chip-cw.is-open {
+  background: #1C1A16 !important;
+  border-color: rgba(229, 184, 40, 0.45) !important;
+  color: #FDE68A !important;
+}
+.kop-cw-count-pill {
+  background: #1C1A16 !important;
+  border: 1px solid rgba(245, 242, 235, 0.09) !important;
+  color: #F5C542 !important;
+}
+
+/* 2. Drawer "Películas Para Ver" (Obsidiana limpia, sin fondos marrones ni bordes amarillos) */
+.kop-vault-drawer {
+  background: #0B0A08 !important;
+  border-left: 1px solid rgba(245, 242, 235, 0.09) !important;
+  box-shadow: -16px 0 40px rgba(0, 0, 0, 0.78) !important;
+}
+.kv-hdr {
+  background: #0B0A08 !important;
+  border-bottom: 1px solid rgba(245, 242, 235, 0.08) !important;
+}
+.kv-title {
+  color: #F5F2EB !important;
+  letter-spacing: 0.02em !important;
+}
+.kv-close {
+  background: #1C1A16 !important;
+  border: 1px solid rgba(245, 242, 235, 0.10) !important;
+  color: #F5F2EB !important;
+  border-radius: 10px !important;
+}
+.kv-close:active {
+  background: #25221C !important;
+  border-color: rgba(229, 184, 40, 0.45) !important;
+  color: #F5C542 !important;
+}
+.kv-tool-btn {
+  background: #141210 !important;
+  border: 1px solid rgba(245, 242, 235, 0.09) !important;
+  color: #F5F2EB !important;
+  font-weight: 700 !important;
+}
+.kv-tool-btn:active {
+  background: #1C1A16 !important;
+  border-color: rgba(229, 184, 40, 0.4) !important;
+  color: #FDE68A !important;
+}
+.kv-add-form {
+  background: #141210 !important;
+  border: 1px solid rgba(245, 242, 235, 0.09) !important;
+}
+.kv-add-form input,
+#kv-search-inp,
+#kv-add-cat {
+  background: #141210 !important;
+  border: 1px solid rgba(245, 242, 235, 0.10) !important;
+  color: #F5F2EB !important;
+}
+.kv-add-form input:focus,
+#kv-search-inp:focus,
+#kv-add-cat:focus {
+  border-color: rgba(229, 184, 40, 0.55) !important;
+}
+.kv-tab {
+  background: #141210 !important;
+  border: 1px solid rgba(245, 242, 235, 0.08) !important;
+  color: #A8A296 !important;
+}
+.kv-tab.active {
+  background: #E5B828 !important;
+  border-color: #E5B828 !important;
+  color: #0B0A08 !important;
+  -webkit-text-fill-color: #0B0A08 !important;
+  font-weight: 800 !important;
+}
+.kv-card {
+  background: #141210 !important;
+  border: 1px solid rgba(245, 242, 235, 0.07) !important;
+}
+.kv-poster {
+  background: #1C1A16 !important;
+  border: 1px solid rgba(245, 242, 235, 0.08) !important;
+}
+.kv-item-title {
+  color: #F5F2EB !important;
+}
+.kv-badge {
+  background: #1C1A16 !important;
+  border: 1px solid rgba(245, 242, 235, 0.08) !important;
+  color: #D6D0C4 !important;
+}
+.kv-syn {
+  color: #A8A296 !important;
+}
+.kv-btn-del {
+  background: #1C1A16 !important;
+  border: 1px solid rgba(245, 242, 235, 0.09) !important;
+  color: #A8A296 !important;
+  -webkit-text-fill-color: #A8A296 !important;
+}
+.kv-btn-del:active {
+  background: rgba(239, 68, 68, 0.18) !important;
+  border-color: rgba(239, 68, 68, 0.45) !important;
+  color: #FCA5A5 !important;
+  -webkit-text-fill-color: #FCA5A5 !important;
+}
+.kv-btn-trailer {
+  background: #1C1A16 !important;
+  border: 1px solid rgba(245, 242, 235, 0.10) !important;
+  color: #F5F2EB !important;
+  -webkit-text-fill-color: #F5F2EB !important;
+}
+.kv-btn-trailer:active {
+  background: #25221C !important;
+  border-color: rgba(229, 184, 40, 0.4) !important;
+}
+.kv-btn-search {
+  background: linear-gradient(135deg, #F5C542 0%, #E5B828 100%) !important;
+  border: none !important;
+  color: #0B0A08 !important;
+  -webkit-text-fill-color: #0B0A08 !important;
+  font-weight: 800 !important;
+}
+
+/* 3. Prioridad de Addons y Fuentes + Menú Cabecera + Gestor de Addons */
+.kop-hdr-menu-btn,
+.kop-hdr-vault-ico {
+  background: #141210 !important;
+  border: 1px solid rgba(245, 242, 235, 0.10) !important;
+  color: #F5F2EB !important;
+}
+.kop-hdr-menu-btn[aria-expanded="true"] {
+  background: #1C1A16 !important;
+  border-color: rgba(229, 184, 40, 0.45) !important;
+  color: #F5C542 !important;
+}
+.kop-hdr-menu-pop {
+  background: #141210 !important;
+  border: 1px solid rgba(245, 242, 235, 0.10) !important;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.85) !important;
+}
+.kop-hdr-pop-divider {
+  background: rgba(245, 242, 235, 0.08) !important;
+}
+.kop-hdr-quick-row,
+.kop-order-row,
+.kop-addon-card {
+  background: #141210 !important;
+  border: 1px solid rgba(245, 242, 235, 0.07) !important;
+}
+.kop-hdr-quick-row.is-top,
+.kop-order-row.is-top,
+.kop-addon-card.is-top {
+  background: #1C1A16 !important;
+  border: 1px solid rgba(229, 184, 40, 0.28) !important;
+}
+.kop-hdr-q-rank,
+.kop-ord-rank,
+.kop-addon-rank {
+  background: #1C1A16 !important;
+  color: #A8A296 !important;
+  border: 1px solid rgba(245, 242, 235, 0.07) !important;
+}
+.kop-hdr-quick-row.is-top .kop-hdr-q-rank,
+.kop-order-row.is-top .kop-ord-rank,
+.kop-addon-card.is-top .kop-addon-rank {
+  background: #E5B828 !important;
+  color: #0B0A08 !important;
+  border-color: #E5B828 !important;
+}
+.kop-hdr-q-name {
+  color: #F5F2EB !important;
+}
+.kop-hdr-q-mv,
+.kop-ord-mv,
+.kop-addon-mv {
+  background: #1C1A16 !important;
+  border: 1px solid rgba(245, 242, 235, 0.09) !important;
+  color: #F5F2EB !important;
+}
+.kop-hdr-q-mv:active:not(:disabled),
+.kop-ord-mv:active:not(:disabled),
+.kop-addon-mv:active:not(:disabled) {
+  background: #25221C !important;
+  border-color: rgba(229, 184, 40, 0.5) !important;
+  color: #F5C542 !important;
+}
+.kop-addons-tabs {
+  background: #0B0A08 !important;
+  border: 1px solid rgba(245, 242, 235, 0.09) !important;
+}
+.kop-addons-tab-btn.active,
+.kop-addon-btn-pri {
+  background: linear-gradient(135deg, #F5C542 0%, #E5B828 100%) !important;
+  border: none !important;
+  color: #0B0A08 !important;
+  -webkit-text-fill-color: #0B0A08 !important;
+}
+.kop-addons-form {
+  background: #141210 !important;
+  border: 1px solid rgba(245, 242, 235, 0.09) !important;
+}
+.kop-order-row.is-dragging {
+  border-color: #E5B828 !important;
+}
+.kop-order-row.is-drop-above {
+  box-shadow: inset 0 2px 0 0 #E5B828 !important;
+}
+.kop-order-row.is-drop-below {
+  box-shadow: inset 0 -2px 0 0 #E5B828 !important;
+}
+
+/* 4. Reproductor local: Cargando buffer, Botón Desbloquear y Pills limpias */
+.kop-tv-spin {
+  border: 3px solid rgba(245, 242, 235, 0.14) !important;
+  border-top-color: #E5B828 !important;
+}
+#kop-tv-loading-txt {
+  background: rgba(11, 10, 8, 0.84) !important;
+  border: 1px solid rgba(245, 242, 235, 0.12) !important;
+  color: #F5F2EB !important;
+  letter-spacing: 0.01em !important;
+}
+.kop-lock-unlock-btn {
+  background: rgba(11, 10, 8, 0.84) !important;
+  border: 1px solid rgba(245, 242, 235, 0.16) !important;
+  color: #F5F2EB !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55) !important;
+}
+.kop-lock-unlock-btn:active {
+  background: #1C1A16 !important;
+  border-color: rgba(229, 184, 40, 0.55) !important;
+  color: #F5C542 !important;
+}
+
+/* 5. Otros modales y filtros legacy (Estado de Fuentes, Preview, Acordeones, Filtros) */
+.kop-status-dialog {
+  background: #141210 !important;
+  border: 1px solid rgba(245, 242, 235, 0.10) !important;
+  color: #F5F2EB !important;
+}
+.kop-status-row {
+  background: #1C1A16 !important;
+  border: 1px solid rgba(245, 242, 235, 0.07) !important;
+}
+#kop-preview .kop-preview-btn-search {
+  background: linear-gradient(135deg, #F5C542 0%, #E5B828 100%) !important;
+  border: none !important;
+  color: #0B0A08 !important;
+  -webkit-text-fill-color: #0B0A08 !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4) !important;
+}
+.kop-adv-field input,
+.kop-adv-field select {
+  background: #141210 !important;
+  border: 1px solid rgba(245, 242, 235, 0.10) !important;
+  color: #F5F2EB !important;
+}
+.kop-adv-field input:focus,
+.kop-adv-field select:focus {
+  border-color: rgba(229, 184, 40, 0.55) !important;
+}
+.kop-facc {
+  background: #141210 !important;
+  border: 1px solid rgba(245, 242, 235, 0.08) !important;
+}
+.kop-facc-body {
+  border-top: 1px solid rgba(245, 242, 235, 0.07) !important;
+}
+.kop-facc-chips .filter-btn,
+.kop-recent-chip {
+  background: #1C1A16 !important;
+  border: 1px solid rgba(245, 242, 235, 0.09) !important;
+  color: #F5F2EB !important;
+}
+.kop-facc-chips .filter-btn.active,
+.filter-btn.active {
+  background: #E5B828 !important;
+  border-color: #E5B828 !important;
+  color: #0B0A08 !important;
+  -webkit-text-fill-color: #0B0A08 !important;
+}
+.torrent-card.kop-stremio-card {
+  border: 1px solid rgba(245, 242, 235, 0.08) !important;
+}
+.torrent-card.kop-stremio-card.highlight-multi {
+  border-color: rgba(229, 184, 40, 0.28) !important;
+}
+.kop-stremio-card .actions-row .btn-copy-magnet {
+  border: 1px solid rgba(245, 242, 235, 0.10) !important;
+}
+.kop-sheet-item.selected,
+.kop-sp-item.active {
+  background: rgba(229, 184, 40, 0.14) !important;
+  border-color: rgba(229, 184, 40, 0.38) !important;
+}
+
 

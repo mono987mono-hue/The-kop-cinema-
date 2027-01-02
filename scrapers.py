@@ -1792,9 +1792,9 @@ def search_custom_stremio_addon(addon, imdb_id, title_display="", media_type="mo
 
 def search_cinecalidad(query):
     results = []
-    current_active = _active_cinecalidad.get("domain", CINECALIDAD_MIRRORS[0])
-    ordered_mirrors = [current_active] + [m for m in CINECALIDAD_MIRRORS if m != current_active]
+    ordered_mirrors = MIRROR_BENCH.rank(CINECALIDAD_MIRRORS)
     for base_url in ordered_mirrors:
+        t0 = time.time()
         try:
             url = f"{base_url}/?s={urllib.parse.quote(query)}"
             resp = None
@@ -1808,6 +1808,8 @@ def search_cinecalidad(query):
                 except Exception:
                     resp = None
             if resp and resp.status_code == 200 and ('html' in resp.headers.get('Content-Type', '').lower() or '<html' in resp.text[:250].lower()):
+                MIRROR_BENCH.record_ok(base_url, (time.time() - t0) * 1000.0)
+                _active_cinecalidad["domain"] = base_url
                 soup = BeautifulSoup(resp.text, 'html.parser')
                 items = soup.select('div.home-post, article, div.item, .item-pelicula')
                 for item in items:
@@ -1832,9 +1834,11 @@ def search_cinecalidad(query):
                                 'priority': 2
                             })
                 if results:
-                    _active_cinecalidad["domain"] = base_url
                     break
+            else:
+                MIRROR_BENCH.record_fail(base_url)
         except Exception:
+            MIRROR_BENCH.record_fail(base_url)
             continue
     return results
 
@@ -2449,127 +2453,6 @@ def _warm_vault_bg():
   with open(VAULT_CACHE_FILE, "w", encoding="utf-8") as _vf:
      json.dump(VAULT_MEM_LIST, _vf, ensure_ascii=False)
  except Exception: pass
-
-
-def _jarvis_tmdb_context(q_str):
-    ctx = {
-        "title": q_str, "orig": q_str, "year": "2025", "duration": "Por confirmar (aprox. 2h 15m)",
-        "director": "No disponible", "cast": "Reparto en actualización", "overview": "",
-        "genres": "", "rating": "8.0", "curiosity": "", "similar": [], "saga": []
-    }
-    try:
-        q_clean = re.sub(r"\bs\d+e\d+\b", "", q_str, flags=re.I).strip() or q_str
-        r = SESSION.get(f"https://api.themoviedb.org/3/search/multi?api_key={TMDB_API_KEY}&language=es-MX&query={urllib.parse.quote(q_clean)}", headers=HEADERS, timeout=4)
-        items = [x for x in (r.json().get("results", []) if r.status_code == 200 else []) if x.get("media_type") in ("movie", "tv")]
-        if not items:
-            return ctx
-        it = items[0]
-        mtype, tid = it.get("media_type", "movie"), it.get("id")
-        dr = SESSION.get(f"https://api.themoviedb.org/3/{mtype}/{tid}?api_key={TMDB_API_KEY}&language=es-MX&append_to_response=credits,recommendations,similar", headers=HEADERS, timeout=4.5)
-        if dr.status_code != 200:
-            return ctx
-        d = dr.json()
-        ctx["title"] = d.get("title") or d.get("name") or q_str
-        ctx["orig"] = d.get("original_title") or d.get("original_name") or ctx["title"]
-        rel = d.get("release_date") or d.get("first_air_date") or ""
-        ctx["year"] = rel[:4] if rel else ""
-        ctx["overview"] = d.get("overview") or "Sin sinopsis oficial registrada aún."
-        ctx["rating"] = f"{d.get('vote_average', 0):.1f}"
-        ctx["genres"] = ", ".join([g.get("name", "") for g in d.get("genres", []) if g.get("name")])
-
-        # Duración exacta
-        if mtype == "movie":
-            rt = d.get("runtime") or 0
-            ctx["duration"] = f"{rt // 60}h {rt % 60}m ({rt} min)" if rt > 0 else "En cartelera / Por confirmar"
-        else:
-            ns, ne = d.get("number_of_seasons", 1), d.get("number_of_episodes", 1)
-            ert = (d.get("episode_run_time") or [45])[0]
-            ctx["duration"] = f"{ns} Temp · {ne} Eps (~{ert} min/ep)"
-
-        # Director y Actores principales
-        cr = d.get("credits", {})
-        dirs = [c.get("name") for c in cr.get("crew", []) if c.get("job") == "Director"]
-        if not dirs and d.get("created_by"):
-            dirs = [c.get("name") for c in d.get("created_by", [])]
-        ctx["director"] = ", ".join(dirs[:2]) if dirs else "Dirección confirmada por estudio"
-
-        cast_arr = []
-        for c in cr.get("cast", [])[:6]:
-            nm, ch = c.get("name", ""), c.get("character", "")
-            cast_arr.append(f"{nm} ({ch})" if ch else nm)
-        if cast_arr:
-            ctx["cast"] = ", ".join(cast_arr)
-
-        # Curiosidad real de producción
-        bud, rev = d.get("budget") or 0, d.get("revenue") or 0
-        tag = d.get("tagline") or ""
-        parts_cur = [f"Título original: '{ctx['orig']}' ({ctx['year']})."]
-        if tag: parts_cur.append(f"Lema oficial: «{tag}».")
-        if bud > 0: parts_cur.append(f"Presupuesto estimado: ${bud/1e6:.0f}M USD.")
-        if rev > 0: parts_cur.append(f"Recaudación mundial: ${rev/1e6:.0f}M USD.")
-        if ctx["genres"]: parts_cur.append(f"Géneros: {ctx['genres']} · Valoración TMDB: ⭐ {ctx['rating']}/10.")
-        ctx["curiosity"] = " ".join(parts_cur)
-
-        # Películas similares reales
-        recs = (d.get("recommendations", {}).get("results") or []) + (d.get("similar", {}).get("results") or [])
-        seen_t = set()
-        for rc in recs:
-            rt_title = rc.get("title") or rc.get("name")
-            if not rt_title or rt_title in seen_t: continue
-            seen_t.add(rt_title)
-            ry = (rc.get("release_date") or rc.get("first_air_date") or "")[:4]
-            rv = rc.get("vote_average") or 7.5
-            match_pct = min(99, max(82, int(rv * 10 + 8)))
-            ov = (rc.get("overview") or "Recomendada por compartir universo, estilo visual y ritmo narrativo.").strip()
-            if len(ov) > 135: ov = ov[:132].rsplit(" ", 1)[0] + "..."
-            ctx["similar"].append({"title": rt_title, "year": ry or "Cine", "match": match_pct, "reason": ov})
-            if len(ctx["similar"]) >= 4: break
-
-        # Saga / Cronología
-        col = d.get("belongs_to_collection")
-        if col and col.get("id"):
-            cr_col = SESSION.get(f"https://api.themoviedb.org/3/collection/{col['id']}?api_key={TMDB_API_KEY}&language=es-MX", headers=HEADERS, timeout=3.5)
-            if cr_col.status_code == 200:
-                pts = cr_col.json().get("parts", [])
-                pts.sort(key=lambda x: x.get("release_date") or "9999")
-                ctx["saga"] = [f"{p.get('title')} ({(p.get('release_date') or '')[:4]})" for p in pts if p.get("title")]
-    except Exception as e:
-        print("[Jarvis TMDB Context Warn]", e)
-    return ctx
-
-def _ask_jarvis_free_ai(sys_msg, usr_msg):
-    # 1. Intentar motor gratuito sin API Key (Pollinations OpenAI Endpoint)
-    try:
-        r = SESSION.post(
-            "https://text.pollinations.ai/openai",
-            headers={"Content-Type": "application/json"},
-            json={
-                "model": "openai",
-                "messages": [
-                    {"role": "system", "content": sys_msg},
-                    {"role": "user", "content": usr_msg}
-                ]
-            },
-            timeout=9
-        )
-        if r.status_code == 200:
-            j = r.json()
-            txt = ((j.get("choices") or [{}])[0].get("message") or {}).get("content", "").strip()
-            if txt and len(txt) > 5:
-                return txt
-    except Exception:
-        pass
-
-    # 2. Segundo endpoint GET directo sin API Key
-    try:
-        full_p = urllib.parse.quote(f"{sys_msg}\n\nPregunta: {usr_msg}")
-        r2 = SESSION.get(f"https://text.pollinations.ai/{full_p}?model=openai", headers=HEADERS, timeout=8)
-        if r2.status_code == 200 and len(r2.text.strip()) > 5 and "<html" not in r2.text[:100].lower():
-            return r2.text.strip()
-    except Exception:
-        pass
-    return ""
-
 
 
 def fetch_cached_subtitle_bytes(sub_path):

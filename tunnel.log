@@ -1,44 +1,44 @@
-2027-01-02T05:17:50Z INF Starting tunnel tunnelID=c3c6fc31-d2b7-43db-b8fb-481caffda639
-2027-01-02T05:17:50Z INF Version 2026.12.2 (Checksum 90dc6bae1474973223eb46de9e57196e1ccb8c4213f3aef898acf272fb3cf969)
-2027-01-02T05:17:50Z INF GOOS: android, GOVersion: go1.27.5, GoArch: arm64
-2027-01-02T05:17:50Z INF Settings: map[no-autoupdate:true p:http2 protocol:http2 token:*****]
-2027-01-02T05:17:50Z INF Generated Connector ID: f6e34763-39a4-4e7c-be2f-f05082d7f0a1
-2027-01-02T05:17:50Z INF Initial protocol http2
-2027-01-02T05:17:50Z INF ICMP proxy will use 192.168.0.101 as source for IPv4
-2027-01-02T05:17:50Z INF ICMP proxy will use fe80::18ed:50ff:fe0a:9493 in zone wlan0 as source for IPv6
-2027-01-02T05:17:50Z WRN The user running cloudflared process has a GID (group ID) that is not within ping_group_range. You might need to add that user to a group within that range, or instead update the range to encompass a group the user is already in by modifying /proc/sys/net/ipv4/ping_group_range. Otherwise cloudflared will not be able to ping this network error="open /proc/sys/net/ipv4/ping_group_range: permission denied"
-2027-01-02T05:17:50Z WRN ICMP proxy feature is disabled error="cannot create ICMPv4 proxy: open /proc/sys/net/ipv4/ping_group_range: permission denied nor ICMPv6 proxy: bind: invalid argument"
-2027-01-02T05:17:50Z INF ICMP proxy will use 192.168.0.101 as source for IPv4
-2027-01-02T05:17:50Z INF ICMP proxy will use fe80::18ed:50ff:fe0a:9493 in zone wlan0 as source for IPv6
-2027-01-02T05:17:50Z INF Starting metrics server on 127.0.0.1:20241/metrics
-2027-01-02T05:17:50Z INF Tunnel connection curve preferences: [X25519MLKEM768 CurveP256] connIndex=0 event=0 ip=198.41.192.27
-2027-01-02T05:17:50Z INF Registered tunnel connection connIndex=0 connection=53a066bc-acba-4d67-9924-529cb69da6d6 event=0 ip=198.41.192.27 key_exchange=X25519MLKEM768 location=lim01 protocol=http2 signature_algorithm=ECDSA
-2027-01-02T05:17:50Z INF Tunnel connection curve preferences: [X25519MLKEM768 CurveP256] connIndex=1 event=0 ip=198.41.200.33
-2027-01-02T05:17:50Z INF Updated to new configuration config="{\"ingress\":[{\"hostname\":\"kopcinema.dpdns.org\", \"service\":\"http://127.0.0.1:5000\"}, {\"service\":\"http_status:404\"}], \"warp-routing\":{\"enabled\":false}}" version=1
-2027-01-02T05:17:51Z INF Registered tunnel connection connIndex=1 connection=8815cb07-c28d-4234-88f9-4db6ae82f7e5 event=0 ip=198.41.200.33 key_exchange=X25519MLKEM768 location=scl03 protocol=http2 signature_algorithm=ECDSA
-2027-01-02T05:17:51Z INF Tunnel connection curve preferences: [X25519MLKEM768 CurveP256] connIndex=2 event=0 ip=198.41.200.233
-2027-01-02T05:17:52Z INF Registered tunnel connection connIndex=2 connection=c92b81df-3f94-4306-ad13-b499b7a48a7d event=0 ip=198.41.200.233 key_exchange=X25519MLKEM768 location=scl03 protocol=http2 signature_algorithm=ECDSA
-2027-01-02T05:17:52Z INF Tunnel connection curve preferences: [X25519MLKEM768 CurveP256] connIndex=3 event=0 ip=198.41.192.37
-2027-01-02T05:17:53Z INF Registered tunnel connection connIndex=3 connection=22665d02-b6e1-4791-ab91-86a5ed4896ab event=0 ip=198.41.192.37 key_exchange=X25519MLKEM768 location=lim01 protocol=http2 signature_algorithm=ECDSA
-2027-01-02T05:17:56Z INF +--------------------------------------------------------------------------------------+
-2027-01-02T05:17:56Z INF |                               CONNECTIVITY PRE-CHECKS                                |
-2027-01-02T05:17:56Z INF +--------------------------------------------------------------------------------------+
-2027-01-02T05:17:56Z INF |  COMPONENT         TARGET                     STATUS  DETAILS                        |
-2027-01-02T05:17:56Z INF |  DNS Resolution    region1.v2.argotunnel.com  PASS    DNS Resolved successfully      |
-2027-01-02T05:17:56Z INF |  DNS Resolution    region2.v2.argotunnel.com  PASS    DNS Resolved successfully      |
-2027-01-02T05:17:56Z INF |  UDP Connectivity  region1.v2.argotunnel.com  PASS    QUIC connection successful     |
-2027-01-02T05:17:56Z INF |  UDP Connectivity  region2.v2.argotunnel.com  PASS    QUIC connection successful     |
-2027-01-02T05:17:56Z INF |  TCP Connectivity  region1.v2.argotunnel.com  PASS    HTTP/2 connection successful   |
-2027-01-02T05:17:56Z INF |  TCP Connectivity  region2.v2.argotunnel.com  PASS    HTTP/2 connection successful   |
-2027-01-02T05:17:56Z INF |  Cloudflare API    api.cloudflare.com:443     PASS    API is reachable               |
-2027-01-02T05:17:56Z INF |                                                                                      |
-2027-01-02T05:17:56Z INF |  SUMMARY: Environment is healthy. cloudflared will use 'http2' as primary protocol.  |
-2027-01-02T05:17:56Z INF +--------------------------------------------------------------------------------------+
-2027-01-02T05:17:56Z INF precheck component="DNS Resolution" details="DNS Resolved successfully" run_id=91b50685-e3f8-49d2-9428-0aee8277d228 status=pass target=region1.v2.argotunnel.com
-2027-01-02T05:17:56Z INF precheck component="DNS Resolution" details="DNS Resolved successfully" run_id=91b50685-e3f8-49d2-9428-0aee8277d228 status=pass target=region2.v2.argotunnel.com
-2027-01-02T05:17:56Z INF precheck component="UDP Connectivity" details="QUIC connection successful" run_id=91b50685-e3f8-49d2-9428-0aee8277d228 status=pass target=region1.v2.argotunnel.com
-2027-01-02T05:17:56Z INF precheck component="UDP Connectivity" details="QUIC connection successful" run_id=91b50685-e3f8-49d2-9428-0aee8277d228 status=pass target=region2.v2.argotunnel.com
-2027-01-02T05:17:56Z INF precheck component="TCP Connectivity" details="HTTP/2 connection successful" run_id=91b50685-e3f8-49d2-9428-0aee8277d228 status=pass target=region1.v2.argotunnel.com
-2027-01-02T05:17:56Z INF precheck component="TCP Connectivity" details="HTTP/2 connection successful" run_id=91b50685-e3f8-49d2-9428-0aee8277d228 status=pass target=region2.v2.argotunnel.com
-2027-01-02T05:17:56Z INF precheck component="Cloudflare API" details="API is reachable" run_id=91b50685-e3f8-49d2-9428-0aee8277d228 status=pass target=api.cloudflare.com:443
-2027-01-02T05:17:56Z INF precheck complete hard_fail=false run_id=91b50685-e3f8-49d2-9428-0aee8277d228 suggested_protocol=http2
+2027-01-02T08:21:48Z INF Starting tunnel tunnelID=c3c6fc31-d2b7-43db-b8fb-481caffda639
+2027-01-02T08:21:48Z INF Version 2026.12.2 (Checksum 90dc6bae1474973223eb46de9e57196e1ccb8c4213f3aef898acf272fb3cf969)
+2027-01-02T08:21:48Z INF GOOS: android, GOVersion: go1.27.5, GoArch: arm64
+2027-01-02T08:21:48Z INF Settings: map[no-autoupdate:true p:http2 protocol:http2 token:*****]
+2027-01-02T08:21:48Z INF Generated Connector ID: 385d8594-b956-4448-86e9-c5a516917a9f
+2027-01-02T08:21:48Z INF Initial protocol http2
+2027-01-02T08:21:48Z INF ICMP proxy will use 192.168.0.101 as source for IPv4
+2027-01-02T08:21:48Z INF ICMP proxy will use fe80::18ed:50ff:fe0a:9493 in zone wlan0 as source for IPv6
+2027-01-02T08:21:48Z WRN The user running cloudflared process has a GID (group ID) that is not within ping_group_range. You might need to add that user to a group within that range, or instead update the range to encompass a group the user is already in by modifying /proc/sys/net/ipv4/ping_group_range. Otherwise cloudflared will not be able to ping this network error="open /proc/sys/net/ipv4/ping_group_range: permission denied"
+2027-01-02T08:21:48Z WRN ICMP proxy feature is disabled error="cannot create ICMPv4 proxy: open /proc/sys/net/ipv4/ping_group_range: permission denied nor ICMPv6 proxy: bind: invalid argument"
+2027-01-02T08:21:48Z INF ICMP proxy will use 192.168.0.101 as source for IPv4
+2027-01-02T08:21:48Z INF ICMP proxy will use fe80::18ed:50ff:fe0a:9493 in zone wlan0 as source for IPv6
+2027-01-02T08:21:48Z INF Starting metrics server on 127.0.0.1:20241/metrics
+2027-01-02T08:21:48Z INF Tunnel connection curve preferences: [X25519MLKEM768 CurveP256] connIndex=0 event=0 ip=198.41.200.13
+2027-01-02T08:21:49Z INF Registered tunnel connection connIndex=0 connection=b5264b04-c104-47b0-b0ad-e24c32bcf424 event=0 ip=198.41.200.13 key_exchange=X25519MLKEM768 location=scl03 protocol=http2 signature_algorithm=ECDSA
+2027-01-02T08:21:49Z INF Tunnel connection curve preferences: [X25519MLKEM768 CurveP256] connIndex=1 event=0 ip=198.41.192.7
+2027-01-02T08:21:49Z INF Updated to new configuration config="{\"ingress\":[{\"hostname\":\"kopcinema.dpdns.org\", \"service\":\"http://127.0.0.1:5000\"}, {\"service\":\"http_status:404\"}], \"warp-routing\":{\"enabled\":false}}" version=1
+2027-01-02T08:21:49Z INF Registered tunnel connection connIndex=1 connection=43fcf3ca-624d-4b7a-b460-28c1c993fa56 event=0 ip=198.41.192.7 key_exchange=X25519MLKEM768 location=lim01 protocol=http2 signature_algorithm=ECDSA
+2027-01-02T08:21:50Z INF Tunnel connection curve preferences: [X25519MLKEM768 CurveP256] connIndex=2 event=0 ip=198.41.200.23
+2027-01-02T08:21:50Z INF Registered tunnel connection connIndex=2 connection=5e4c59b6-fa45-43e6-bd2a-ca8a962b278e event=0 ip=198.41.200.23 key_exchange=X25519MLKEM768 location=scl03 protocol=http2 signature_algorithm=ECDSA
+2027-01-02T08:21:51Z INF Tunnel connection curve preferences: [X25519MLKEM768 CurveP256] connIndex=3 event=0 ip=198.41.192.47
+2027-01-02T08:21:51Z INF Registered tunnel connection connIndex=3 connection=f4e8b3eb-832a-4d14-95b3-ae729fa31780 event=0 ip=198.41.192.47 key_exchange=X25519MLKEM768 location=lim01 protocol=http2 signature_algorithm=ECDSA
+2027-01-02T08:21:54Z INF +--------------------------------------------------------------------------------------+
+2027-01-02T08:21:54Z INF |                               CONNECTIVITY PRE-CHECKS                                |
+2027-01-02T08:21:54Z INF +--------------------------------------------------------------------------------------+
+2027-01-02T08:21:54Z INF |  COMPONENT         TARGET                     STATUS  DETAILS                        |
+2027-01-02T08:21:54Z INF |  DNS Resolution    region1.v2.argotunnel.com  PASS    DNS Resolved successfully      |
+2027-01-02T08:21:54Z INF |  DNS Resolution    region2.v2.argotunnel.com  PASS    DNS Resolved successfully      |
+2027-01-02T08:21:54Z INF |  UDP Connectivity  region1.v2.argotunnel.com  PASS    QUIC connection successful     |
+2027-01-02T08:21:54Z INF |  UDP Connectivity  region2.v2.argotunnel.com  PASS    QUIC connection successful     |
+2027-01-02T08:21:54Z INF |  TCP Connectivity  region1.v2.argotunnel.com  PASS    HTTP/2 connection successful   |
+2027-01-02T08:21:54Z INF |  TCP Connectivity  region2.v2.argotunnel.com  PASS    HTTP/2 connection successful   |
+2027-01-02T08:21:54Z INF |  Cloudflare API    api.cloudflare.com:443     PASS    API is reachable               |
+2027-01-02T08:21:54Z INF |                                                                                      |
+2027-01-02T08:21:54Z INF |  SUMMARY: Environment is healthy. cloudflared will use 'http2' as primary protocol.  |
+2027-01-02T08:21:54Z INF +--------------------------------------------------------------------------------------+
+2027-01-02T08:21:54Z INF precheck component="DNS Resolution" details="DNS Resolved successfully" run_id=13606455-315f-477c-a835-a7400740226c status=pass target=region1.v2.argotunnel.com
+2027-01-02T08:21:54Z INF precheck component="DNS Resolution" details="DNS Resolved successfully" run_id=13606455-315f-477c-a835-a7400740226c status=pass target=region2.v2.argotunnel.com
+2027-01-02T08:21:54Z INF precheck component="UDP Connectivity" details="QUIC connection successful" run_id=13606455-315f-477c-a835-a7400740226c status=pass target=region1.v2.argotunnel.com
+2027-01-02T08:21:54Z INF precheck component="UDP Connectivity" details="QUIC connection successful" run_id=13606455-315f-477c-a835-a7400740226c status=pass target=region2.v2.argotunnel.com
+2027-01-02T08:21:54Z INF precheck component="TCP Connectivity" details="HTTP/2 connection successful" run_id=13606455-315f-477c-a835-a7400740226c status=pass target=region1.v2.argotunnel.com
+2027-01-02T08:21:54Z INF precheck component="TCP Connectivity" details="HTTP/2 connection successful" run_id=13606455-315f-477c-a835-a7400740226c status=pass target=region2.v2.argotunnel.com
+2027-01-02T08:21:54Z INF precheck component="Cloudflare API" details="API is reachable" run_id=13606455-315f-477c-a835-a7400740226c status=pass target=api.cloudflare.com:443
+2027-01-02T08:21:54Z INF precheck complete hard_fail=false run_id=13606455-315f-477c-a835-a7400740226c suggested_protocol=http2

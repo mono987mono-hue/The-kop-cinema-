@@ -49,10 +49,57 @@ def _clean_row_key(row_dict, profile_id="owner"):
     return d
 
 
+_STORE_CONN = None
+_PB_WRITE_COUNT = {}
+
+
+class _PooledConn:
+    """Thin proxy over a persistent SQLite connection held under _STORE_LOCK."""
+
+    __slots__ = ("_raw",)
+
+    def __init__(self, raw):
+        self._raw = raw
+
+    def execute(self, *args, **kwargs):
+        try:
+            return self._raw.execute(*args, **kwargs)
+        except sqlite3.Error:
+            _reset_store_conn()
+            raise
+
+    def commit(self):
+        try:
+            return self._raw.commit()
+        except sqlite3.Error:
+            _reset_store_conn()
+            raise
+
+    def close(self):
+        # Kept open for reuse across calls under _STORE_LOCK
+        pass
+
+
+def _reset_store_conn():
+    global _STORE_CONN
+    if _STORE_CONN is not None:
+        try:
+            _STORE_CONN.close()
+        except Exception:
+            pass
+        _STORE_CONN = None
+
+
 def _conn():
-    c = sqlite3.connect(USER_DB_PATH, timeout=5)
-    c.row_factory = sqlite3.Row
-    return c
+    global _STORE_CONN
+    if _STORE_CONN is None:
+        raw = sqlite3.connect(USER_DB_PATH, timeout=5, check_same_thread=False)
+        raw.row_factory = sqlite3.Row
+        raw.execute("PRAGMA journal_mode=WAL;")
+        raw.execute("PRAGMA synchronous=NORMAL;")
+        raw.execute("PRAGMA temp_store=MEMORY;")
+        _STORE_CONN = raw
+    return _PooledConn(_STORE_CONN)
 
 
 def init_user_store():
@@ -543,18 +590,23 @@ def upsert_playback_session(payload, profile_id=None):
                     pid, poster, media_type, tmdb_id, year, season, episode,
                 ),
             )
-            c.execute(
-                """
-                DELETE FROM playback_sessions
-                WHERE COALESCE(NULLIF(profile_id, ''), 'owner') = ?
-                  AND item_key NOT IN (
-                    SELECT item_key FROM playback_sessions
+            pb_cnt = _PB_WRITE_COUNT.get(pid, 0) + 1
+            if pb_cnt >= 20:
+                _PB_WRITE_COUNT[pid] = 0
+                c.execute(
+                    """
+                    DELETE FROM playback_sessions
                     WHERE COALESCE(NULLIF(profile_id, ''), 'owner') = ?
-                    ORDER BY updated_at DESC LIMIT 120
+                      AND item_key NOT IN (
+                        SELECT item_key FROM playback_sessions
+                        WHERE COALESCE(NULLIF(profile_id, ''), 'owner') = ?
+                        ORDER BY updated_at DESC LIMIT 120
+                    )
+                    """,
+                    (pid, pid),
                 )
-                """,
-                (pid, pid),
-            )
+            else:
+                _PB_WRITE_COUNT[pid] = pb_cnt
             c.commit()
             row = c.execute("SELECT * FROM playback_sessions WHERE item_key=?", (item_key,)).fetchone()
             return _clean_row_key(dict(row), pid) if row else None

@@ -290,6 +290,16 @@ def _compute_next_episode(q, req_type, req_id):
     return s_num, e_num, next_url, next_tag, prev_url, prev_tag
 
 
+def _quality_tiebreak(item):
+    t = f" {item.get('title', '')} {item.get('name', '')} {item.get('codec', '')} ".lower()
+    is_dv = bool(re.search(r"(?:^|[\s.\-_\[\(])(dv|dovi)(?:$|[\s.\-_\]\)])|dolby[\s.\-_]*vision", t))
+    has_hdr10 = bool(re.search(r"(?:^|[\s.\-_\[\(])(hdr10\+?|hdr|hlg)(?:$|[\s.\-_\]\)])", t))
+    if is_dv and not has_hdr10:
+        return 1  # DV-only (Profile 5) renders purple/green in Chrome web player
+    is_10bit = bool(re.search(r"(?:10[\s.\-_]?bit|hevc|x265|h\.?265|hdr10)", t))
+    return -1 if is_10bit else 0
+
+
 def _sort_direct_items(items):
     def _k(item):
         try:
@@ -297,11 +307,12 @@ def _sort_direct_items(items):
         except Exception:
             rank = 950
         prio = item.get("priority", 4)
+        q_tb = _quality_tiebreak(item)
         try:
             seeds = -int(str(item.get("seeds", 0)).replace(",", "").strip())
         except Exception:
             seeds = 0
-        return (rank, prio, seeds)
+        return (rank, prio, q_tb, seeds)
     items.sort(key=_k)
     return items
 
@@ -312,7 +323,7 @@ def _sort_dmm_items(items):
             rank = int(x.get("addon_rank", 950))
         except Exception:
             rank = 950
-        return (rank, 0 if x.get("instant_rd") else 1, x.get("priority", 4))
+        return (rank, 0 if x.get("instant_rd") else 1, x.get("priority", 4), _quality_tiebreak(x))
     items.sort(key=_k)
     return items
 
@@ -572,7 +583,7 @@ def api_status():
         tv_now = dict(TV_CAST_STATE.get("report") or {})
     return jsonify({
         "ok": True,
-        "version": "v50.19",
+        "version": "v50.27",
         "sources": SOURCE_DIAG.snapshot(),
         "mirrors": mirrors,
         "keys": engines,
@@ -2966,13 +2977,13 @@ def serve_tudum_mp3():
 @app.route('/sw.js')
 def service_worker_js():
     sw_code = r"""
-const KOP_CACHE = 'kop-static-v5019';
+const KOP_CACHE = 'kop-static-v5027';
 const KOP_ASSETS = [
-  '/static/kop.css?v=50.19',
-  '/static/kop.js?v=50.19',
-  '/kop_series.css?v=50.19',
-  '/kop_series.js?v=50.19',
-  '/kop_player_pro.js?v=50.19',
+  '/static/kop.css?v=50.27',
+  '/static/kop.js?v=50.27',
+  '/kop_series.css?v=50.27',
+  '/kop_series.js?v=50.27',
+  '/kop_player_pro.js?v=50.27',
   '/tudum.mp3',
   '/manifest.json'
 ];
@@ -2997,6 +3008,7 @@ self.addEventListener('fetch', (e) => {
     url.pathname.startsWith('/static/') ||
     url.pathname === '/kop_series.css' ||
     url.pathname === '/kop_series.js' ||
+    url.pathname === '/kop_player_pro.js' ||
     url.pathname === '/tudum.mp3' ||
     url.pathname === '/icon-192.png' ||
     url.pathname === '/icon-512.png' ||
@@ -4945,7 +4957,7 @@ button, input {
 <div class="tv-header">
   <div class="tv-brand">
     <div class="tv-logo">THE KOP CINEMA</div>
-    <div class="tv-badge">TV · v50.19</div>
+    <div class="tv-badge">TV · v50.27</div>
   </div>
   <div class="tv-nav">
     <button type="button" id="nav-home" class="tv-tab tv-focusable active" onclick="tvSelectTab('home')">🏠 Inicio</button>
@@ -5154,7 +5166,7 @@ button, input {
         <div class="tv-p-group">
           <button type="button" id="tv-p-next" class="tv-p-btn gold tv-focusable" style="display:none;" onclick="tvNextEpisode()">⏭ Sig. Ep</button>
           <button type="button" id="tv-p-aud" class="tv-p-btn gold tv-focusable" onclick="tvCycleAudio()">🔊 Audio 1</button>
-          <button type="button" id="tv-p-snd" class="tv-p-btn gold tv-focusable" onclick="tvCycleSoundMode()">🎵 MKV+AAC</button>
+          <button type="button" id="tv-p-snd" class="tv-p-btn gold tv-focusable" onclick="tvCycleSoundMode()">🎵 HLS TV</button>
           <button type="button" id="tv-p-sub" class="tv-p-btn tv-focusable" onclick="tvCycleSub()">💬 Sub: OFF</button>
           <button type="button" id="tv-p-subsz" class="tv-p-btn tv-focusable" onclick="tvCycleSubSize()">🔤 M</button>
           <button type="button" id="tv-p-vmode" class="tv-p-btn tv-focusable" onclick="tvToggleVtrans()">🔧 Copia</button>
@@ -5200,6 +5212,8 @@ button, input {
     subMkvIdx: -1,
     subExtUrl: '',
     subCues: [],
+    subAbs: true,
+    subBase: 0,
     subSizeIdx: 0,
     vcodec: '',
     vtrans: false,
@@ -6037,6 +6051,7 @@ button, input {
   }
 
   function loadVaultList() {
+    abortChannel('discover');
     discState.reqSeq++;
     discState.hasMore = false;
     updateLoadMoreUI();
@@ -6068,7 +6083,7 @@ button, input {
       }
       if (cnt) cnt.innerHTML = mapped.length + ' títulos';
       renderGrid(mapped, 'Sin elementos en Mi Lista', false);
-    });
+    }, 10000, 'discover');
   }
 
   window.tvSelectTab = function (tab) {
@@ -6802,21 +6817,22 @@ button, input {
     if (!el) return;
     var found = '';
     if (pState.subMode !== 'none' && pState.subCues.length) {
+      var lookupSec = (pState.subMode === 'mkv' && pState.subAbs === false) ? (realSec - (pState.subBase || 0)) : realSec;
       var cues = pState.subCues;
       var idx = pState.subCueIdx;
       var hit = -1;
       if (idx >= 0 && idx < cues.length) {
-        if (realSec >= cues[idx].s && realSec <= cues[idx].e) {
+        if (lookupSec >= cues[idx].s && lookupSec <= cues[idx].e) {
           hit = idx;
-        } else if ((idx + 1) < cues.length && realSec >= cues[idx + 1].s && realSec <= cues[idx + 1].e) {
+        } else if ((idx + 1) < cues.length && lookupSec >= cues[idx + 1].s && lookupSec <= cues[idx + 1].e) {
           hit = idx + 1;
-        } else if ((idx + 1) < cues.length && realSec > cues[idx].e && realSec < cues[idx + 1].s) {
+        } else if ((idx + 1) < cues.length && lookupSec > cues[idx].e && lookupSec < cues[idx + 1].s) {
           hit = -1;
         } else {
-          hit = findCueBinary(cues, realSec);
+          hit = findCueBinary(cues, lookupSec);
         }
       } else {
-        hit = findCueBinary(cues, realSec);
+        hit = findCueBinary(cues, lookupSec);
       }
       if (hit >= 0) {
         pState.subCueIdx = hit;
@@ -6836,6 +6852,8 @@ button, input {
   function loadExtSubVtt(url) {
     pState.subCues = [];
     pState.subCueIdx = 0;
+    pState.subAbs = true;
+    pState.subBase = 0;
     pState._lastSubTxt = null;
     if (!url) return;
     xhrText('/sub_vtt?url=' + encodeURIComponent(url), function (err, txt) {
@@ -6852,16 +6870,20 @@ button, input {
     subPollTimer = setInterval(function () {
       if (!pState.open || pState.subMode !== 'mkv') return;
       xhrJson('GET', '/tv_live_state?sid=' + encodeURIComponent(TV_SID), null, function (err, d) {
-        if (!err && d && d.vtt) {
-          var sig = d.vtt.length + '|' + d.vtt.slice(-80);
-          if (sig !== pState._lastVttSig) {
-            pState._lastVttSig = sig;
-            pState.subCues = parseVtt(d.vtt);
-            pState.subCueIdx = 0;
+        if (!err && d) {
+          if (typeof d.sub_abs === 'boolean') pState.subAbs = d.sub_abs;
+          if (typeof d.sub_ss === 'number' && d.sub_ss >= 0) pState.subBase = d.sub_ss;
+          if (d.vtt) {
+            var sig = d.vtt.length + '|' + d.vtt.slice(-80);
+            if (sig !== pState._lastVttSig) {
+              pState._lastVttSig = sig;
+              pState.subCues = parseVtt(d.vtt);
+              pState.subCueIdx = 0;
+            }
           }
-        }
-        if (!err && d && typeof d.remux_ss === 'number' && d.remux_ss >= 0) {
-          pState.remuxBase = d.remux_ss;
+          if (typeof d.remux_ss === 'number' && d.remux_ss >= 0) {
+            pState.remuxBase = d.remux_ss;
+          }
         }
       });
     }, 1500);
@@ -6939,18 +6961,22 @@ button, input {
     showLoader(true, msg || ('⏳ Cargando en ' + fmtTime(pState.offset) + '...'));
     tvShowHud(true);
 
+    var ssInt = Math.floor(pState.offset);
+    var tsNow = new Date().getTime();
+    var sm = pState.soundMode || 'hls';
     var sParam = '';
     if (pState.subMode === 'mkv' && pState.subMkvIdx >= 0) {
       sParam = '&s=' + pState.subMkvIdx;
       pState.subCues = [];
+      pState.subCueIdx = 0;
+      pState.subAbs = (sm === 'direct');
+      pState.subBase = ssInt;
+      pState._lastSubTxt = null;
       startMkvSubPoll();
     } else if (pState.subMode === 'ext' && pState.subExtUrl) {
       if (!pState.subCues.length) loadExtSubVtt(pState.subExtUrl);
     }
     var vtParam = pState.vtrans ? '&vtrans=h264' : '';
-    var ssInt = Math.floor(pState.offset);
-    var tsNow = new Date().getTime();
-    var sm = pState.soundMode || 'hls';
 
     /* Detach HLS.js & pause BEFORE stopping FFmpeg so Tizen 4.0 never freezes */
     destroyHls();
@@ -7219,14 +7245,16 @@ button, input {
       var needLateAudio = false;
       if (d.tracks && d.tracks.length) {
         pState.tracks = d.tracks;
-        /* Strict priority: 1. Latino (0) -> 2. Castellano (1) -> 3. Inglés (2) -> fallback 0 */
+        /* Strict priority: 1. Latino (0) -> 2. Castellano (1) -> Español (2) -> 3. Inglés (3) -> fallback 0 */
         if (!(typeof opts.audio_idx === 'number' && opts.audio_idx >= 0)) {
-          var bestIdx = 0;
-          var bestPrio = 99;
+          var bestIdx = (typeof d.tracks[0].idx === 'number') ? d.tracks[0].idx : 0;
+          var bestPrio = (typeof d.tracks[0].prio === 'number') ? d.tracks[0].prio : 9;
           var i;
           for (i = 0; i < d.tracks.length; i++) {
             var pr = (typeof d.tracks[i].prio === 'number') ? d.tracks[i].prio : 9;
-            if (pr <= 2 && pr < bestPrio) { bestPrio = pr; bestIdx = d.tracks[i].idx; }
+            var trIdx = (typeof d.tracks[i].idx === 'number') ? d.tracks[i].idx : i;
+            if (pr <= 3 && pr < bestPrio) { bestPrio = pr; bestIdx = trIdx; }
+            else if (bestPrio >= 10 && pr < bestPrio) { bestPrio = pr; bestIdx = trIdx; }
           }
           pState.audioIdx = bestIdx;
           if (launched && pState.audioIdx !== prevAudIdx) needLateAudio = true;
@@ -7238,13 +7266,7 @@ button, input {
         for (k = 0; k < d.mkv_subs.length; k++) {
           if (!d.mkv_subs[k].is_image) pState.mkvSubs.push(d.mkv_subs[k]);
         }
-        /* If audio is NOT Spanish and no external sub selected, auto-enable first Spanish MKV sub */
-        var actTr = pState.tracks[pState.audioIdx];
-        var isSpa = actTr && (actTr.is_latino || (actTr.prio !== undefined && actTr.prio <= 1));
-        if (!isSpa && pState.subMode === 'none' && pState.mkvSubs.length) {
-          pState.subMode = 'mkv';
-          pState.subMkvIdx = pState.mkvSubs[0].idx;
-        }
+        /* Subtitles stay OFF by default until the user manually selects one */
       }
       updatePlayerBadges();
       if (!launched) {

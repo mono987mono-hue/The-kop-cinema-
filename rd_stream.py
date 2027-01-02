@@ -1,6 +1,7 @@
 from collections import OrderedDict
 import json
 import os
+import queue
 import re
 import shutil
 import subprocess
@@ -414,7 +415,7 @@ def rd_proxy(filename):
 
     def gen():
         try:
-            for chunk in r.iter_content(chunk_size=65536):
+            for chunk in r.iter_content(chunk_size=262144):
                 if chunk:
                     yield chunk
         except Exception:
@@ -449,7 +450,7 @@ PROBE_CACHE_TTL = 1800
 IMAGE_SUB_CODECS = ("hdmv_pgs_subtitle", "pgssub", "dvd_subtitle", "dvb_subtitle", "xsub", "vobsub")
 NATIVE_AUDIO_CODECS = ("aac", "mp3", "opus", "vorbis", "flac", "mp4a")
 MP4_UNSUPPORTED_VCODECS = ("vp8", "theora", "wmv1", "wmv2", "wmv3", "vc1", "mpeg2video", "msmpeg4v3", "rv40")
-CINEMA_AUDIO_FILTER = "acompressor=threshold=0.125:ratio=2.4:attack=15:release=180:makeup=1.45:knee=3,alimiter=limit=0.95:attack=5:release=50:level=0,aresample=async=1"
+CINEMA_AUDIO_FILTER = "aformat=channel_layouts=stereo,acompressor=threshold=0.125:ratio=2.4:attack=15:release=180:makeup=1.45:knee=3,alimiter=limit=0.95:attack=5:release=50:level=0"
 
 
 def _classify_lang(lang_code, title_meta=""):
@@ -463,14 +464,14 @@ def _classify_lang(lang_code, title_meta=""):
         r"\b(commentary|comentarios?|director'?s?\s+commentary|audio\s+description|descripcion\s+de\s+audio|descripción\s+de\s+audio|visually\s+impaired|descriptive)\b",
         blob,
     ))
-    pen = 5 if is_commentary else 0
+    pen = 10 if is_commentary else 0
 
     has_lat = bool(re.search(
-        r"\b(lat|latino|latam|latinoamerica|latinoamérica|latinoamericano|latin\s+america|latin|419|mx|mex|mexico|méxico|es\s+419|es\s+mx|es\s+la|es\s+lat|spanish\s+latin|espanol\s+latino|español\s+latino)\b",
+        r"\b(lat|latino|latam|latinoamerica|latinoamérica|latinoamericano|latin\s+america|latin|419|mx|mex|mexico|méxico|es\s+419|es\s+mx|es\s+la|es\s+lat|es\s+ar|es\s+co|es\s+cl|es\s+pe|es\s+us|spa\s+lat|spa\s+mx|spa\s+419|spanish\s+latin|espanol\s+latino|español\s+latino|hispano)\b",
         blob,
     ))
     has_cast = bool(re.search(
-        r"\b(castellano|castilian|espana|españa|spain|iberico|ibérico|european\s+spanish|es\s+es)\b",
+        r"\b(castellano|castilian|cast|espana|españa|spain|iberico|ibérico|european\s+spanish|es\s+es|spa\s+es)\b",
         blob,
     ))
     has_spa = has_cast or bool(re.search(
@@ -495,26 +496,26 @@ def _classify_lang(lang_code, title_meta=""):
     if has_cast:
         return "🇪🇸 Castellano" + suf, (not is_commentary), 1 + pen
     if has_spa:
-        return "🇪🇸 Español" + suf, (not is_commentary), 1 + pen
+        return "🇪🇸 Español" + suf, (not is_commentary), 2 + pen
     if has_eng:
-        return "🇬🇧 Inglés" + suf, False, 2 + pen
+        return "🇬🇧 Inglés" + suf, False, 3 + pen
     if has_jpn:
-        return "🇯🇵 Japonés" + suf, False, 3 + pen
+        return "🇯🇵 Japonés" + suf, False, 4 + pen
     if has_por:
-        return "🇧🇷 Portugués" + suf, False, 3 + pen
+        return "🇧🇷 Portugués" + suf, False, 4 + pen
     if has_fra:
-        return "🇫🇷 Francés" + suf, False, 3 + pen
+        return "🇫🇷 Francés" + suf, False, 4 + pen
     if has_ita:
-        return "🇮🇹 Italiano" + suf, False, 3 + pen
+        return "🇮🇹 Italiano" + suf, False, 4 + pen
     if has_ger:
-        return "🇩🇪 Alemán" + suf, False, 3 + pen
+        return "🇩🇪 Alemán" + suf, False, 4 + pen
     if has_kor:
-        return "🇰🇷 Coreano" + suf, False, 3 + pen
+        return "🇰🇷 Coreano" + suf, False, 4 + pen
     if has_rus:
-        return "🇷🇺 Ruso" + suf, False, 3 + pen
+        return "🇷🇺 Ruso" + suf, False, 4 + pen
     if lc and lc not in ("und", "unk", "unknown"):
-        return f"🌐 {lc.upper()}{suf}", False, 4 + pen
-    return ("" if not is_commentary else "🎙️ Comentarios"), False, 5 + pen
+        return f"🌐 {lc.upper()}{suf}", False, 5 + pen
+    return ("" if not is_commentary else "🎙️ Comentarios"), False, 6 + pen
 
 
 def _format_sub_codec(codec_name):
@@ -541,7 +542,7 @@ def _format_sub_codec(codec_name):
 def _compute_direct_compat(vcodec, format_name, tracks):
     vc = str(vcodec or "").strip().lower()
     fm = str(format_name or "").strip().lower()
-    v_ok = (not vc) or (vc in ("h264", "avc", "avc1", "vp8", "vp9", "av1"))
+    v_ok = (not vc) or (vc in ("h264", "avc", "avc1", "hevc", "h265", "vp8", "vp9", "av1"))
     f_ok = (not fm) or any(k in fm for k in ("mp4", "mov", "webm", "matroska"))
     return bool(v_ok and f_ok)
 
@@ -600,6 +601,7 @@ def _get_tv_session(sid=None):
                     _kill_proc(old.get("ff_proc"))
                     _kill_proc(old.get("aud_proc"))
                     _kill_proc(old.get("dir_sub_proc"))
+                    tv_hls_cleanup(old)
         sess = TV_SESSIONS.get(key)
         if not sess:
             sess = {
@@ -638,6 +640,7 @@ def _get_tv_session(sid=None):
                 _kill_proc(evicted.get("ff_proc"))
                 _kill_proc(evicted.get("aud_proc"))
                 _kill_proc(evicted.get("dir_sub_proc"))
+                tv_hls_cleanup(evicted)
         else:
             sess["updated_at"] = now
             TV_SESSIONS.move_to_end(key)
@@ -894,7 +897,7 @@ def _run_ffprobe_json(u, timeout=12):
         "-protocol_whitelist", "file,http,https,tcp,tls,crypto",
         "-user_agent", HEADERS["User-Agent"],
         "-rw_timeout", "10000000",
-        "-analyzeduration", "8000000", "-probesize", "10000000",
+        "-analyzeduration", "2500000", "-probesize", "4000000",
         "-print_format", "json", "-show_format", "-show_streams", "-show_chapters", u,
     ]
     pr = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
@@ -1098,7 +1101,7 @@ def tv_direct():
 
     def gen():
         try:
-            for chunk in r.iter_content(chunk_size=65536):
+            for chunk in r.iter_content(chunk_size=262144):
                 if chunk:
                     yield chunk
         except Exception:
@@ -1152,7 +1155,9 @@ def tv_direct_sub():
     ]
     if not is_local_p2p:
         cmd += ["-reconnect", "1", "-reconnect_streamed", "1", "-reconnect_delay_max", "3", "-rw_timeout", "15000000"]
-    cmd += ["-analyzeduration", "5000000", "-probesize", "6000000"]
+    cmd += ["-analyzeduration", "2500000", "-probesize", "4000000"]
+    if not is_local_p2p:
+        cmd += ["-re"]
     if ss > 0:
         cmd += ["-ss", f"{ss:.2f}", "-copyts"]
     cmd += ["-i", u]
@@ -1365,7 +1370,7 @@ def tv_remux():
                 sess["vtt_lines"].append("WEBVTT\n\n")
                 sess["probe"]["active_s"] = s_idx
                 sess["probe"]["sub_ss"] = ss
-                sess["probe"]["sub_abs"] = True
+                sess["probe"]["sub_abs"] = (not req_tv_profile)
         my_sub_gen = sess.get("sub_gen", 0)
 
     is_local_p2p = ("127.0.0.1:" in u or "localhost:" in u) and ":5000" not in u
@@ -1384,12 +1389,31 @@ def tv_remux():
             base += ["-ss", f"{ss:.2f}"]
         base += ["-i", u]
     else:
-        base += ["-analyzeduration", "2500000", "-probesize", "3500000", "-fflags", "+discardcorrupt"]
+        base += ["-thread_queue_size", "1024", "-analyzeduration", "2500000", "-probesize", "3500000", "-fflags", "+discardcorrupt"]
         if ss > 0:
-            base += ["-noaccurate_seek", "-ss", f"{ss:.2f}"]
-        base += ["-copyts", "-i", u]
+            base += ["-noaccurate_seek", "-ss", f"{ss:.2f}", "-copyts"]
+        base += ["-i", u]
 
-    use_mp4 = (req_fmt != "mkv") and (req_vtrans == "h264" or (known_vcodec not in MP4_UNSUPPORTED_VCODECS))
+    ua_str = request.headers.get("User-Agent", "")
+    is_chromium_mobile_or_desktop = bool(
+        re.search(r"Chrome|Chromium|Edg|SamsungBrowser", ua_str, re.I)
+        and not re.search(r"iPhone|iPad|iPod|CriOS|Firefox", ua_str, re.I)
+    )
+    if req_tv_profile:
+        use_mp4 = (req_fmt != "mkv") and (req_vtrans == "h264" or (known_vcodec not in MP4_UNSUPPORTED_VCODECS))
+    elif req_fmt == "mp4":
+        use_mp4 = True
+    elif req_fmt == "mkv":
+        use_mp4 = False
+    elif is_chromium_mobile_or_desktop:
+        # Chromium plays native Matroska clusters frame-by-frame without 20-60MB fMP4 GOP stalls or 1/16000 fps mangling
+        use_mp4 = False
+    else:
+        use_mp4 = (req_vtrans == "h264" or (known_vcodec not in MP4_UNSUPPORTED_VCODECS))
+
+    is_hevc_hint = (known_vcodec in ("hevc", "h265")) or bool(
+        not known_vcodec and re.search(r"(?:^|[^a-z0-9])(hevc|h\.?265|x265)(?:$|[^a-z0-9])", u, re.I)
+    )
 
     def _build_va(as_mp4):
         if req_vtrans == "h264":
@@ -1403,7 +1427,7 @@ def tv_remux():
             va_args = [
                 "-map", "0:V:0", "-map", f"0:a:{a_idx}?", "-c:v", "copy",
             ]
-            if as_mp4 and known_vcodec in ("hevc", "h265"):
+            if as_mp4 and is_hevc_hint:
                 va_args += ["-tag:v", "hvc1"]
         if req_tv_profile:
             # Tizen 4.0 (Chromium M56) isolated audio profile
@@ -1442,20 +1466,43 @@ def tv_remux():
             else:
                 va_args += ["-f", "matroska", "-flush_packets", "1", "pipe:1"]
             return va_args
+        can_audio_copy = False
+        sel_acodec = ""
+        for tr in (sess["probe"].get("tracks") or []):
+            if tr.get("idx") == a_idx:
+                sel_acodec = str(tr.get("codec") or "").lower()
+                sel_ch = str(tr.get("channels") or "").lower()
+                if sel_acodec in ("aac", "mp4a", "opus") and sel_ch in ("2.0", "1.0", "mono", "stereo"):
+                    if (not as_mp4) or (sel_acodec != "opus"):
+                        can_audio_copy = True
+                break
+        if can_audio_copy:
+            va_args += ["-c:a", "copy"]
+        else:
+            va_args += [
+                "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k",
+                "-af", CINEMA_AUDIO_FILTER,
+            ]
+        if ss > 0:
+            va_args += ["-start_at_zero"]
         va_args += [
-            "-c:a", "aac", "-ac", "2", "-ar", "48000", "-b:a", "192k",
-            "-af", CINEMA_AUDIO_FILTER,
-            "-start_at_zero", "-avoid_negative_ts", "make_zero", "-max_interleave_delta", "0",
+            "-avoid_negative_ts", "make_zero",
             "-max_muxing_queue_size", "4096",
         ]
         if as_mp4:
             va_args += [
                 "-f", "mp4",
                 "-movflags", "frag_keyframe+empty_moov+default_base_moof+omit_tfhd_offset",
-                "-flush_packets", "1", "pipe:1",
+                "pipe:1",
             ]
         else:
-            va_args += ["-f", "matroska", "-flush_packets", "1", "pipe:1"]
+            va_args += [
+                "-f", "matroska",
+                "-live", "1",
+                "-cluster_time_limit", "2000",
+                "-cluster_size_limit", "4194304",
+                "pipe:1",
+            ]
         return va_args
 
     def _spawn(as_mp4, with_sub, with_pts=True):
@@ -1486,7 +1533,7 @@ def tv_remux():
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             pass_fds=tuple(pass_fds),
-            bufsize=65536,
+            bufsize=0,
         )
         for fd in close_after:
             os.close(fd)
@@ -1496,11 +1543,12 @@ def tv_remux():
             threading.Thread(target=_read_pts_pipe, args=(pts_r_fd, sess, my_gen, ss, pts_ev), daemon=True).start()
         return p, pts_ev
 
-    proc, pts_ev = _spawn(use_mp4, s_idx >= 0, with_pts=(not req_tv_profile))
+    need_pts_probe = (not req_tv_profile) and (ss > 0)
+    proc, pts_ev = _spawn(use_mp4, s_idx >= 0, with_pts=need_pts_probe)
     with sess["lock"]:
         sess["ff_proc"] = proc
     threading.Thread(target=_parse_ffmpeg_stderr, args=(proc, u, s_idx, sess), daemon=True).start()
-    first_chunk = proc.stdout.read(4096)
+    first_chunk = proc.stdout.read(16384)
     out_mime = "video/mp2t" if (req_tv_profile and req_fmt == "mpegts") else ("video/mp4" if use_mp4 else "video/x-matroska")
 
     if not first_chunk:
@@ -1509,31 +1557,64 @@ def tv_remux():
             if sess.get("ff_proc") is proc:
                 sess["ff_proc"] = None
             sess["probe"]["active_s"] = -1
-        proc, pts_ev = _spawn(False, False, with_pts=True)
+        alt_mp4 = (not use_mp4) if not req_tv_profile else False
+        proc, pts_ev = _spawn(alt_mp4, False, with_pts=need_pts_probe)
         with sess["lock"]:
             sess["ff_proc"] = proc
         threading.Thread(target=_parse_ffmpeg_stderr, args=(proc, u, -1, sess), daemon=True).start()
-        first_chunk = proc.stdout.read(4096)
-        out_mime = "video/x-matroska"
+        first_chunk = proc.stdout.read(16384)
+        out_mime = "video/mp4" if alt_mp4 else "video/x-matroska"
 
     pts_ev.wait(timeout=0.15)
     with sess["lock"]:
         actual_ss = round(float(sess["probe"].get("remux_ss", ss) or 0.0), 3)
+
+    # Decoupled 24 MB read-ahead pump so high-bitrate (>10 GB) Real-Debrid bursts never stall FFmpeg or Chrome
+    chunk_q = queue.Queue(maxsize=96)
+    stop_ev = threading.Event()
+
+    def _pump_stdout():
+        try:
+            while not stop_ev.is_set():
+                c = proc.stdout.read(262144)
+                if not c:
+                    break
+                while not stop_ev.is_set():
+                    try:
+                        chunk_q.put(c, timeout=0.25)
+                        break
+                    except queue.Full:
+                        continue
+        except Exception:
+            pass
+        finally:
+            try:
+                chunk_q.put_nowait(None)
+            except Exception:
+                pass
+
+    threading.Thread(target=_pump_stdout, daemon=True).start()
 
     def gen():
         try:
             if first_chunk:
                 yield first_chunk
             while True:
-                c = proc.stdout.read(65536)
-                if not c:
+                c = chunk_q.get()
+                if c is None:
                     break
                 yield c
         finally:
+            stop_ev.set()
             _kill_proc(proc)
             with sess["lock"]:
                 if sess.get("ff_proc") is proc:
                     sess["ff_proc"] = None
+            while not chunk_q.empty():
+                try:
+                    chunk_q.get_nowait()
+                except Exception:
+                    break
 
     return Response(
         gen(),
@@ -1554,6 +1635,18 @@ def tv_remux():
 HLS_ROOT_DIR = os.path.join(tempfile.gettempdir(), "kop_tv_hls")
 HLS_DIRS = {}
 HLS_DIRS_LOCK = threading.Lock()
+
+
+def _purge_stale_hls_dirs():
+    """Remove leftover HLS segment directories from prior server runs."""
+    if os.path.isdir(HLS_ROOT_DIR):
+        try:
+            shutil.rmtree(HLS_ROOT_DIR, ignore_errors=True)
+        except Exception:
+            pass
+
+
+_purge_stale_hls_dirs()
 
 
 def tv_hls_cleanup(sess):
@@ -1615,8 +1708,8 @@ def tv_hls_start():
                 sess["vtt_lines"].clear()
                 sess["vtt_lines"].append("WEBVTT\n\n")
                 sess["probe"]["active_s"] = s_idx
-                sess["probe"]["sub_ss"] = ss
-                sess["probe"]["sub_abs"] = True
+                sess["probe"]["sub_ss"] = round(ss, 3)
+                sess["probe"]["sub_abs"] = False
         my_sub_gen = sess.get("sub_gen", 0)
 
     is_local_p2p = ("127.0.0.1:" in u or "localhost:" in u) and ":5000" not in u
