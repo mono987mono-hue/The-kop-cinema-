@@ -455,42 +455,66 @@ CINEMA_AUDIO_FILTER = "acompressor=threshold=0.125:ratio=2.4:attack=15:release=1
 def _classify_lang(lang_code, title_meta=""):
     lc = re.sub(r"[^a-z0-9\-_]", "", str(lang_code or "").lower())
     tm = str(title_meta or "").lower()
-    blob = f" {lc} {tm} "
+    blob_raw = f" {lc} {tm} "
+    # Normalize hyphens/underscores/dots/slashes so es_419, es-mx, es-la, es_es, en_us match cleanly
+    blob = re.sub(r"[\-_./()\[\],:|]+", " ", blob_raw)
 
-    has_lat = bool(re.search(r"\b(lat|latino|latam|419|mx|mex|mexico|méxico|es-419|es-mx|latin)\b", blob))
-    has_spa = bool(re.search(r"\b(spa|esn|esp|es|castellano|castilian|spanish|espanol|español|es-es)\b", blob))
-    has_eng = bool(re.search(r"\b(eng|en|english|ingles|inglés|en-us|en-gb)\b", blob))
+    is_commentary = bool(re.search(
+        r"\b(commentary|comentarios?|director'?s?\s+commentary|audio\s+description|descripcion\s+de\s+audio|descripción\s+de\s+audio|visually\s+impaired|descriptive)\b",
+        blob,
+    ))
+    pen = 5 if is_commentary else 0
+
+    has_lat = bool(re.search(
+        r"\b(lat|latino|latam|latinoamerica|latinoamérica|latinoamericano|latin\s+america|latin|419|mx|mex|mexico|méxico|es\s+419|es\s+mx|es\s+la|es\s+lat|spanish\s+latin|espanol\s+latino|español\s+latino)\b",
+        blob,
+    ))
+    has_cast = bool(re.search(
+        r"\b(castellano|castilian|espana|españa|spain|iberico|ibérico|european\s+spanish|es\s+es)\b",
+        blob,
+    ))
+    has_spa = has_cast or bool(re.search(
+        r"\b(spa|esn|esp|es|spanish|espanol|español)\b",
+        blob,
+    ))
+    has_eng = bool(re.search(
+        r"\b(eng|en|english|ingles|inglés|en\s+us|en\s+gb|us\s+english|uk\s+english)\b",
+        blob,
+    ))
     has_jpn = bool(re.search(r"\b(jpn|jap|ja|japanese|japones|japonés)\b", blob))
-    has_por = bool(re.search(r"\b(por|pt|pt-br|portuguese|portugues|portugués|brazilian|brasil)\b", blob))
+    has_por = bool(re.search(r"\b(por|pt|pt\s+br|portuguese|portugues|portugués|brazilian|brasil)\b", blob))
     has_fra = bool(re.search(r"\b(fra|fre|fr|french|frances|francés)\b", blob))
     has_ita = bool(re.search(r"\b(ita|it|italian|italiano)\b", blob))
     has_ger = bool(re.search(r"\b(ger|deu|de|german|aleman|alemán)\b", blob))
     has_kor = bool(re.search(r"\b(kor|ko|korean|coreano)\b", blob))
     has_rus = bool(re.search(r"\b(rus|ru|russian|ruso)\b", blob))
 
-    if has_lat:
-        return "🇲🇽 Español Latino", True, 0
+    suf = " (Com.)" if is_commentary else ""
+    if has_lat and not has_cast:
+        return "🇲🇽 Español Latino" + suf, (not is_commentary), 0 + pen
+    if has_cast:
+        return "🇪🇸 Castellano" + suf, (not is_commentary), 1 + pen
     if has_spa:
-        return "🇪🇸 Español", True, 1
+        return "🇪🇸 Español" + suf, (not is_commentary), 1 + pen
     if has_eng:
-        return "🇬🇧 Inglés", False, 2
+        return "🇬🇧 Inglés" + suf, False, 2 + pen
     if has_jpn:
-        return "🇯🇵 Japonés", False, 3
+        return "🇯🇵 Japonés" + suf, False, 3 + pen
     if has_por:
-        return "🇧🇷 Portugués", False, 3
+        return "🇧🇷 Portugués" + suf, False, 3 + pen
     if has_fra:
-        return "🇫🇷 Francés", False, 3
+        return "🇫🇷 Francés" + suf, False, 3 + pen
     if has_ita:
-        return "🇮🇹 Italiano", False, 3
+        return "🇮🇹 Italiano" + suf, False, 3 + pen
     if has_ger:
-        return "🇩🇪 Alemán", False, 3
+        return "🇩🇪 Alemán" + suf, False, 3 + pen
     if has_kor:
-        return "🇰🇷 Coreano", False, 3
+        return "🇰🇷 Coreano" + suf, False, 3 + pen
     if has_rus:
-        return "🇷🇺 Ruso", False, 3
+        return "🇷🇺 Ruso" + suf, False, 3 + pen
     if lc and lc not in ("und", "unk", "unknown"):
-        return f"🌐 {lc.upper()}", False, 4
-    return "", False, 5
+        return f"🌐 {lc.upper()}{suf}", False, 4 + pen
+    return ("" if not is_commentary else "🎙️ Comentarios"), False, 5 + pen
 
 
 def _format_sub_codec(codec_name):
@@ -1624,12 +1648,12 @@ def tv_hls_start():
         "-c:a", "aac", "-profile:a", "aac_low", "-ac", "2", "-ar", "48000", "-b:a", "192k",
         "-max_muxing_queue_size", "4096",
         "-f", "hls",
+        "-hls_playlist_type", "event",
         "-start_number", "0",
         "-hls_init_time", "2",
         "-hls_time", "4",
-        "-hls_list_size", "20",
-        "-hls_delete_threshold", "6",
-        "-hls_flags", "delete_segments+independent_segments+temp_file",
+        "-hls_list_size", "0",
+        "-hls_flags", "independent_segments+temp_file",
         "-hls_segment_filename", seg_pattern,
         m3u8_path,
     ]

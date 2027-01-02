@@ -17,8 +17,8 @@
     
     
 
-<link rel="stylesheet" href="/kop_series.css?v=50">
-<link rel="stylesheet" href="/static/kop.css?v=50">
+<link rel="stylesheet" href="/kop_series.css?v=50.19">
+<link rel="stylesheet" href="/static/kop.css?v=50.19">
 </head><body>
 <div id="toast"></div>
 <!-- === KOP NETFLIX INTRO START === -->
@@ -769,9 +769,27 @@
         <span id="kop-label-advanced">🎯 Año / Nota / Actor</span>
         <svg class="kop-filter-arrow" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
       </button>
+      <button type="button" id="kop-btn-continue-home" class="kop-filter-chip kop-filter-chip-cw" onclick="kopToggleContinueHome()" aria-label="Continuar Viendo">
+        <span class="kop-cw-btn-left">
+          <span class="kop-cw-play-dot">▶</span>
+          <span>Continuar Viendo</span>
+          <span id="kop-cw-home-badge" class="kop-cw-count-badge" style="display:none;">0</span>
+        </span>
+        <svg id="kop-cw-arrow" class="kop-filter-arrow" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+      </button>
     </div>
 
     <div class="kop-catalog-container">
+      <div id="kop-cw-panel" class="kop-cw-panel" style="display:none;" aria-live="polite">
+        <div class="kop-cw-panel-hdr">
+          <div class="kop-cw-panel-title-wrap">
+            <span class="kop-cw-panel-title">▶ Continuar Viendo</span>
+            <button type="button" id="kop-cw-profile-btn" class="kop-cw-profile-btn" onclick="kopToggleProfileMode()" title="Cambiar perfil de sincronización">📱 Este dispositivo</button>
+          </div>
+          <button type="button" class="kop-cw-close-btn" onclick="kopToggleContinueHome(false)" aria-label="Cerrar Continuar Viendo">✕</button>
+        </div>
+        <div id="kop-cw-list" class="kop-cw-track"></div>
+      </div>
       <div id="kop-loading" style="text-align:center; padding:40px 10px; color:#94a3b8; font-size:0.88rem; display:none;">
         <div class="skeleton-spinner" style="margin:0 auto 12px; width:28px; height:28px;"></div>
         Cargando catálogo The Kop Cinema...
@@ -1167,7 +1185,7 @@ window.__KOP_PAGE__ = {
   prevEpLabel: {{ (prev_ep_label or '')|tojson }}
 };
 </script>
-<script src="/static/kop.js?v=50"></script>
-<script src="/kop_player_pro.js?v=50"></script>
-<script src="/kop_series.js?v=50"></script>
+<script src="/static/kop.js?v=50.19"></script>
+<script src="/kop_player_pro.js?v=50.19"></script>
+<script src="/kop_series.js?v=50.19"></script>
 </body></html>
